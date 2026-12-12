@@ -13,6 +13,7 @@ def uri(name,mt='image/png'):return f'data:{mt};base64,'+base64.b64encode(open(A
 rep={'__GIRL__':uri('sachi_sheet_64.png'),'__GRASS__':uri('grass_64.png'),'__MOUNT__':uri('mountain_64.png'),'__FACE_SACHI__':uri('face_sachi_192.png'),
      '__ENEMY_BANDIT__':uri('bandit_400.webp','image/webp'),'__SACHI_FULL__':uri('sachi_full_480.webp','image/webp'),'__SACHI_POISON__':uri('sachi_poison_480.webp','image/webp')}
 for k,v in rep.items():s=s.replace(k,v)
+s=s.replace('__CHANGELOG__',json.dumps(json.load(open(A('src','changelog.json'),encoding='utf-8')),ensure_ascii=False).replace('</','<\\/'))
 s=s.replace('試作版 2</small>','試作版 '+ver+'</small>')
 os.makedirs(A('build'),exist_ok=True)
 open(A('build','artifact.html'),'w',encoding='utf-8').write(s)

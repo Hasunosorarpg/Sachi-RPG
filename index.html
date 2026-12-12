@@ -58,13 +58,16 @@ h1,h2{font-weight:400;margin:0;line-height:1.1}.note{color:var(--dim);font-size:
 .tabs{display:flex;gap:8px;flex-wrap:wrap}
 main{max-width:1240px;margin:auto;padding:0 max(4vw,14px) 48px}
 .pane[hidden]{display:none}
+.dl{margin:0;padding-left:1.3em;display:grid;gap:4px;line-height:1.5}.dlv{border:1px solid #3a35a0;border-radius:3px;padding:8px 10px;margin-bottom:8px;background:#0d0b26}.dlv h3{margin:0 0 4px;font-weight:400;color:var(--acc);font-size:17px}.dlv h3 small{color:var(--dim);font-size:13px;margin-left:8px}
+#dlNew{position:fixed;inset:0;z-index:90;background:rgba(4,3,12,.75);display:flex;align-items:center;justify-content:center;padding:16px}#dlNew[hidden]{display:none}#dlNew .panel{max-width:520px;width:100%;max-height:80vh;overflow:auto;display:grid;gap:10px}
 </style>
 <header class="top">
-  <h1>汎用RPGメーカー<small>試作版 104</small></h1>
+  <h1>汎用RPGメーカー<small>試作版 105</small></h1>
   <nav class="tabs" aria-label="画面の切り替え">
     <button data-tab="map" class="on">マップ</button>
     <button data-tab="data">データベース</button>
     <button data-tab="play">テストプレイ</button>
+    <button data-tab="devlog">開発ログ</button>
   </nav>
 </header>
 <main>
@@ -430,6 +433,14 @@ td input[type=color]{min-width:48px;padding:2px}
 .keys{text-align:center;color:var(--dim);font-size:14px}
 @media(max-width:600px){.ctrl{grid-template-columns:auto auto;justify-content:space-between}.keys{grid-column:1/-1;order:3}}
 </style>
+<section class="pane" id="devlog" hidden>
+  <div class="panel" style="max-width:760px">
+    <h2 style="color:var(--acc);margin-bottom:6px">これからの目標</h2><ul id="dlGoals" class="dl"></ul>
+    <h2 style="color:var(--acc);margin:18px 0 6px">更新の記録</h2><div id="dlLog"></div>
+    <p class="note">この記録は、本体を更新するたびに自動で増えます。</p>
+  </div>
+</section>
+<div id="dlNew" hidden role="dialog" aria-label="新しい版"><div class="panel"><div style="color:var(--acc);font-size:20px" id="dlNewH"></div><ul id="dlNewL" class="dl"></ul><div class="row" style="justify-content:flex-end"><button id="dlNewAll">開発ログを見る</button><button id="dlNewOk">閉じる</button></div></div></div>
 <section class="pane" id="play" hidden>
   <div class="stage">
     <div class="screen" id="screen">
@@ -894,6 +905,14 @@ let editVer=0;const save=()=>{editVer++;if(PLAYER)return;clearTimeout(saveT);sav
 },300)};
 
 // ---- タブ
+// 開発ログ：更新の記録と目標（組み立て時に src/changelog.json から埋め込む）
+const DEVLOG={"goals": ["見た目だけのドット絵（高解像度の偽ドット絵）を、読み込むときに本当のドット絵に直して背景を抜く", "作品データも大きな保存領域（IndexedDB）に移して、容量の上限を気にしなくてよくする", "短いゲームを1本作ってみて、足りない命令を見つける"], "log": [{"ver": "105", "date": "2026-12-13", "items": ["「開発ログ」の画面を追加（更新の記録と、これからの目標）", "新しい版になって初めて開いたとき、何が変わったかを知らせるようにした"]}, {"ver": "104", "date": "2026-12-13", "items": ["NPCの「発動」を追加：話しかけたとき／触れたとき／近づいたとき（距離を指定）", "NPCの動きに「主人公を追いかける」を追加（見つける距離と速さを指定）"]}, {"ver": "103", "date": "2026-12-13", "items": ["単体アプリとして独立（GitHub Pagesで公開、ホーム画面に追加できる）", "一度開けばネットなしでも起動できるようにした", "作品データが勝手に消されにくくなるよう、ブラウザに頼むようにした", "引き継ぎ用に、ソースと組み立て道具と引き継ぎメモをGitHubに置いた"]}, {"ver": "102", "date": "2026-12-12", "items": ["仲間がいるときの左上の欄を小さな文字にした（戦闘とフィールド）。長い名前は最初の3文字", "状態画面の全身絵：透明な余白を自動で切り、背の高さで大きさをそろえる", "キャラの絵（歩く絵）の名前を変えられるようにした", "命令「NPCを消す／出す」と、NPCの「最初は出さない」を追加", "先頭が気絶したら、フィールドでは次の人の姿で歩く", "書き出したゲーム：大きな画面、横持ち対応、全画面ボタン、最初に「画面のボタン／キーボード」を選ぶ", "「画像からマップを作る」を追加（色ごとにタイルを割り当てる。日本列島の地図画像つき）"]}, {"ver": "98〜101", "date": "2026-12", "items": ["仲間（最大4人）：加入・離脱、並び替え、仲間ごとのコマンド、気絶、全滅時のペナルティ", "敵の群れ（最大3体）と、敵が1体だけのエリアの設定", "タイルのカテゴリー、タイルの複製、タイルの拡大縮小と下敷き"]}, {"ver": "〜97", "date": "2026", "items": ["マップ・タイル・NPC・イベント・戦闘・道具・装備・特技などの基本", "状態異常（毒・麻痺・混乱・沈黙・呪い・瀕死など）と属性・耐性", "称号・名声・変数・日記", "乗り物（船）、地図アイテム、治療所・交換所・鍛冶屋", "タイトル画面、戦闘の背景、スチル、カットイン、BGMと効果音", "マップの拡大・縮小、最大1024×1024", "ゲームとして書き出す"]}]};
+function renderDevlog(){$('#dlGoals').innerHTML=(DEVLOG.goals||[]).map(g=>`<li>${esc(g)}</li>`).join('')||'<li>（なし）</li>';
+  $('#dlLog').innerHTML=(DEVLOG.log||[]).map(v=>`<div class="dlv"><h3>試作版 ${esc(v.ver)}<small>${esc(v.date||'')}</small></h3><ul class="dl">${(v.items||[]).map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')}
+if(!PLAYER){renderDevlog();const cur=(DEVLOG.log||[])[0];if(cur){let seen='';try{seen=localStorage.getItem('rpgmaker-seen-ver')||(localStorage.getItem(KEY)?'old':'')}catch(e){}
+  if(seen&&seen!==cur.ver){$('#dlNewH').textContent=`試作版 ${cur.ver} になりました`;$('#dlNewL').innerHTML=cur.items.map(i=>`<li>${esc(i)}</li>`).join('');$('#dlNew').hidden=false}
+  try{localStorage.setItem('rpgmaker-seen-ver',cur.ver)}catch(e){}}
+  $('#dlNewOk').onclick=()=>{$('#dlNew').hidden=true};$('#dlNewAll').onclick=()=>{$('#dlNew').hidden=true;$('[data-tab="devlog"]').click()}}
 $$('[data-tab]').forEach(b=>b.onclick=()=>{$$('[data-tab]').forEach(x=>x.classList.toggle('on',x===b));
   $$('.pane').forEach(p=>p.hidden=p.id!==b.dataset.tab);
   if(b.dataset.tab==='play')enterPlay();else{G.active=false;BGM_EL.pause();midiStop();BGM_NOW=''}

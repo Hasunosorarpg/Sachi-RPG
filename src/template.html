@@ -48,6 +48,8 @@ h1,h2{font-weight:400;margin:0;line-height:1.1}.note{color:var(--dim);font-size:
 .tabs{display:flex;gap:8px;flex-wrap:wrap}
 main{max-width:1240px;margin:auto;padding:0 max(4vw,14px) 48px}
 .pane[hidden]{display:none}
+.dl{margin:0;padding-left:1.3em;display:grid;gap:4px;line-height:1.5}.dlv{border:1px solid #3a35a0;border-radius:3px;padding:8px 10px;margin-bottom:8px;background:#0d0b26}.dlv h3{margin:0 0 4px;font-weight:400;color:var(--acc);font-size:17px}.dlv h3 small{color:var(--dim);font-size:13px;margin-left:8px}
+#dlNew{position:fixed;inset:0;z-index:90;background:rgba(4,3,12,.75);display:flex;align-items:center;justify-content:center;padding:16px}#dlNew[hidden]{display:none}#dlNew .panel{max-width:520px;width:100%;max-height:80vh;overflow:auto;display:grid;gap:10px}
 </style>
 <header class="top">
   <h1>汎用RPGメーカー<small>試作版 2</small></h1>
@@ -55,6 +57,7 @@ main{max-width:1240px;margin:auto;padding:0 max(4vw,14px) 48px}
     <button data-tab="map" class="on">マップ</button>
     <button data-tab="data">データベース</button>
     <button data-tab="play">テストプレイ</button>
+    <button data-tab="devlog">開発ログ</button>
   </nav>
 </header>
 <main>
@@ -420,6 +423,14 @@ td input[type=color]{min-width:48px;padding:2px}
 .keys{text-align:center;color:var(--dim);font-size:14px}
 @media(max-width:600px){.ctrl{grid-template-columns:auto auto;justify-content:space-between}.keys{grid-column:1/-1;order:3}}
 </style>
+<section class="pane" id="devlog" hidden>
+  <div class="panel" style="max-width:760px">
+    <h2 style="color:var(--acc);margin-bottom:6px">これからの目標</h2><ul id="dlGoals" class="dl"></ul>
+    <h2 style="color:var(--acc);margin:18px 0 6px">更新の記録</h2><div id="dlLog"></div>
+    <p class="note">この記録は、本体を更新するたびに自動で増えます。</p>
+  </div>
+</section>
+<div id="dlNew" hidden role="dialog" aria-label="新しい版"><div class="panel"><div style="color:var(--acc);font-size:20px" id="dlNewH"></div><ul id="dlNewL" class="dl"></ul><div class="row" style="justify-content:flex-end"><button id="dlNewAll">開発ログを見る</button><button id="dlNewOk">閉じる</button></div></div></div>
 <section class="pane" id="play" hidden>
   <div class="stage">
     <div class="screen" id="screen">
@@ -884,6 +895,14 @@ let editVer=0;const save=()=>{editVer++;if(PLAYER)return;clearTimeout(saveT);sav
 },300)};
 
 // ---- タブ
+// 開発ログ：更新の記録と目標（組み立て時に src/changelog.json から埋め込む）
+const DEVLOG=__CHANGELOG__;
+function renderDevlog(){$('#dlGoals').innerHTML=(DEVLOG.goals||[]).map(g=>`<li>${esc(g)}</li>`).join('')||'<li>（なし）</li>';
+  $('#dlLog').innerHTML=(DEVLOG.log||[]).map(v=>`<div class="dlv"><h3>試作版 ${esc(v.ver)}<small>${esc(v.date||'')}</small></h3><ul class="dl">${(v.items||[]).map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')}
+if(!PLAYER){renderDevlog();const cur=(DEVLOG.log||[])[0];if(cur){let seen='';try{seen=localStorage.getItem('rpgmaker-seen-ver')||(localStorage.getItem(KEY)?'old':'')}catch(e){}
+  if(seen&&seen!==cur.ver){$('#dlNewH').textContent=`試作版 ${cur.ver} になりました`;$('#dlNewL').innerHTML=cur.items.map(i=>`<li>${esc(i)}</li>`).join('');$('#dlNew').hidden=false}
+  try{localStorage.setItem('rpgmaker-seen-ver',cur.ver)}catch(e){}}
+  $('#dlNewOk').onclick=()=>{$('#dlNew').hidden=true};$('#dlNewAll').onclick=()=>{$('#dlNew').hidden=true;$('[data-tab="devlog"]').click()}}
 $$('[data-tab]').forEach(b=>b.onclick=()=>{$$('[data-tab]').forEach(x=>x.classList.toggle('on',x===b));
   $$('.pane').forEach(p=>p.hidden=p.id!==b.dataset.tab);
   if(b.dataset.tab==='play')enterPlay();else{G.active=false;BGM_EL.pause();midiStop();BGM_NOW=''}
