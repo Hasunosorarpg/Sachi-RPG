@@ -62,7 +62,7 @@ main{max-width:1240px;margin:auto;padding:0 max(4vw,14px) 48px}
 #dlNew{position:fixed;inset:0;z-index:90;background:rgba(4,3,12,.75);display:flex;align-items:center;justify-content:center;padding:16px}#dlNew[hidden]{display:none}#dlNew .panel{max-width:520px;width:100%;max-height:80vh;overflow:auto;display:grid;gap:10px}
 </style>
 <header class="top">
-  <h1>汎用RPGメーカー<small>試作版 105</small></h1>
+  <h1>汎用RPGメーカー<small>試作版 106</small></h1>
   <nav class="tabs" aria-label="画面の切り替え">
     <button data-tab="map" class="on">マップ</button>
     <button data-tab="data">データベース</button>
@@ -358,7 +358,9 @@ td input[type=color]{min-width:48px;padding:2px}
       <p class="note">名前を、会話枠の「話者」と同じにすると、その会話に顔が付きます。正方形に切りそろえて192×192にし、白い背景は透明にします。</p>
     </div>
       <div class="win"><h2>キャラ画像</h2>
+      <div class="catrow" id="spCats" style="margin-bottom:8px"></div>
       <div class="sprites" id="spriteList"></div>
+      <label style="margin-top:8px;display:grid;gap:2px;font-size:14px;color:var(--dim)">カテゴリー（「、」で区切る。絵ごとに上で選ぶ）<input id="spCatNames"></label>
       <div class="row" style="margin-top:10px">
         <label class="row" style="gap:6px"><span class="note" style="margin:0">8コマのシートを追加</span><input type="file" id="spriteFile" accept="image/*"></label>
       </div>
@@ -639,7 +641,7 @@ if(!P.mig3){P.mig3=1;const m=P.map,i=4*m.w+9;if(!P.npcs.some(n=>n.type==='inn')&
 // 台詞の文字列を会話枠の配列に変換（空行でページ、先頭の「名前：」を話者に）
 function toBoxes(str){return String(str||'').split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean).map(p=>{const ls=p.split('\n'),m=ls[0].match(/^([^：:（(]{1,12})[：:](.*)$/);
   return m?{who:m[1].trim(),text:[m[2].trim(),...ls.slice(1)].join('\n')}:{who:'',text:p}})}
-function normalize(){bindMaps();mig14();mig6();mig7();mig8();mig9();mig10();mig11();mig12();mig13();mig15();mig16();mig17();mig18();mig19();mig20();mig21();mig22();mig23();mig24();mig25();mig26();mig27();mig28();mig29();mig30();mig31();mig32();mig33();mig34();mig35();for(const n of P.maps.flatMap(m=>m.npcs)){n.type=n.type||'talk';if(!Array.isArray(n.msgs)){n.msgs=toBoxes(n.text);delete n.text}if(!Array.isArray(n.afterMsgs)){n.afterMsgs=toBoxes(n.after);delete n.after}}}
+function normalize(){bindMaps();mig14();mig6();mig7();mig8();mig9();mig10();mig11();mig12();mig13();mig15();mig16();mig17();mig18();mig19();mig20();mig21();mig22();mig23();mig24();mig25();mig26();mig27();mig28();mig29();mig30();mig31();mig32();mig33();mig34();mig35();mig36();for(const n of P.maps.flatMap(m=>m.npcs)){n.type=n.type||'talk';if(!Array.isArray(n.msgs)){n.msgs=toBoxes(n.text);delete n.text}if(!Array.isArray(n.afterMsgs)){n.afterMsgs=toBoxes(n.after);delete n.after}}}
 normalize();if(!P.faces)P.faces=[];if(!P.mig4){P.mig4=1;for(const e of P.enemies)if(e.name==='野盗'&&!e.img){e.img='builtin:bandit';e.imgMode='cut'}}if(P.player.face==null)P.player.face='沙知';if(P.player.portrait==null)P.player.portrait='builtin:sachi_full';
 for(const w of P.weapons)if(w.price==null)w.price=Math.max(0,(+w.pow||0)*8);
 if(!P.mig5){P.mig5=1;const m=P.map;if(m.w>4&&m.h>4&&m.t[4*m.w+4]===8&&!P.npcs.some(n=>n.x===4&&n.y===4))P.npcs.push({id:7,x:4,y:4,name:'よろず屋',sprite:'woman',dir:0,move:'fixed',type:'shop',goods:['i0','w2','w3'],msgs:[{who:'よろず屋',text:'いらっしゃいませ！\n武器も薬も、なんでもそろってますよ。'}],afterMsgs:[]})}
@@ -787,6 +789,7 @@ function mig17(){if(P.mig17)return;P.mig17=1;if(!Array.isArray(P.states))P.state
     for(const n of P.maps.flatMap(m=>m.npcs))if(n.type==='shop'&&n.name==='よろず屋'&&Array.isArray(n.goods)&&!n.goods.includes(k))n.goods.splice(2,0,k)}
   for(const e of P.enemies)if(e.inflict==null){e.inflict=e.name==='黒衣の刺客'||e.name==='山の荒くれ'?'poison':'';e.irate=e.name==='黒衣の刺客'?30:e.name==='山の荒くれ'?15:0}}
 // 敵の特技（試作版44）
+function mig36(){if(P.mig36)return;P.mig36=1;if(!Array.isArray(P.spriteCats))P.spriteCats=['町の人','仲間','敵・怪物']}
 function mig35(){if(P.mig35)return;P.mig35=1;P.states=P.states||[];if(!P.states.some(x=>x.id==='faint'))P.states.push({id:'faint',name:'気絶',battlePct:0,step:0,portrait:'',innNo:true,cost:500});
   if(!P.items.some(i=>i.name==='蘇生の霊薬'))P.items.push({name:'蘇生の霊薬',kind:3,val:0,cure:'faint',price:3000,desc:'死の淵からも呼び戻す幻の霊薬。\n気絶した仲間を全快で起こす。'});
   if(!P.skills.some(k=>k.name==='起死回生'))P.skills.push({name:'起死回生',mp:30,base:0,rnd:0,mag:0,heal:2,cure:'faint'})}
@@ -906,7 +909,7 @@ let editVer=0;const save=()=>{editVer++;if(PLAYER)return;clearTimeout(saveT);sav
 
 // ---- タブ
 // 開発ログ：更新の記録と目標（組み立て時に src/changelog.json から埋め込む）
-const DEVLOG={"goals": ["見た目だけのドット絵（高解像度の偽ドット絵）を、読み込むときに本当のドット絵に直して背景を抜く", "作品データも大きな保存領域（IndexedDB）に移して、容量の上限を気にしなくてよくする", "短いゲームを1本作ってみて、足りない命令を見つける"], "log": [{"ver": "105", "date": "2026-12-13", "items": ["「開発ログ」の画面を追加（更新の記録と、これからの目標）", "新しい版になって初めて開いたとき、何が変わったかを知らせるようにした"]}, {"ver": "104", "date": "2026-12-13", "items": ["NPCの「発動」を追加：話しかけたとき／触れたとき／近づいたとき（距離を指定）", "NPCの動きに「主人公を追いかける」を追加（見つける距離と速さを指定）"]}, {"ver": "103", "date": "2026-12-13", "items": ["単体アプリとして独立（GitHub Pagesで公開、ホーム画面に追加できる）", "一度開けばネットなしでも起動できるようにした", "作品データが勝手に消されにくくなるよう、ブラウザに頼むようにした", "引き継ぎ用に、ソースと組み立て道具と引き継ぎメモをGitHubに置いた"]}, {"ver": "102", "date": "2026-12-12", "items": ["仲間がいるときの左上の欄を小さな文字にした（戦闘とフィールド）。長い名前は最初の3文字", "状態画面の全身絵：透明な余白を自動で切り、背の高さで大きさをそろえる", "キャラの絵（歩く絵）の名前を変えられるようにした", "命令「NPCを消す／出す」と、NPCの「最初は出さない」を追加", "先頭が気絶したら、フィールドでは次の人の姿で歩く", "書き出したゲーム：大きな画面、横持ち対応、全画面ボタン、最初に「画面のボタン／キーボード」を選ぶ", "「画像からマップを作る」を追加（色ごとにタイルを割り当てる。日本列島の地図画像つき）"]}, {"ver": "98〜101", "date": "2026-12", "items": ["仲間（最大4人）：加入・離脱、並び替え、仲間ごとのコマンド、気絶、全滅時のペナルティ", "敵の群れ（最大3体）と、敵が1体だけのエリアの設定", "タイルのカテゴリー、タイルの複製、タイルの拡大縮小と下敷き"]}, {"ver": "〜97", "date": "2026", "items": ["マップ・タイル・NPC・イベント・戦闘・道具・装備・特技などの基本", "状態異常（毒・麻痺・混乱・沈黙・呪い・瀕死など）と属性・耐性", "称号・名声・変数・日記", "乗り物（船）、地図アイテム、治療所・交換所・鍛冶屋", "タイトル画面、戦闘の背景、スチル、カットイン、BGMと効果音", "マップの拡大・縮小、最大1024×1024", "ゲームとして書き出す"]}]};
+const DEVLOG={"goals": ["見た目だけのドット絵（高解像度の偽ドット絵）を、読み込むときに本当のドット絵に直して背景を抜く", "作品データも大きな保存領域（IndexedDB）に移して、容量の上限を気にしなくてよくする", "短いゲームを1本作ってみて、足りない命令を見つける"], "log": [{"ver": "106", "date": "2026-12-13", "items": ["キャラ画像にカテゴリーを追加（標準／町の人／仲間／敵・怪物、名前は自由に変えられる）", "キャラ画像の一覧をカテゴリーで絞り込めるようにした", "主人公・仲間・NPCの「歩く絵」の選択肢を、カテゴリーごとにまとめて表示"]}, {"ver": "105", "date": "2026-12-13", "items": ["「開発ログ」の画面を追加（更新の記録と、これからの目標）", "新しい版になって初めて開いたとき、何が変わったかを知らせるようにした"]}, {"ver": "104", "date": "2026-12-13", "items": ["NPCの「発動」を追加：話しかけたとき／触れたとき／近づいたとき（距離を指定）", "NPCの動きに「主人公を追いかける」を追加（見つける距離と速さを指定）"]}, {"ver": "103", "date": "2026-12-13", "items": ["単体アプリとして独立（GitHub Pagesで公開、ホーム画面に追加できる）", "一度開けばネットなしでも起動できるようにした", "作品データが勝手に消されにくくなるよう、ブラウザに頼むようにした", "引き継ぎ用に、ソースと組み立て道具と引き継ぎメモをGitHubに置いた"]}, {"ver": "102", "date": "2026-12-12", "items": ["仲間がいるときの左上の欄を小さな文字にした（戦闘とフィールド）。長い名前は最初の3文字", "状態画面の全身絵：透明な余白を自動で切り、背の高さで大きさをそろえる", "キャラの絵（歩く絵）の名前を変えられるようにした", "命令「NPCを消す／出す」と、NPCの「最初は出さない」を追加", "先頭が気絶したら、フィールドでは次の人の姿で歩く", "書き出したゲーム：大きな画面、横持ち対応、全画面ボタン、最初に「画面のボタン／キーボード」を選ぶ", "「画像からマップを作る」を追加（色ごとにタイルを割り当てる。日本列島の地図画像つき）"]}, {"ver": "98〜101", "date": "2026-12", "items": ["仲間（最大4人）：加入・離脱、並び替え、仲間ごとのコマンド、気絶、全滅時のペナルティ", "敵の群れ（最大3体）と、敵が1体だけのエリアの設定", "タイルのカテゴリー、タイルの複製、タイルの拡大縮小と下敷き"]}, {"ver": "〜97", "date": "2026", "items": ["マップ・タイル・NPC・イベント・戦闘・道具・装備・特技などの基本", "状態異常（毒・麻痺・混乱・沈黙・呪い・瀕死など）と属性・耐性", "称号・名声・変数・日記", "乗り物（船）、地図アイテム、治療所・交換所・鍛冶屋", "タイトル画面、戦闘の背景、スチル、カットイン、BGMと効果音", "マップの拡大・縮小、最大1024×1024", "ゲームとして書き出す"]}]};
 function renderDevlog(){$('#dlGoals').innerHTML=(DEVLOG.goals||[]).map(g=>`<li>${esc(g)}</li>`).join('')||'<li>（なし）</li>';
   $('#dlLog').innerHTML=(DEVLOG.log||[]).map(v=>`<div class="dlv"><h3>試作版 ${esc(v.ver)}<small>${esc(v.date||'')}</small></h3><ul class="dl">${(v.items||[]).map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')}
 if(!PLAYER){renderDevlog();const cur=(DEVLOG.log||[])[0];if(cur){let seen='';try{seen=localStorage.getItem('rpgmaker-seen-ver')||(localStorage.getItem(KEY)?'old':'')}catch(e){}
@@ -1105,7 +1108,7 @@ function renderTypePanel(){const n=selNpc;if(!n)return;const t=NPC_TYPES[n.type]
   $('#nTypePanel').innerHTML=t.fields.map(f=>NPC_FIELDS[f].html(n)).join('');$('#nTypePanel').hidden=!t.fields.length;$('#nTextLabel').textContent=t.msgLabel;$('#nTextLabel2').textContent=t.msgLabel;$('#nMsgsAdd').innerHTML=boxAddRow('msgs');renderVariants();renderBoxes()}
 function showNpcForm(){const n=selNpc;$('#npcForm').hidden=!n;if(!n)return;
   $('#nName').value=n.name;$('#nDir').value=n.dir;$('#nMove').value=n.move;$('#nTrig').value=n.trig||'talk';$('#nRange').value=n.range||3;$('#nSee').value=n.see||6;$('#nSpd').value=String(n.spd||0.6);npcTrigUI(n);
-  $('#nSprite').innerHTML=Object.entries(SHEETS).map(([id,s])=>`<option value="${esc(id)}"${id===n.sprite?' selected':''}>${esc(s.name)}</option>`).join('');
+  $('#nSprite').innerHTML=spriteOpts(n.sprite);
   $('#nCond').innerHTML=condOpts(condVal(n.cond));$('#nHide0').checked=!!n.hide0;$('#nCondNL').hidden=!needN(n.cond);$('#nCondNT').textContent='';$('#nCondN').value=needN(n.cond)?+n.cond.n||0:0;$('#nType').innerHTML=Object.entries(NPC_TYPES).map(([k,t])=>`<option value="${k}"${k===(n.type||'talk')?' selected':''}>${t.label}</option>`).join('');
   renderTypePanel()}
 $('#npcForm').addEventListener('input',e=>{const n=selNpc;if(!n)return;const t=e.target,d=t.dataset;
@@ -1283,8 +1286,21 @@ $('#data').addEventListener('input',e=>{const t=e.target;if(!t.dataset.rres)retu
 $('#data').addEventListener('click',e=>{const b=e.target.closest('[data-recdup]');if(!b)return;const k=b.dataset.recdup,x=P[k][RS[k]];if(!x)return;const c=JSON.parse(JSON.stringify(x));c.name=(x.name+'（複製）').slice(0,20);P[k].push(c);RS[k]=P[k].length-1;renderDB();save()});
 function renderTable(k,el){el.innerHTML=`<table><thead><tr>${COLS[k].map(c=>`<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody>${
   P[k].map((r,i)=>`<tr>${COLS[k].map(c=>`<td>${cellHTML(k,i,c,r[c[0]])}</td>`).join('')}<td><button data-del="${k}" data-i="${i}" aria-label="削除">✕</button></td></tr>`).join('')}</tbody></table>`}
-$('#spriteList').addEventListener('change',e=>{const id=e.target.dataset.spname;if(!id)return;const v=e.target.value.trim().slice(0,20)||'キャラ',sp=(P.sprites||[]).find(x=>x.id===id);if(sp)sp.name=v;if(SHEETS[id])SHEETS[id].name=v;e.target.value=v;save();renderDB()});
-function renderSprites(){$('#spriteList').innerHTML=Object.entries(SHEETS).map(([id,s])=>`<figure><canvas width="128" height="64" data-sp="${esc(id)}"></canvas><figcaption>${s.custom?`<input data-spname="${esc(id)}" value="${esc(s.name)}" maxlength="20" aria-label="名前" style="width:100%;min-width:0;margin-bottom:4px">`:esc(s.name)}${s.custom?` <button data-delsp="${esc(id)}" aria-label="削除" style="min-height:32px;padding:0 8px">✕</button>`:''}</figcaption></figure>`).join('');
+$('#spCats').addEventListener('click',e=>{const b=e.target.closest('[data-spc]');if(b){spCat=b.dataset.spc;renderSprites()}});
+$('#spCatNames').addEventListener('change',e=>{P.spriteCats=[...new Set(e.target.value.split(/[,、，]+/).map(x=>x.trim()).filter(x=>x&&x!=='標準'&&x!=='未分類'))];save();renderDB()});
+$('#spriteList').addEventListener('change',e=>{const ci=e.target.dataset.spcat;if(ci!=null){const sp=spEntry(ci);if(sp){sp.cat=e.target.value;save();renderDB()}return}const id=e.target.dataset.spname;if(!id)return;const v=e.target.value.trim().slice(0,20)||'キャラ',sp=(P.sprites||[]).find(x=>x.id===id);if(sp)sp.name=v;if(SHEETS[id])SHEETS[id].name=v;e.target.value=v;save();renderDB()});
+// キャラの絵のカテゴリー：最初から入っている絵は「標準」、自分で足した絵は P.sprites[].cat
+let spCat='';
+const spEntry=id=>(P.sprites||[]).find(x=>x.id===id);
+const spCatOf=id=>{const s=SHEETS[id];if(!s||!s.custom)return '標準';const c=(spEntry(id)||{}).cat;return c&&(P.spriteCats||[]).includes(c)?c:'未分類'};
+const spCatList=()=>{const ids=Object.keys(SHEETS),L=[];if(ids.some(i=>spCatOf(i)==='標準'))L.push('標準');(P.spriteCats||[]).forEach(c=>L.push(c));if(ids.some(i=>spCatOf(i)==='未分類'))L.push('未分類');return L};
+// 歩く絵の選択肢：カテゴリーごとにまとめる
+function spriteOpts(sel){return spCatList().map(c=>{const ids=Object.keys(SHEETS).filter(i=>spCatOf(i)===c);return ids.length?`<optgroup label="${esc(c)}">${ids.map(id=>`<option value="${esc(id)}"${id===sel?' selected':''}>${esc(SHEETS[id].name)}</option>`).join('')}</optgroup>`:''}).join('')}
+function renderSprites(){if(spCat&&!spCatList().includes(spCat))spCat='';
+  $('#spCats').innerHTML=[['','すべて'],...spCatList().map(c=>[c,c])].map(([v,l])=>`<button type="button" data-spc="${esc(v)}" aria-pressed="${spCat===v}">${esc(l)}</button>`).join('');
+  if(document.activeElement!==$('#spCatNames'))$('#spCatNames').value=(P.spriteCats||[]).join('、');
+  const catSel=id=>`<select data-spcat="${esc(id)}" aria-label="カテゴリー" style="width:100%;min-width:0;margin-bottom:4px"><option value="">未分類</option>${(P.spriteCats||[]).map(c=>`<option${(spEntry(id)||{}).cat===c?' selected':''}>${esc(c)}</option>`).join('')}</select>`;
+  $('#spriteList').innerHTML=Object.entries(SHEETS).filter(([id])=>!spCat||spCatOf(id)===spCat).map(([id,s])=>`<figure><canvas width="128" height="64" data-sp="${esc(id)}"></canvas><figcaption>${s.custom?`<input data-spname="${esc(id)}" value="${esc(s.name)}" maxlength="20" aria-label="名前" style="width:100%;min-width:0;margin-bottom:4px">${catSel(id)}`:esc(s.name)}${s.custom?` <button data-delsp="${esc(id)}" aria-label="削除" style="min-height:32px;padding:0 8px">✕</button>`:''}</figcaption></figure>`).join('')||'<p class="note">このカテゴリーの絵はありません。</p>';
   $$('[data-sp]').forEach(c=>{const g=c.getContext('2d');drawChar(g,c.dataset.sp,0,0,0,0);drawChar(g,c.dataset.sp,2,1,64,0)})}
 function faceNames(){return [...new Set([...Object.keys(BUILTIN_FACES),...(P.faces||[]).map(f=>f.name)])]}
 function renderFaces(){const b=Object.entries(BUILTIN_FACES).filter(([n])=>!(P.faces||[]).some(f=>f.name===n)).map(([n,src])=>`<figure><img alt="" src="${src}"><figcaption>${esc(n)}（標準）</figcaption></figure>`);
@@ -1410,7 +1426,7 @@ $('#bgmFile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';
   renderBgm();fillMapUI();save();if(big.length)$('#bgmSize').textContent=`注意：${big.join('、')}`};
 function renderDB(){renderBgm();renderStates();renderTiles();renderBbg();renderVehicles();renderVars();renderTitles();renderQuests();renderAllies();renderSE();renderEvents();renderFaces();renderSprites();renderEnemy();renderRec('items',$('#tItems'));renderRec('armors',$('#tArmors'));renderRec('accs',$('#tAccs'));renderRec('weapons',$('#tWeapons'));renderRec('skills',$('#tSkills'));
   const pl=[['str','力'],['vit','耐久'],['spd','速さ'],['mag','魔力'],['hp','最大HP'],['mp','最大MP'],['gold','所持金']];
-  $('#kPlayer').innerHTML=`<label>名前<input data-ps="name" value="${esc(P.player.name)}"></label><label>顔<select data-ps="face"><option value=""${P.player.face===''?' selected':''}>なし</option>${faceNames().map(n=>`<option value="${esc(n)}"${(P.player.face??'沙知')===n?' selected':''}>${esc(n)}</option>`).join('')}</select></label><label>見た目<select data-ps="sprite">${Object.entries(SHEETS).map(([id,s])=>`<option value="${esc(id)}"${id===P.player.sprite?' selected':''}>${esc(s.name)}</option>`).join('')}</select></label>`+
+  $('#kPlayer').innerHTML=`<label>名前<input data-ps="name" value="${esc(P.player.name)}"></label><label>顔<select data-ps="face"><option value=""${P.player.face===''?' selected':''}>なし</option>${faceNames().map(n=>`<option value="${esc(n)}"${(P.player.face??'沙知')===n?' selected':''}>${esc(n)}</option>`).join('')}</select></label><label>見た目<select data-ps="sprite">${spriteOpts(P.player.sprite)}</select></label>`+
     pl.map(([k,l])=>`<label>${l}<input type="number" data-p="${k}" value="${esc(P.player[k])}"></label>`).join('')+
     `<div class="pport"><span class="note" style="margin:0">全身絵</span>${asset(P.player.portrait)?`<img alt="" src="${asset(P.player.portrait)}">`:'<span class="note" style="margin:0">なし</span>'}<div class="row" style="gap:4px"><button data-pimg="1">読込</button>${P.player.portrait?'<button data-pimgdel="1">外す</button>':''}</div><label style="font-size:13px;color:var(--dim)">状態の窓での大きさ <b id="pscV">${+P.player.portScale||100}%</b><input type="range" min="40" max="100" step="5" data-pscale="1" value="${+P.player.portScale||100}"></label></div>`+
     `<label>初期の道具<select data-p="item"><option value="-1">なし</option>${P.items.map((it,j)=>`<option value="${j}"${+P.player.item===j?' selected':''}>${esc(it.name)}</option>`).join('')}</select></label>`+
@@ -1652,7 +1668,7 @@ function renderAllies(){const el=$('#allyList');if(!el)return;P.allies=P.allies|
   el.innerHTML=P.allies.length?P.allies.map((x,i)=>{const a=f=>`data-al="${i}|${f}"`,num=(f,l)=>`<label>${l}<input type="number" min="0" ${a(f)} value="${+x[f]||0}" style="width:5em"></label>`;
     return`<div class="stc"><div style="display:grid;gap:4px">${asset(x.portrait)?`<img alt="" src="${asset(x.portrait)}">`:'<span class="note" style="margin:0">全身絵なし</span>'}<button data-alport="${i}">全身絵を読込</button>${x.portrait?`<button data-alportdel="${i}">外す</button>`:''}</div>
     <div class="f"><label>名前<input ${a('name')} value="${esc(x.name)}"></label>
-     <label>歩く絵<select ${a('sprite')}>${Object.entries(SHEETS).map(([id,sh])=>`<option value="${esc(id)}"${x.sprite===id?' selected':''}>${esc(sh.name)}</option>`).join('')}</select></label>
+     <label>歩く絵<select ${a('sprite')}>${spriteOpts(x.sprite)}</select></label>
      <div class="row">${num('lv','加わる時のレベル')}${num('hp','HP')}${num('mp','MP')}</div>
      <div class="row">${num('str','力')}${num('vit','耐久')}${num('spd','速さ')}${num('mag','魔力')}</div>
      <div class="row"><label>武器${gsel(i+'|weapon','weapons',x.weapon)}</label><label>防具${gsel(i+'|armor','armors',x.armor)}</label><label>装飾${gsel(i+'|acc','accs',x.acc)}</label></div>
@@ -1807,7 +1823,7 @@ $('#spriteFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const
     while(q.length){const i=q.pop();if(seen[i])continue;seen[i]=1;const r=p[i*4],gg=p[i*4+1],b=p[i*4+2];if(Math.abs(r-bg[0])+Math.abs(gg-bg[1])+Math.abs(b-bg[2])>70)continue;p[i*4+3]=0;
       const x=i%512,y=i/512|0;if(x%64)q.push(i-1);if(x%64<63)q.push(i+1);if(y)q.push(i-512);if(y<h-1)q.push(i+512)}g.putImageData(d,0,0)}
   const id='sp'+Date.now(),src=c.toDataURL('image/png'),name=f.name.replace(/\.[^.]+$/,'').slice(0,20)||'キャラ';
-  P.sprites.push({id,name,asset:putAsset(src)});SHEETS[id]={img:await load(src),name,custom:1};e.target.value='';renderDB();save()};
+  P.sprites.push({id,name,asset:putAsset(src),cat:(P.spriteCats||[]).includes(spCat)?spCat:''});SHEETS[id]={img:await load(src),name,custom:1};e.target.value='';renderDB();save()};
 $('#copy').onclick=async()=>{$('#jsonOut').value=exportData();try{await navigator.clipboard.writeText($('#jsonOut').value);$('#copyMsg').textContent='コピーしました'}catch(e){$('#jsonOut').select();$('#copyMsg').textContent='選択しました。長押しでコピーしてください'}};
 // プロジェクトのファイル：書き出したJSONをそのまま保存する
 const projFileName=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return`${String(P.title||'rpg').replace(/[\\/:*?"<>|]/g,'').trim()||'rpg'}_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.json`};
