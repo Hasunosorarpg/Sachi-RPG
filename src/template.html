@@ -127,7 +127,11 @@ main{max-width:1240px;margin:auto;padding:0 max(4vw,14px) 48px}
           </div>
           <label>出てくる条件<select id="nCond"></select></label><label id="nCondNL" hidden><span id="nCondNT"></span>値<input type="number" id="nCondN" style="width:7em"></label>
           <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="nHide0">最初は出さない（命令「NPCを出す」で登場）</label>
-          <label>動き<select id="nMove"><option value="fixed">その場に立つ</option><option value="wander">うろうろ歩く</option></select></label>
+          <label>動き<select id="nMove"><option value="fixed">その場に立つ</option><option value="wander">うろうろ歩く</option><option value="chase">主人公を追いかける</option></select></label>
+          <div class="row" id="nChaseRow" hidden><label>見つける距離<input type="number" id="nSee" min="1" max="30" style="width:5em">マス</label><label>速さ<select id="nSpd"><option value="0.45">遅い</option><option value="0.6">ふつう</option><option value="0.85">速い</option><option value="1.1">とても速い</option></select></label></div>
+          <label>発動<select id="nTrig"><option value="talk">話しかけたとき</option><option value="touch">触れたとき（となりに来たら自動）</option><option value="near">近づいたとき（自動）</option></select></label>
+          <label id="nRangeL" hidden>反応する距離<input type="number" id="nRange" min="1" max="30" style="width:5em">マス以内</label>
+          <p class="note" id="nTrigNote" hidden style="margin:0">自動で始まったあとは、いったん離れて、また入ると再び始まります。一度きりにしたいときは、会話の最後で「NPCを消す」やフラグを使ってください。主人公の歩く速さは「ふつう」の約1.7倍です。</p>
           <h3 class="fh">種類</h3>
           <select id="nType" aria-label="種類"></select>
           <div id="nTypePanel" class="npcform"></div>
@@ -1071,7 +1075,7 @@ function ensureFields(n){for(const f of (NPC_TYPES[n.type]||NPC_TYPES.talk).fiel
 function renderTypePanel(){const n=selNpc;if(!n)return;const t=NPC_TYPES[n.type]||NPC_TYPES.talk;ensureFields(n);
   $('#nTypePanel').innerHTML=t.fields.map(f=>NPC_FIELDS[f].html(n)).join('');$('#nTypePanel').hidden=!t.fields.length;$('#nTextLabel').textContent=t.msgLabel;$('#nTextLabel2').textContent=t.msgLabel;$('#nMsgsAdd').innerHTML=boxAddRow('msgs');renderVariants();renderBoxes()}
 function showNpcForm(){const n=selNpc;$('#npcForm').hidden=!n;if(!n)return;
-  $('#nName').value=n.name;$('#nDir').value=n.dir;$('#nMove').value=n.move;
+  $('#nName').value=n.name;$('#nDir').value=n.dir;$('#nMove').value=n.move;$('#nTrig').value=n.trig||'talk';$('#nRange').value=n.range||3;$('#nSee').value=n.see||6;$('#nSpd').value=String(n.spd||0.6);npcTrigUI(n);
   $('#nSprite').innerHTML=Object.entries(SHEETS).map(([id,s])=>`<option value="${esc(id)}"${id===n.sprite?' selected':''}>${esc(s.name)}</option>`).join('');
   $('#nCond').innerHTML=condOpts(condVal(n.cond));$('#nHide0').checked=!!n.hide0;$('#nCondNL').hidden=!needN(n.cond);$('#nCondNT').textContent='';$('#nCondN').value=needN(n.cond)?+n.cond.n||0:0;$('#nType').innerHTML=Object.entries(NPC_TYPES).map(([k,t])=>`<option value="${k}"${k===(n.type||'talk')?' selected':''}>${t.label}</option>`).join('');
   renderTypePanel()}
@@ -1090,7 +1094,7 @@ $('#npcForm').addEventListener('input',e=>{const n=selNpc;if(!n)return;const t=e
   if(d.good){let g=o.goods||[];g=g.filter(x=>x!==d.good);if(t.checked)g.push(d.good);o.goods=g;save();return}
   if(t.closest('[data-vi]'))return;
   if(t.id==='nType'){n.type=t.value;renderTypePanel();save();drawMap();return}
-  n.name=$('#nName').value;n.hide0=$('#nHide0').checked;n.cond=condParse($('#nCond').value,n.cond);if(needN(n.cond)){if(t.id==='nCondN')n.cond.n=+t.value||0}$('#nCondNL').hidden=!needN(n.cond);n.dir=+$('#nDir').value;n.move=$('#nMove').value;n.sprite=$('#nSprite').value;
+  n.name=$('#nName').value;n.hide0=$('#nHide0').checked;n.cond=condParse($('#nCond').value,n.cond);if(needN(n.cond)){if(t.id==='nCondN')n.cond.n=+t.value||0}$('#nCondNL').hidden=!needN(n.cond);n.dir=+$('#nDir').value;n.move=$('#nMove').value;n.trig=$('#nTrig').value;n.range=Math.max(1,Math.min(30,+$('#nRange').value||3));n.see=Math.max(1,Math.min(30,+$('#nSee').value||6));n.spd=+$('#nSpd').value||0.6;npcTrigUI(n);n.sprite=$('#nSprite').value;
   if(t.id==='nName')$('#whoList').innerHTML=[n.name,'{名前}'].map(v=>`<option value="${esc(v)}">`).join('');save();drawMap()});
 $('#npcForm').addEventListener('click',e=>{const n=selNpc,b=e.target.closest('button');if(!n||!b)return;const d=b.dataset;
   if(d.addbox){boxArr(n,d.addbox).push({who:n.name,text:''})}
@@ -1846,7 +1850,7 @@ function newGame(){const p=P.player;
 function sync(){if(G.ver===editVer)return;G.ver=editVer;if(G.active&&!G.E&&G.S)setTimeout(()=>{if(G.S&&!G.E)playBgm(sceneBgm())},0);const S=G.S;if(!mapById(S.map)){S.map=P.start.map;S.x=P.start.x;S.y=P.start.y}const M=RM(),m=M.map;
   // 開けた門は「マップid:マス番号」で覚える（古い記録の数字は最初のマップ）
   G.t=m.t.slice();for(const o of S.opened){const[mid,i]=typeof o==='number'?[P.maps[0].id,o]:[String(o).split(':')[0],+String(o).split(':')[1]];if(mid!==S.map)continue;const d=TILES[G.t[i]];if(d&&d.search)G.t[i]=d.search.to}
-  G.npcs=M.npcs.filter(n=>npcShown(n)).map(n=>({...n,dir:+n.dir,mv:null,anim:0,wait:1+Math.random()*2}));
+  G.npcs=M.npcs.filter(n=>npcShown(n)).map(n=>({...n,dir:+n.dir,mv:null,anim:0,wait:1+Math.random()*2}));G.npcs.forEach(n=>{if(n.trig&&n.trig!=='talk')n._in=npcInRange(n)});
   if(S.x>=m.w||S.y>=m.h){S.map=P.start.map;S.x=P.start.x;S.y=P.start.y;S.mv=null;G.ver=-1;sync()}}
 function renderTest(){const el=$('#testBox');if(!el||PLAYER)return;
   el.innerHTML=`<p class="note" style="margin:0">テストプレイの時だけ効きます。書き出したゲームには入りません。</p>
@@ -1998,9 +2002,12 @@ function fieldMenu(){restoreHero();G.mode='menu';
     if(i===0)talk();else if(i===1)pickActor(a=>{G.S=a;status()});else if(i===2)items(false);else if(i===3)pickActor(a=>{G.S=a;skillsField()},null,{alive:true});else if(i===4)pickActor(a=>{G.S=a;equip()});else if(i===5)search();else if(i===6)diaryMenu();else if(i===7)titleMenu();else if(i===8)orderMenu()},
     ()=>{pop();G.mode='walk'})}
 function backToField(){restoreHero();closeAll();hud()}
+function npcTrigUI(n){$('#nChaseRow').hidden=n.move!=='chase';$('#nRangeL').hidden=(n.trig||'talk')!=='near';$('#nTrigNote').hidden=(n.trig||'talk')==='talk'}
 function talk(){const S=G.S,[dx,dy]=DIRS[S.dir];let n=npcAt(S.x+dx,S.y+dy);
   if(!n)for(let d=0;d<4;d++){const[ax,ay]=DIRS[d];n=npcAt(S.x+ax,S.y+ay);if(n){S.dir=d;break}}
   if(!n){say(['周りには誰もいない。'],backToField);return}
+  talkTo(n)}
+function talkTo(n){const S=G.S;
   if(!n.mv)n.dir=[3,2,1,0][S.dir];G.talkN=n.id;
   // 条件つきの会話：上から順に調べ、合った最初のものを使う
   const doneKey=v=>`np:${n.id}:${v.id}`;
@@ -2475,6 +2482,10 @@ $('#mute').onclick=()=>{seMuted=!seMuted;try{localStorage.setItem('wuxia-maker-m
 
 // ---- 移動と描画
 const SPEED=4;// マス／秒
+// 近づいた・触れたら自動で始まるNPC。範囲に入った瞬間に1回だけ（出てから入り直すとまた始まる）
+function npcInRange(n){const S=G.S,d=Math.abs(S.x-n.x)+Math.abs(S.y-n.y);return (n.trig==='touch'?d<=1:d<=(+n.range||3))}
+function npcAuto(){const S=G.S;for(const n of G.npcs){if(!n.trig||n.trig==='talk'||n.mv)continue;const inr=npcInRange(n);
+  if(inr&&!n._in){n._in=true;const dx=n.x-S.x,dy=n.y-S.y;S.dir=Math.abs(dx)>=Math.abs(dy)?(dx>0?2:1):(dy>0?0:3);G.held=-1;talkTo(n);return}n._in=inr}}
 function step(ent,dir,isPlayer){ent.dir=dir;const[dx,dy]=DIRS[dir],tx=ent.x+dx,ty=ent.y+dy;if(!free(tx,ty,ent))return false;if(ent===G.S)G.stepFrom={x:ent.x,y:ent.y};ent.mv={tx,ty,t:0};return true}
 function arrive(ent){ent.x=ent.mv.tx;ent.y=ent.mv.ty;ent.mv=null}
 function loop(ts){G.raf=requestAnimationFrame(loop);if(!G.active||!G.S)return;const dt=Math.min(.05,(ts-(G.last||ts))/1000);G.last=ts;const S=G.S;{const c=cntOf();c.time=(+c.time||0)+dt}
@@ -2482,8 +2493,10 @@ function loop(ts){G.raf=requestAnimationFrame(loop);if(!G.active||!G.S)return;co
   if(G.script)scriptTick(dt);
   if(!S.mv&&G.mode==='walk'&&!top()&&G.held>=0){if(!step(S,G.held,true))S.dir=G.held}
   if(G.mode==='walk'&&!top())for(const n of G.npcs){
-    if(n.mv){n.mv.t+=dt*SPEED*.6;n.anim+=dt;if(n.mv.t>=1)arrive(n);continue}
-    if(n.move==='wander'&&(n.wait-=dt)<=0){n.wait=1.2+Math.random()*2.2;step(n,r(4))}}
+    if(n.mv){n.mv.t+=dt*SPEED*(n.move==='chase'?(+n.spd||.6):.6);n.anim+=dt;if(n.mv.t>=1)arrive(n);continue}
+    if(n.move==='chase'){if((n.wait-=dt)<=0){n.wait=.05;const dx=S.x-n.x,dy=S.y-n.y,d=Math.abs(dx)+Math.abs(dy);if(d>1&&d<=(+n.see||6)){const h=dx?(dx>0?2:1):-1,v=dy?(dy>0?0:3):-1,a=Math.abs(dx)>=Math.abs(dy)?[h,v]:[v,h];if(!a.some(k=>k>=0&&step(n,k)))n.wait=.4}}}
+    else if(n.move==='wander'&&(n.wait-=dt)<=0){n.wait=1.2+Math.random()*2.2;step(n,r(4))}}
+  if(G.mode==='walk'&&!top()&&!S.mv&&!G.script)npcAuto();
   draw()}
 // ---- イベントでの移動：道順どおり歩く／主人公に近づく。全員が歩き終わったら done
 function scriptTick(dt){const sc=G.script,S=G.S;let busy=false;
@@ -2542,7 +2555,7 @@ function setFlag(id,on){const S=G.S;S.flags=(S.flags||[]).filter(f=>f!==id);if(o
 function npcShown(n){const S=G.S;const has=(a,id)=>(a||[]).some(h=>String(h)===String(id));return !S.defeated.includes(n.id)&&!has(S.hid,n.id)&&(!n.hide0||has(S.shown,n.id))&&condOK(n.cond)}
 // 出てくる条件が変わったNPCを入れ替える（位置は今のまま）
 function refreshNpcs(){const S=G.S;if(!S||!G.npcs)return;
-  const keep=new Map(G.npcs.map(n=>[n.id,n]));G.npcs=RM().npcs.filter(n=>npcShown(n)).map(n=>keep.get(n.id)||({...n,dir:+n.dir,mv:null,anim:0,wait:1+Math.random()*2}))}
+  const keep=new Map(G.npcs.map(n=>[n.id,n]));G.npcs=RM().npcs.filter(n=>npcShown(n)).map(n=>keep.get(n.id)||(o=>(o._in=o.trig&&o.trig!=='talk'?npcInRange(o):false,o))({...n,dir:+n.dir,mv:null,anim:0,wait:1+Math.random()*2}))}
 // 命令（渡す・特技を覚える・フラグ）を1つ実行して next へ。イベントとNPCの会話で共通
 const CMD_KINDS={npc:'NPCを消す／出す',party:'仲間に加える／外す',diary:'日記に書く',vset:'変数を増やす／減らす',title:'称号を与える／取り上げる',fame:'名声を増やす／減らす',bgm:'BGMを変える',give:'渡す',take:'受け取る（持ち物を減らす）',state:'状態異常にする／治す',skill:'特技を覚える',flag:'フラグ',warp:'場所移動'};
 function execCmd(p,next){const S=G.S;
