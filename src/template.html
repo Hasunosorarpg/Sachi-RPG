@@ -349,7 +349,7 @@ td input[type=color]{min-width:48px;padding:2px}
     </div>
       <div class="win"><h2>キャラ画像</h2>
       <div class="catrow" id="spCats" style="margin-bottom:8px"></div>
-      <div class="sprites" id="spriteList"></div>
+      <div class="sprites" id="spriteList"></div><p class="note" id="spMsg"></p><input type="file" id="spriteRep" accept="image/*" hidden>
       <label style="margin-top:8px;display:grid;gap:2px;font-size:14px;color:var(--dim)">カテゴリー（「、」で区切る。絵ごとに上で選ぶ）<input id="spCatNames"></label>
       <div class="row" style="margin-top:10px">
         <label class="row" style="gap:6px"><span class="note" style="margin:0">8コマのシートを追加</span><input type="file" id="spriteFile" accept="image/*"></label>
@@ -496,7 +496,7 @@ const asset=ref=>!ref?null:BUILTIN_ASSETS[ref]||ASSETS[ref]||null;
 // 旧形式（画像を直接持つ）を画像置き場に移す
 function migrateAssets(){let ch=false;for(const f of P.faces||[])if(f.src){f.asset=putAsset(f.src);delete f.src;ch=true}for(const s of P.sprites||[])if(s.src){s.asset=putAsset(s.src);delete s.src;ch=true}return ch}
 // 書き出し：使っている画像も一緒に入れる
-function exportData(){const used={},add=r=>{if(r&&ASSETS[r])used[r]=ASSETS[r]};add(P.player.portrait);(P.allies||[]).forEach(a=>add(a.portrait));add((P.dying||{}).portrait);(P.faces||[]).forEach(f=>add(f.asset));(P.sprites||[]).forEach(x=>add(x.asset));P.enemies.forEach(e=>add(e.img));add((P.titleScr||{}).img);(P.bgms||[]).forEach(b=>add(b.asset));(P.states||[]).forEach(x=>add(x.portrait));(P.tiles||[]).forEach(t=>add(t.img));(P.bbgs||[]).forEach(b=>add(b.asset));(P.vehicles||[]).forEach(v=>add(v.img));Object.values(P.se||{}).forEach(add);(P.stills||[]).forEach(x=>add(x.asset));
+function exportData(){const used={},add=r=>{if(r&&ASSETS[r])used[r]=ASSETS[r]};add(P.player.portrait);(P.allies||[]).forEach(a=>add(a.portrait));add((P.dying||{}).portrait);(P.faces||[]).forEach(f=>add(f.asset));(P.sprites||[]).forEach(x=>add(x.asset));Object.values(P.spriteOver||{}).forEach(o=>add(o&&o.asset));P.enemies.forEach(e=>add(e.img));add((P.titleScr||{}).img);(P.bgms||[]).forEach(b=>add(b.asset));(P.states||[]).forEach(x=>add(x.portrait));(P.tiles||[]).forEach(t=>add(t.img));(P.bbgs||[]).forEach(b=>add(b.asset));(P.vehicles||[]).forEach(v=>add(v.img));Object.values(P.se||{}).forEach(add);(P.stills||[]).forEach(x=>add(x.asset));
   const o={...P};delete o.assets;o.assets=used;return packJSON(o)}
 const readFile=f=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
 const BUILTIN_FACES={'沙知':'__FACE_SACHI__'};
@@ -1278,19 +1278,22 @@ function renderTable(k,el){el.innerHTML=`<table><thead><tr>${COLS[k].map(c=>`<th
   P[k].map((r,i)=>`<tr>${COLS[k].map(c=>`<td>${cellHTML(k,i,c,r[c[0]])}</td>`).join('')}<td><button data-del="${k}" data-i="${i}" aria-label="削除">✕</button></td></tr>`).join('')}</tbody></table>`}
 $('#spCats').addEventListener('click',e=>{const b=e.target.closest('[data-spc]');if(b){spCat=b.dataset.spc;renderSprites()}});
 $('#spCatNames').addEventListener('change',e=>{P.spriteCats=[...new Set(e.target.value.split(/[,、，]+/).map(x=>x.trim()).filter(x=>x&&x!=='標準'&&x!=='未分類'))];save();renderDB()});
-$('#spriteList').addEventListener('change',e=>{const ci=e.target.dataset.spcat;if(ci!=null){const sp=spEntry(ci);if(sp){sp.cat=e.target.value;save();renderDB()}return}const id=e.target.dataset.spname;if(!id)return;const v=e.target.value.trim().slice(0,20)||'キャラ',sp=(P.sprites||[]).find(x=>x.id===id);if(sp)sp.name=v;if(SHEETS[id])SHEETS[id].name=v;e.target.value=v;save();renderDB()});
+$('#spriteList').addEventListener('change',e=>{const ci=e.target.dataset.spcat;if(ci!=null){const sp=spEntry(ci);if(sp)sp.cat=e.target.value;else if(SHEET0[ci])spOver(ci).cat=e.target.value;save();renderDB();return}const id=e.target.dataset.spname;if(!id)return;const v=e.target.value.trim().slice(0,20)||'キャラ',sp=(P.sprites||[]).find(x=>x.id===id);if(sp)sp.name=v;else if(SHEET0[id]){if(v===SHEET0[id].name)delete spOver(id).name;else spOver(id).name=v}if(SHEETS[id])SHEETS[id].name=v;e.target.value=v;save();renderDB()});
 // キャラの絵のカテゴリー：最初から入っている絵は「標準」、自分で足した絵は P.sprites[].cat
 let spCat='';
 const spEntry=id=>(P.sprites||[]).find(x=>x.id===id);
-const spCatOf=id=>{const s=SHEETS[id];if(!s||!s.custom)return '標準';const c=(spEntry(id)||{}).cat;return c&&(P.spriteCats||[]).includes(c)?c:'未分類'};
-const spCatList=()=>{const ids=Object.keys(SHEETS),L=[];if(ids.some(i=>spCatOf(i)==='標準'))L.push('標準');(P.spriteCats||[]).forEach(c=>L.push(c));if(ids.some(i=>spCatOf(i)==='未分類'))L.push('未分類');return L};
+const spCatOf=id=>{const s=SHEETS[id];if(!s||!s.custom){const c=((P.spriteOver||{})[id]||{}).cat;return c&&(P.spriteCats||[]).includes(c)?c:'標準'}const c=(spEntry(id)||{}).cat;return c&&(P.spriteCats||[]).includes(c)?c:'未分類'};
+const spCatList=()=>{const ids=Object.keys(SHEETS).filter(i=>!spHidden(i)),L=[];if(ids.some(i=>spCatOf(i)==='標準'))L.push('標準');(P.spriteCats||[]).forEach(c=>L.push(c));if(ids.some(i=>spCatOf(i)==='未分類'))L.push('未分類');return L};
 // 歩く絵の選択肢：カテゴリーごとにまとめる
-function spriteOpts(sel){return spCatList().map(c=>{const ids=Object.keys(SHEETS).filter(i=>spCatOf(i)===c);return ids.length?`<optgroup label="${esc(c)}">${ids.map(id=>`<option value="${esc(id)}"${id===sel?' selected':''}>${esc(SHEETS[id].name)}</option>`).join('')}</optgroup>`:''}).join('')}
+function spriteOpts(sel){return spCatList().map(c=>{const ids=Object.keys(SHEETS).filter(i=>spCatOf(i)===c&&(!spHidden(i)||i===sel));return ids.length?`<optgroup label="${esc(c)}">${ids.map(id=>`<option value="${esc(id)}"${id===sel?' selected':''}>${esc(SHEETS[id].name)}</option>`).join('')}</optgroup>`:''}).join('')}
 function renderSprites(){if(spCat&&!spCatList().includes(spCat))spCat='';
   $('#spCats').innerHTML=[['','すべて'],...spCatList().map(c=>[c,c])].map(([v,l])=>`<button type="button" data-spc="${esc(v)}" aria-pressed="${spCat===v}">${esc(l)}</button>`).join('');
   if(document.activeElement!==$('#spCatNames'))$('#spCatNames').value=(P.spriteCats||[]).join('、');
-  const catSel=id=>`<select data-spcat="${esc(id)}" aria-label="カテゴリー" style="width:100%;min-width:0;margin-bottom:4px"><option value="">未分類</option>${(P.spriteCats||[]).map(c=>`<option${(spEntry(id)||{}).cat===c?' selected':''}>${esc(c)}</option>`).join('')}</select>`;
-  $('#spriteList').innerHTML=Object.entries(SHEETS).filter(([id])=>!spCat||spCatOf(id)===spCat).map(([id,s])=>`<figure><canvas width="128" height="64" data-sp="${esc(id)}"></canvas><figcaption>${s.custom?`<input data-spname="${esc(id)}" value="${esc(s.name)}" maxlength="20" aria-label="名前" style="width:100%;min-width:0;margin-bottom:4px">${catSel(id)}`:esc(s.name)}${s.custom?` <button data-delsp="${esc(id)}" aria-label="削除" style="min-height:32px;padding:0 8px">✕</button>`:''}</figcaption></figure>`).join('')||'<p class="note">このカテゴリーの絵はありません。</p>';
+  const curCat=id=>SHEETS[id].custom?(spEntry(id)||{}).cat:((P.spriteOver||{})[id]||{}).cat;
+  const catSel=id=>`<select data-spcat="${esc(id)}" aria-label="カテゴリー" style="width:100%;min-width:0;margin-bottom:4px"><option value="">${SHEETS[id].custom?'未分類':'標準'}</option>${(P.spriteCats||[]).map(c=>`<option${curCat(id)===c?' selected':''}>${esc(c)}</option>`).join('')}</select>`;
+  const hid=Object.keys(SHEETS).filter(spHidden);
+  $('#spriteList').innerHTML=(Object.entries(SHEETS).filter(([id])=>!spHidden(id)&&(!spCat||spCatOf(id)===spCat)).map(([id,s])=>{const o=!s.custom&&(P.spriteOver||{})[id]||{};return`<figure><canvas width="128" height="64" data-sp="${esc(id)}"></canvas><figcaption><input data-spname="${esc(id)}" value="${esc(s.name)}" maxlength="20" aria-label="名前" style="width:100%;min-width:0;margin-bottom:4px">${catSel(id)}<span class="row" style="gap:4px;flex-wrap:wrap"><button data-sprep="${esc(id)}" style="min-height:32px;padding:0 8px">絵を差し替え</button>${!s.custom&&o.asset?`<button data-sporig="${esc(id)}" style="min-height:32px;padding:0 8px">元の絵</button>`:''}<button data-delsp="${esc(id)}" aria-label="${s.custom?'削除':'隠す'}" style="min-height:32px;padding:0 8px">${s.custom?'✕':'隠す'}</button></span></figcaption></figure>`}).join('')||'<p class="note">このカテゴリーの絵はありません。</p>')
+    +(hid.length?`<p class="note" style="grid-column:1/-1">隠している標準の絵：${hid.map(id=>esc(SHEETS[id].name)).join('、')}　<button data-spshow="1" style="min-height:32px;padding:0 8px">全部戻す</button></p>`:'');
   $$('[data-sp]').forEach(c=>{const g=c.getContext('2d');drawChar(g,c.dataset.sp,0,0,0,0);drawChar(g,c.dataset.sp,2,1,64,0)})}
 function faceNames(){return [...new Set([...Object.keys(BUILTIN_FACES),...(P.faces||[]).map(f=>f.name)])]}
 function renderFaces(){const b=Object.entries(BUILTIN_FACES).filter(([n])=>!(P.faces||[]).some(f=>f.name===n)).map(([n,src])=>`<figure><img alt="" src="${src}"><figcaption>${esc(n)}（標準）</figcaption></figure>`);
@@ -1468,6 +1471,11 @@ $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   if(b.dataset.eimg){pendingEnemy=+b.dataset.eimg;$('#enemyFile').click();return}
   if(b.dataset.eimgdel){const e=P.enemies[+b.dataset.eimgdel];if(e.img&&!String(e.img).startsWith('builtin:'))dropAsset(e.img);e.img='';renderDB();save();return}
   if(b.dataset.delface){const f=P.faces.find(f=>f.id===b.dataset.delface);if(f)dropAsset(f.asset);P.faces=P.faces.filter(f=>f.id!==b.dataset.delface);renderDB();save()}
+  if(b.dataset.sprep){spRepId=b.dataset.sprep;$('#spriteRep').click();return}
+  if(b.dataset.sporig){const o=spOver(b.dataset.sporig);if(o.asset)dropAsset(o.asset);delete o.asset;applySpriteOver().then(()=>{renderDB();drawMap()});save();return}
+  if(b.dataset.spshow){for(const k in P.spriteOver||{})delete P.spriteOver[k].hide;renderDB();save();return}
+  if(b.dataset.delsp&&SHEET0[b.dataset.delsp]){const id=b.dataset.delsp,used=[P.player.sprite===id&&'主人公',...(P.allies||[]).filter(a=>a.sprite===id).map(a=>a.name),...P.maps.flatMap(m=>m.npcs).filter(n=>n.sprite===id).map(n=>n.name)].filter(Boolean);
+    spOver(id).hide=true;renderDB();save();if(used.length)$('#spMsg').textContent=(`「${SHEETS[id].name}」を一覧から隠しました。使っている所（${[...new Set(used)].slice(0,5).join('、')}${used.length>5?'など':''}）では、そのまま表示されます。`);else $('#spMsg').textContent='';return}
   if(b.dataset.delsp){const id=b.dataset.delsp,sp=P.sprites.find(x=>x.id===id);if(sp)dropAsset(sp.asset);P.sprites=P.sprites.filter(s=>s.id!==id);delete SHEETS[id];renderDB();save()}});
 // データベースの項目の切り替え（最後に開いた項目を覚えておく）
 function showDB(k){if(!$(`.dbg[data-g="${k}"]`))k='hero';$$('.dbg').forEach(g=>g.hidden=g.dataset.g!==k);$$('[data-db]').forEach(b=>b.classList.toggle('on',b.dataset.db===k));try{localStorage.setItem('wuxia-maker-dbtab',k)}catch(e){}}
@@ -1804,7 +1812,10 @@ $('#enemyFile').onchange=async e=>{const f=e.target.files[0],idx=pendingEnemy;e.
     out=document.createElement('canvas');out.width=Math.round(cw*s);out.height=Math.round(ch*s);out.getContext('2d').drawImage(c,x0,y0,cw,ch,0,0,out.width,out.height)}
   let src=out.toDataURL('image/webp',.88);if(!src.startsWith('data:image/webp'))src=mode==='scene'?out.toDataURL('image/jpeg',.88):out.toDataURL('image/png');
   const en=P.enemies[idx];if(en.img&&!String(en.img).startsWith('builtin:'))dropAsset(en.img);en.img=putAsset(src);en.imgMode=mode;renderDB();save()};
-$('#spriteFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const url=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
+let spReplace=null,spRepId=null;
+$('#spriteRep').onchange=e=>{spReplace=spRepId;spriteIn(e)};
+$('#spriteFile').onchange=e=>{spReplace=null;spriteIn(e)};
+async function spriteIn(e){const f=e.target.files[0];if(!f)return;const url=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
   const im=await load(url);if(!im)return;const fw=im.width/8,h=Math.round(64*im.height/fw);
   const c=document.createElement('canvas');c.width=512;c.height=h;const g=c.getContext('2d');g.drawImage(im,0,0,512,h);
   const d=g.getImageData(0,0,512,h),p=d.data,bg=[p[0],p[1],p[2]];
@@ -1812,7 +1823,9 @@ $('#spriteFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const
     for(let fi=0;fi<8;fi++)for(let x=fi*64;x<fi*64+64;x++)q.push(x,(h-1)*512+x);for(let y=0;y<h;y++)for(let fi=0;fi<8;fi++)q.push(y*512+fi*64,y*512+fi*64+63);
     while(q.length){const i=q.pop();if(seen[i])continue;seen[i]=1;const r=p[i*4],gg=p[i*4+1],b=p[i*4+2];if(Math.abs(r-bg[0])+Math.abs(gg-bg[1])+Math.abs(b-bg[2])>70)continue;p[i*4+3]=0;
       const x=i%512,y=i/512|0;if(x%64)q.push(i-1);if(x%64<63)q.push(i+1);if(y)q.push(i-512);if(y<h-1)q.push(i+512)}g.putImageData(d,0,0)}
-  const id='sp'+Date.now(),src=c.toDataURL('image/png'),name=f.name.replace(/\.[^.]+$/,'').slice(0,20)||'キャラ';
+  const src=c.toDataURL('image/png');e.target.value='';
+  if(spReplace){const rid=spReplace;spReplace=null;const sp=spEntry(rid);if(sp){dropAsset(sp.asset);sp.asset=putAsset(src);SHEETS[rid].img=await load(src)}else if(SHEET0[rid]){const o=spOver(rid);if(o.asset)dropAsset(o.asset);o.asset=putAsset(src);await applySpriteOver()}renderDB();drawMap();save();return}
+  const id='sp'+Date.now(),name=f.name.replace(/\.[^.]+$/,'').slice(0,20)||'キャラ';
   P.sprites.push({id,name,asset:putAsset(src),cat:(P.spriteCats||[]).includes(spCat)?spCat:''});SHEETS[id]={img:await load(src),name,custom:1};e.target.value='';renderDB();save()};
 $('#copy').onclick=async()=>{$('#jsonOut').value=exportData();try{await navigator.clipboard.writeText($('#jsonOut').value);$('#copyMsg').textContent='コピーしました'}catch(e){$('#jsonOut').select();$('#copyMsg').textContent='選択しました。長押しでコピーしてください'}};
 // プロジェクトのファイル：書き出したJSONをそのまま保存する
@@ -1853,7 +1866,12 @@ async function importProject(txt){try{const d=JSON.parse(txt);if(d.v!==2||!(d.ma
 $('#load').onclick=async()=>{try{const d=JSON.parse($('#jsonIn').value);if(d.v!==2||!(d.map||d.maps))throw 0;const as=d.assets||{};delete d.assets;P=d;for(const[k,v]of Object.entries(as))storeAsset(k,v);migrateAssets();normalize();await loadCustomSprites();save();await buildTC();buildPalette();renderDB();syncSize();fillMapUI();G.S=null;drawMap();$('#loadMsg').textContent='読み込みました'}catch(e){$('#loadMsg').textContent='データの形式が正しくありません'}};
 let resetArm=false;$('#reset').onclick=()=>{if(!resetArm){resetArm=true;$('#reset').textContent='本当に戻す？（もう一度押す）';return}
   resetArm=false;$('#reset').textContent='サンプルに戻す';for(const k in SHEETS)if(SHEETS[k].custom)delete SHEETS[k];P=sample();ED=null;normalize();undo=[];selNpc=null;save();buildTC().then(()=>{buildPalette();renderDB();drawMap()});syncSize();fillMapUI();G.S=null};
-async function loadCustomSprites(){for(const s of P.sprites||[])if(!SHEETS[s.id])SHEETS[s.id]={img:await load(asset(s.asset)||s.src),name:s.name,custom:1}}
+// 最初から入っている絵（標準）：名前・カテゴリー・絵の差し替え・隠すを P.spriteOver[id] に持つ
+const SHEET0={};
+const spOver=id=>(P.spriteOver=P.spriteOver||{})[id]||(P.spriteOver[id]={});
+const spHidden=id=>!SHEETS[id]?.custom&&!!(P.spriteOver||{})[id]?.hide;
+async function applySpriteOver(){for(const k in SHEET0){const o=(P.spriteOver||{})[k]||{};SHEETS[k]={img:(o.asset&&asset(o.asset))?await load(asset(o.asset)):SHEET0[k].img,name:o.name||SHEET0[k].name}}}
+async function loadCustomSprites(){await applySpriteOver();for(const s of P.sprites||[])if(!SHEETS[s.id])SHEETS[s.id]={img:await load(asset(s.asset)||s.src),name:s.name,custom:1}}
 
 // ---- 戦闘の式（原作の仕組みを再現）
 const r=n=>n>0?Math.floor(Math.random()*n):0;
@@ -2684,6 +2702,7 @@ function roofOpen(m,S){const sx=S.mv&&S.mv.t>.5?S.mv.tx:S.x,sy=S.mv&&S.mv.t>.5?S
   const [girl,grass,mount]=await Promise.all([load(IMG.girl),load(IMG.grass),load(IMG.mount)]);GR=grass;MT=mount;
   SHEETS.girl={img:girl,name:'沙知（主人公）'};
   for(const[k,o]of Object.entries(NPC_STYLES))SHEETS[k]={img:genSheet(o),name:o.name+'（仮）'};
+  for(const k in SHEETS)SHEET0[k]={img:SHEETS[k].img,name:SHEETS[k].name};
   await assetsLoad();if(migrateAssets())save();
   if(PLAYER){const tp=$('#testPanel');if(tp)tp.remove()}else{renderBackups();setTimeout(async()=>{const k=BK_KEYS[BK_KEYS.length-1],last=k&&await idbReq('readonly',st=>st.get(k));if(last!==packJSON(P))backupNow('開いた時');else{bkVer=editVer;bkLast=+k.split(':')[1]}},3000)}
   await loadCustomSprites();
