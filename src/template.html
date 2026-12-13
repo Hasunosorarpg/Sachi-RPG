@@ -702,10 +702,10 @@ function mig12(){if(P.mig12)return;P.mig12=1;if(!Array.isArray(P.flags))P.flags=
 // フラグの条件 {flag,on}。条件なしなら常に真
 // 条件：フラグ {flag,on} か、持ち物 {item,on}（on=持っているとき）。条件なしなら常に真
 const hasItem=k=>{const S=G.S;if(!S||!k)return false;if(isGear(k)){const g=GEAR[k[0]],i=+k.slice(1);return (S[g.own]||[]).includes(i)||S[g.eq]===i&&i>0}return (S.bag[k]||0)>0};
-const VAR_AUTO=[['','手動（命令で増減）'],['kill','特定の敵を倒した数'],['killAll','敵を倒した数（全部）'],['inn','宿に泊まった回数'],['steps','歩いた歩数'],['battles','戦闘をした回数'],['flees','逃げた回数'],['chests','宝箱を開けた数'],['talk','特定の人物と話した回数'],['time','プレイ時間（分）'],['diary','日記（記録）の数'],['questsDone','達成した依頼の数']];
+const VAR_AUTO=[['','手動（命令で増減）'],['kill','特定の敵を倒した数'],['killAll','敵を倒した数（全部）'],['inn','宿に泊まった回数'],['days','経過日数'],['steps','歩いた歩数'],['battles','戦闘をした回数'],['flees','逃げた回数'],['chests','宝箱を開けた数'],['talk','特定の人物と話した回数'],['time','プレイ時間（分）'],['diary','日記（記録）の数'],['questsDone','達成した依頼の数']];
 const cntOf=()=>{const S=G.S;if(!S)return{};S.cnt=S.cnt||{};const c=S.cnt;c.kill=c.kill||{};c.talk=c.talk||{};return c};
 const varById=id=>(P.vars||[]).find(v=>v.id===id);
-function varVal(id){const v=varById(id),S=G.S;if(!v||!S)return 0;const c=cntOf();switch(v.auto||''){case'kill':return +c.kill[v.target]||0;case'killAll':return +c.killAll||0;case'inn':return +c.inn||0;case'steps':return +c.steps||0;
+function varVal(id){const v=varById(id),S=G.S;if(!v||!S)return 0;const c=cntOf();switch(v.auto||''){case'kill':return +c.kill[v.target]||0;case'killAll':return +c.killAll||0;case'inn':return +c.inn||0;case'days':return +S.dayN||0;case'steps':return +c.steps||0;
   case'battles':return +c.battles||0;case'flees':return +c.flees||0;case'chests':return +c.chests||0;case'talk':return +c.talk[v.target]||0;case'time':return Math.floor((+c.time||0)/60);case'diary':return (S.diary||[]).length;case'questsDone':return (P.quests||[]).filter(q=>questState(q).done).length}
   S.vars=S.vars||{};return S.vars[id]==null?+v.start||0:+S.vars[id]}
 function questState(q){let i=-1;(q.stages||[]).forEach((st,j)=>{if(st.cond&&condOK(st.cond))i=j});const st=i>=0?q.stages[i]:null;return{i,stage:st,done:!!(st&&st.done)}}
@@ -1548,6 +1548,8 @@ function renderTiles(){const G2=$('#tileGrid');if(!G2)return;if(tileSel>=P.tiles
   $('#tileDetail').innerHTML=`<h2>${tileSel}：${esc(t.n)}</h2><div class="tdet"><div style="display:grid;gap:6px"><img alt="" src="${TC[tileSel]?TC[tileSel].toDataURL():''}"><button data-timg="1">画像を読込</button>${t.img?`<button data-timgdel="1">${t.base>=0?'標準の絵に戻す':'画像を外す'}</button>`:''}</div>
     <div class="f"><label>名前<input data-tf="n" value="${esc(t.n)}"></label>
       <label class="chk"><input type="checkbox" data-tf="w"${t.w?' checked':''}>上を歩ける</label>
+      <label>時間が経つと<select data-tf="gto"><option value="">変わらない</option>${P.tiles.map((x,j)=>j===tileSel?'':`<option value="${j}"${t.grow&&+t.grow.to===j?' selected':''}>${j}：${esc(x.n)} に変わる</option>`).join('')}</select></label>
+      ${t.grow?`<label>何日で<input type="number" data-tf="gdays" min="1" max="999" value="${+t.grow.days||1}" style="width:5em">日（宿に泊まる・昼と夜が一巡すると1日）</label>`:''}
       <label>「調査」したとき<select data-tf="sk"><option value=""${s2?'':' selected'}>何も起きない</option><option value="to"${s2?' selected':''}>別のタイルに変わる（門・扉など）</option></select></label>
       ${s2?`<label>変わった後のタイル<select data-tf="sto">${P.tiles.map((x,j)=>`<option value="${j}"${+s2.to===j?' selected':''}>${j}：${esc(x.n)}</option>`).join('')}</select></label>
       <label>そのときのメッセージ<textarea data-tf="smsg" rows="2">${esc(s2.msg||'')}</textarea></label>
@@ -1601,6 +1603,7 @@ $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
     const i=tileSel,t=P.tiles[i];if(t.img)dropAsset(t.img);P.tiles.splice(i,1);
     for(const m of P.maps){m.map.t=m.map.t.map(v=>v===i?0:v>i?v-1:v);if(m.map.r)m.map.r=m.map.r.map(v=>v===i?-1:v>i?v-1:v)}
     for(const x of P.tiles)if(x.search){if(+x.search.to===i)delete x.search;else if(+x.search.to>i)x.search.to--}
+    for(const x of P.tiles)if(x.grow){if(+x.grow.to===i)delete x.grow;else if(+x.grow.to>i)x.grow.to--}
     tileSel=Math.max(0,i-1);save();buildTC().then(()=>{renderTiles();buildPalette();drawMap();G.ver=-1})}});
 $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!d.tf)return;const x=P.tiles[tileSel];if(!x)return;
   if(d.tf==='n'){x.n=t.value;$('#tileDetail h2').textContent=`${tileSel}：${t.value}`}
@@ -1609,6 +1612,7 @@ $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!d.tf)re
   else if(d.tf==='under'){x.under=t.value===''?null:+t.value;save();buildTC().then(()=>{buildPalette();renderTiles();drawMap()});return}
   else if(d.tf==='bbg'||d.tf==='bbgN'){x[d.tf]=t.value;save();renderTiles();renderBbg();return}
   else if(d.tf==='sk'){if(t.value)x.search={to:0,msg:'調べてみた……\n何かが変わった！'};else delete x.search;renderTiles()}
+  else if(d.tf==='gto'){if(t.value==='')delete x.grow;else x.grow={to:+t.value,days:(x.grow&&x.grow.days)||1};renderTiles()}else if(d.tf==='gdays'){if(x.grow)x.grow.days=Math.max(1,+t.value||1)}
   else if(d.tf==='sto'){x.search.to=+t.value}else if(d.tf==='smsg'){x.search.msg=t.value}
   else if(d.tf==='sget'){if(t.value)x.search.get=t.value;else{delete x.search.get;delete x.search.n}renderTiles()}else if(d.tf==='sn'){x.search.n=Math.max(1,+t.value||1)}
   save();buildPalette();G.ver=-1});
@@ -1957,10 +1961,18 @@ function newGame(){const p=P.player;
   G.S.fame=+((P.fame||{}).start)||0;G.S.vars={};G.S.cnt={};G.S.titles=[];G.S.title='';
   if(P.items[+p.item]&&+p.potions>0)G.S.bag['i'+(+p.item)]=Math.min(99,+p.potions);
   applyTestStart();checkTitles([],true);G.ver=-1;sync();G.E=null;closeAll();hud()}
+// 日数と、時間で変わるタイル（畑など）
+// S.dayN：経過日数（宿に泊まる・昼夜が一巡すると+1）。S.cellT["マップ:位置"]={t,d}：調べて変わったマスと、その日
+function growStep(t,d){const now=+G.S.dayN||0;for(let k=0;k<30;k++){const g=(TILES[t]||{}).grow;if(!g||g.to==null||g.to===''||+g.to===t)break;const n=Math.max(1,+g.days||1);if(now-d<n)break;d+=n;t=+g.to}return t}
+function applyGrowth(){const S=G.S;if(!G.t||!S)return;const ct=S.cellT||{},pre=S.map+':',has=new Set();TILES.forEach((x,j)=>{if(x&&x.grow&&x.grow.to!=null&&x.grow.to!=='')has.add(j)});
+  for(const k in ct)if(k.startsWith(pre)){const i=+k.slice(pre.length);if(i>=0&&i<G.t.length)G.t[i]=growStep(+ct[k].t,+ct[k].d||0)}
+  if(has.size)for(let i=0;i<G.t.length;i++)if(has.has(G.t[i])&&!ct[pre+i])G.t[i]=growStep(G.t[i],0)}
+function setCell(i,t){const S=G.S;S.cellT=S.cellT||{};S.cellT[S.map+':'+i]={t:+t,d:+S.dayN||0};G.t[i]=+t}
+function addDay(n=1){const S=G.S;S.dayN=(+S.dayN||0)+n;applyGrowth()}
 // 編集内容をテストプレイに反映（開けた門・倒したNPCは覚えたまま）
 function sync(){if(G.ver===editVer)return;G.ver=editVer;if(G.active&&!G.E&&G.S)setTimeout(()=>{if(G.S&&!G.E)playBgm(sceneBgm())},0);const S=G.S;if(!mapById(S.map)){S.map=P.start.map;S.x=P.start.x;S.y=P.start.y}const M=RM(),m=M.map;
   // 開けた門は「マップid:マス番号」で覚える（古い記録の数字は最初のマップ）
-  G.t=m.t.slice();for(const o of S.opened){const[mid,i]=typeof o==='number'?[P.maps[0].id,o]:[String(o).split(':')[0],+String(o).split(':')[1]];if(mid!==S.map)continue;const d=TILES[G.t[i]];if(d&&d.search)G.t[i]=d.search.to}
+  G.t=m.t.slice();for(const o of S.opened){const[mid,i]=typeof o==='number'?[P.maps[0].id,o]:[String(o).split(':')[0],+String(o).split(':')[1]];if(mid!==S.map)continue;const d=TILES[G.t[i]];if(d&&d.search)G.t[i]=d.search.to}applyGrowth();
   G.npcs=M.npcs.filter(n=>npcShown(n)).map(n=>({...n,dir:+n.dir,mv:null,anim:0,wait:1+Math.random()*2}));G.npcs.forEach(n=>{if(n.trig&&n.trig!=='talk')n._in=npcInRange(n)});
   if(S.x>=m.w||S.y>=m.h){S.map=P.start.map;S.x=P.start.x;S.y=P.start.y;S.mv=null;G.ver=-1;sync()}}
 function renderTest(){const el=$('#testBox');if(!el||PLAYER)return;
@@ -2299,8 +2311,8 @@ function search(){const S=G.S,M=RM(),m=M.map,[dx,dy]=DIRS[S.dir];
   for(const[x,y]of[[S.x+dx,S.y+dy],[S.x,S.y]]){const t=tileAt(x,y),d=TILES[t];
     // 「調査したとき」のイベントがあれば、タイルの変化（宝箱が開くなど）を静かに済ませてからイベントへ
     const sp=(M.evspots||[]).find(p=>p.x===x&&p.y===y),ev=sp&&(P.events||[]).find(e=>e.id===sp.ev&&e.trigger==='search');
-    if(ev&&!(ev.once&&S.done.includes(ev.id))&&condOK(ev.cond)){if(d&&d.search){const i=y*m.w+x;G.t[i]=+d.search.to;S.opened.push(`${S.map}:${i}`);if(+d.base===13){const c=cntOf();c.chests=(+c.chests||0)+1}sfx('gate')}runEvent(ev);return}
-    if(d&&d.search){const i=y*m.w+x;G.t[i]=d.search.to;S.opened.push(`${S.map}:${i}`);if(+d.base===13){const c=cntOf();c.chests=(+c.chests||0)+1}say([{text:d.search.msg,se:'gate'},...(d.search.get?[{kind:'give',key:d.search.get,n:+d.search.n||1}]:[]),...checkTitles([])],backToField);return}}
+    if(ev&&!(ev.once&&S.done.includes(ev.id))&&condOK(ev.cond)){if(d&&d.search){const i=y*m.w+x;setCell(i,d.search.to);if(+d.base===13){const c=cntOf();c.chests=(+c.chests||0)+1}sfx('gate')}runEvent(ev);return}
+    if(d&&d.search){const i=y*m.w+x;setCell(i,d.search.to);if(+d.base===13){const c=cntOf();c.chests=(+c.chests||0)+1}say([{text:d.search.msg,se:'gate'},...(d.search.get?[{kind:'give',key:d.search.get,n:+d.search.n||1}]:[]),...checkTitles([])],backToField);return}}
   say(['足元を調べてみた……\n何も見つからない。'],backToField)}
 // 店：あいさつ → 買う／売る／やめる。売値は半額
 const stoneKey=()=>{const i=P.items.findIndex(x=>x.name==='強化石');return 'i'+(i<0?0:i)};
@@ -2430,7 +2442,7 @@ function inn(n,pages){const S=G.S,price=+n.price||0,el=$('#hud');
       if(S.gold<price){say([{text:sysText(n,'poor'),se:'buzzer'}],backToField);return}
       const sleep=wake=>{S.gold-=price;gold();closeAll();gold();G.mode='menu';
       const f=$('#fade');f.classList.add('on');sfx('inn');
-      setTimeout(()=>{if(dayOn()){G.S.tod=Math.round(TOD_START[wake==='night'?'night':'morning']*dayLen());G.tintFade=null;refreshNpcs()}for(const a of partyActors()){if(a.hp<=0&&(a.st||[]).includes('faint'))continue;a.hp=a.maxhp;a.mp=a.maxmp;a.st=(a.st||[]).filter(id=>(stateOf(id)||{}).innNo)}{const c=cntOf();c.inn=(+c.inn||0)+1}hud();f.classList.remove('on');
+      setTimeout(()=>{if(dayOn()){G.S.tod=Math.round(TOD_START[wake==='night'?'night':'morning']*dayLen());G.tintFade=null;refreshNpcs()}addDay(1);for(const a of partyActors()){if(a.hp<=0&&(a.st||[]).includes('faint'))continue;a.hp=a.maxhp;a.mp=a.maxmp;a.st=(a.st||[]).filter(id=>(stateOf(id)||{}).innNo)}{const c=cntOf();c.inn=(+c.inn||0)+1}hud();f.classList.remove('on');
         setTimeout(()=>say([sysText(n,'rest'),...checkTitles([])],backToField),450)},900)};
       if(dayOn()&&n.wake==='ask'){closeAll();gold();G.mode='menu';const m=$('#msg');m.innerHTML=pageHTML({text:'いつまで休みますか？'});m.hidden=false;
         menu($('#sub'),[{t:'朝まで'},{t:'夜まで'}],j=>sleep(j===1?'night':'morning'),()=>say([sysText(n,'bye')],backToField));return}
@@ -2731,7 +2743,7 @@ function runEvent(ev){const S=G.S;let stopped=false;closeAll();cutTok++;$('#evcu
       next()};
     next()};
   showBg();runList(ev.pages||[],()=>finish(true),true)}
-function afterStep(){stepStates();if(mapDay()){const S=G.S,a=curTod();S.tod=((+S.tod||0)+1)%dayLen();if(curTod()!==a){G.tintFade={from:tintRGB(a==='day'?null:TOD_TINT[a]),t0:performance.now(),dur:3000};refreshNpcs()}}const S=G.S,M=RM(),m=M.map,z=m.z[S.y*m.w+S.x],pool=P.enemies.filter(e=>+e.zone===z&&enemyTodOK(e));{const c=cntOf();c.steps=(+c.steps||0)+1}
+function afterStep(){stepStates();if(mapDay()){const S=G.S,a=curTod();S.tod=((+S.tod||0)+1)%dayLen();if(!S.tod)addDay(1);if(curTod()!==a){G.tintFade={from:tintRGB(a==='day'?null:TOD_TINT[a]),t0:performance.now(),dur:3000};refreshNpcs()}}const S=G.S,M=RM(),m=M.map,z=m.z[S.y*m.w+S.x],pool=P.enemies.filter(e=>+e.zone===z&&enemyTodOK(e));{const c=cntOf();c.steps=(+c.steps||0)+1}
   S.veh=S.veh||{};
   if(S.ride){const v=vehById(S.ride),t=m.t[S.y*m.w+S.x];if(!v){S.ride=null}else if(!(v.tiles||[]).includes(t)){const f=G.stepFrom||{x:S.x,y:S.y};S.veh[v.id]={map:S.map,x:f.x,y:f.y};S.ride=null;playBgm(sceneBgm())}else S.veh[v.id]={map:S.map,x:S.x,y:S.y}}
   else{const v=vehAt(S.x,S.y);if(v){S.ride=v.id;S.veh[v.id]={map:S.map,x:S.x,y:S.y};playBgm(sceneBgm())}}

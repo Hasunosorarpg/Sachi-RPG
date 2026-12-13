@@ -62,7 +62,7 @@ main{max-width:1240px;margin:auto;padding:0 max(4vw,14px) 48px}
 #dlNew{position:fixed;inset:0;z-index:90;background:rgba(4,3,12,.75);display:flex;align-items:center;justify-content:center;padding:16px}#dlNew[hidden]{display:none}#dlNew .panel{max-width:520px;width:100%;max-height:80vh;overflow:auto;display:grid;gap:10px}
 </style>
 <header class="top">
-  <h1>汎用RPGメーカー<small>試作版 119</small></h1>
+  <h1>汎用RPGメーカー<small>試作版 120</small></h1>
   <nav class="tabs" aria-label="画面の切り替え">
     <button data-tab="map" class="on">マップ</button>
     <button data-tab="data">データベース</button>
@@ -712,10 +712,10 @@ function mig12(){if(P.mig12)return;P.mig12=1;if(!Array.isArray(P.flags))P.flags=
 // フラグの条件 {flag,on}。条件なしなら常に真
 // 条件：フラグ {flag,on} か、持ち物 {item,on}（on=持っているとき）。条件なしなら常に真
 const hasItem=k=>{const S=G.S;if(!S||!k)return false;if(isGear(k)){const g=GEAR[k[0]],i=+k.slice(1);return (S[g.own]||[]).includes(i)||S[g.eq]===i&&i>0}return (S.bag[k]||0)>0};
-const VAR_AUTO=[['','手動（命令で増減）'],['kill','特定の敵を倒した数'],['killAll','敵を倒した数（全部）'],['inn','宿に泊まった回数'],['steps','歩いた歩数'],['battles','戦闘をした回数'],['flees','逃げた回数'],['chests','宝箱を開けた数'],['talk','特定の人物と話した回数'],['time','プレイ時間（分）'],['diary','日記（記録）の数'],['questsDone','達成した依頼の数']];
+const VAR_AUTO=[['','手動（命令で増減）'],['kill','特定の敵を倒した数'],['killAll','敵を倒した数（全部）'],['inn','宿に泊まった回数'],['days','経過日数'],['steps','歩いた歩数'],['battles','戦闘をした回数'],['flees','逃げた回数'],['chests','宝箱を開けた数'],['talk','特定の人物と話した回数'],['time','プレイ時間（分）'],['diary','日記（記録）の数'],['questsDone','達成した依頼の数']];
 const cntOf=()=>{const S=G.S;if(!S)return{};S.cnt=S.cnt||{};const c=S.cnt;c.kill=c.kill||{};c.talk=c.talk||{};return c};
 const varById=id=>(P.vars||[]).find(v=>v.id===id);
-function varVal(id){const v=varById(id),S=G.S;if(!v||!S)return 0;const c=cntOf();switch(v.auto||''){case'kill':return +c.kill[v.target]||0;case'killAll':return +c.killAll||0;case'inn':return +c.inn||0;case'steps':return +c.steps||0;
+function varVal(id){const v=varById(id),S=G.S;if(!v||!S)return 0;const c=cntOf();switch(v.auto||''){case'kill':return +c.kill[v.target]||0;case'killAll':return +c.killAll||0;case'inn':return +c.inn||0;case'days':return +S.dayN||0;case'steps':return +c.steps||0;
   case'battles':return +c.battles||0;case'flees':return +c.flees||0;case'chests':return +c.chests||0;case'talk':return +c.talk[v.target]||0;case'time':return Math.floor((+c.time||0)/60);case'diary':return (S.diary||[]).length;case'questsDone':return (P.quests||[]).filter(q=>questState(q).done).length}
   S.vars=S.vars||{};return S.vars[id]==null?+v.start||0:+S.vars[id]}
 function questState(q){let i=-1;(q.stages||[]).forEach((st,j)=>{if(st.cond&&condOK(st.cond))i=j});const st=i>=0?q.stages[i]:null;return{i,stage:st,done:!!(st&&st.done)}}
@@ -919,7 +919,7 @@ let editVer=0;const save=()=>{editVer++;if(PLAYER)return;clearTimeout(saveT);sav
 
 // ---- タブ
 // 開発ログ：更新の記録と目標（組み立て時に src/changelog.json から埋め込む）
-const DEVLOG={"goals": ["使い方の説明書（「はじめての一本」の手引きと、画面ごとの機能の辞典）をアプリの中に作る", "見た目だけのドット絵（高解像度の偽ドット絵）を、読み込むときに本当のドット絵に直して背景を抜く", "作品データも大きな保存領域（IndexedDB）に移して、容量の上限を気にしなくてよくする", "短いゲームを1本作ってみて、足りない命令を見つける"], "log": [{"ver": "119", "date": "2026-12-13", "items": ["タイルの「調査したとき：別のタイルに変わる」に、「一緒に手に入る物」（道具・装備・お金と数）を追加", "道具を消す前の「使っている所」の一覧に、タイルの調査も出るようにした"]}, {"ver": "118", "date": "2026-12-13", "items": ["成長の幅に最低値を決められるようにした（「2-5」で 2〜5、「0-2」で 0〜2。今までどおり「4」と書けば 1〜4）", "これからの目標に「使い方の説明書」を追加"]}, {"ver": "117", "date": "2026-12-13", "items": ["命令「手紙・本を読む」を追加。会話とは別の大きな窓で読める", "見た目は 手紙／本／石碑／張り紙・メモ の4種類。題を付けられる", "本文に「---」だけの行を入れるとページが分かれる（左・上キーで前のページに戻れる）"]}, {"ver": "116", "date": "2026-12-13", "items": ["宿屋に「起きる時間」を追加（朝／夜／泊まる人に選ばせる）。「選ばせる」なら、払ったあとに「朝まで／夜まで」を聞く"]}, {"ver": "115", "date": "2026-12-13", "items": ["敵に「レアモンスター」のチェックを追加", "装備の効果に「レアモンスターの出現率 +%」を追加（100で2倍）", "敵に「出る時間帯」（いつでも／昼だけ／夜だけ）を追加（昼と夜が巡るマップで効く）"]}, {"ver": "114", "date": "2026-12-13", "items": ["昼と夜の巡りを追加（「全般」でオンにしたときだけ。歩いた歩数で 朝→昼→夕方→夜、一日の長さは自由）", "マップごとに「昼と夜が巡る」を選べる（屋内やダンジョンはオフのまま）。時間帯が変わると色が3秒かけて変わる", "条件に「時間帯」を追加（夜だけ出るNPC、夜だけのイベントなど）", "命令「時間帯を変える」を追加。宿に泊まると朝になる", "夜の戦闘の背景を、マップごと・タイルごとに決められるようにした", "夜の明かりの道具（たいまつ）を「全般」で決められる（夜のマップで、まわりだけ明るく／暗さが消える）"]}, {"ver": "113", "date": "2026-12-13", "items": ["マップの色調に「明かりの道具」を追加（たいまつなど）", "持っていると「まわりだけ明るい」（半径を決められ、炎のように少しゆらぐ）か「色調が消える」かを選べる", "道具を手に入れた瞬間・なくした瞬間にすぐ切り替わる（イベントは要らない）"]}, {"ver": "112", "date": "2026-12-13", "items": ["画面の色調を追加（夕方・夜・真夜中・暗く・赤く・セピア・毒々しく・好きな色。強さも調整できる）", "マップごとに色調を決められるようにした（洞窟を暗く、夜の町など）", "命令「画面の色調」を追加（かける時間を決めて、だんだん変わる。「元に戻す」でマップの色調へ）", "色調はフィールドの絵だけに掛かり、会話やHPの窓には掛からない"]}, {"ver": "111", "date": "2026-12-13", "items": ["画像を読み込むとき、四隅にある小さな離れた点（AIの透かしマークなど）を自動で消すようにした（キャラ画像・顔・全身絵・敵の絵）", "これにより、全身絵や敵の絵の余白の切り詰めが、透かしマークに引っぱられてずれることもなくなった"]}, {"ver": "110", "date": "2026-12-13", "items": ["マップでNPCをつまんで動かせるようにした（NPCを押したまま指を動かし、離した所に置く。「元に戻す」も効く）"]}, {"ver": "109", "date": "2026-12-13", "items": ["止まっているNPCも足踏みするようにした（約0.45秒ごとに2つの絵を交互に）", "「全般」で足踏みのオン・オフ（NPC／主人公）を選べるようにした", "NPCごとに「足踏みしない」を選べるようにした（像や座っている人など）"]}, {"ver": "108", "date": "2026-12-13", "items": ["アプリを開いたとき、ブラウザに残った古い本体を使わず、必ずサーバーに新しい版がないか確かめるようにした（更新が届くまでの待ち時間を短く）"]}, {"ver": "107", "date": "2026-12-13", "items": ["最初から入っているキャラ画像（標準）も、名前とカテゴリーを変えられるようにした", "どのキャラ画像も「絵を差し替え」できるようにした（使っている所すべてが新しい絵になる。標準の絵は「元の絵」で戻せる）", "標準の絵を「隠す」ボタンを追加（使っている所ではそのまま表示。「全部戻す」で元に戻る）"]}, {"ver": "106", "date": "2026-12-13", "items": ["キャラ画像にカテゴリーを追加（標準／町の人／仲間／敵・怪物、名前は自由に変えられる）", "キャラ画像の一覧をカテゴリーで絞り込めるようにした", "主人公・仲間・NPCの「歩く絵」の選択肢を、カテゴリーごとにまとめて表示"]}, {"ver": "105", "date": "2026-12-13", "items": ["「開発ログ」の画面を追加（更新の記録と、これからの目標）", "新しい版になって初めて開いたとき、何が変わったかを知らせるようにした"]}, {"ver": "104", "date": "2026-12-13", "items": ["NPCの「発動」を追加：話しかけたとき／触れたとき／近づいたとき（距離を指定）", "NPCの動きに「主人公を追いかける」を追加（見つける距離と速さを指定）"]}, {"ver": "103", "date": "2026-12-13", "items": ["単体アプリとして独立（GitHub Pagesで公開、ホーム画面に追加できる）", "一度開けばネットなしでも起動できるようにした", "作品データが勝手に消されにくくなるよう、ブラウザに頼むようにした", "引き継ぎ用に、ソースと組み立て道具と引き継ぎメモをGitHubに置いた"]}, {"ver": "102", "date": "2026-12-12", "items": ["仲間がいるときの左上の欄を小さな文字にした（戦闘とフィールド）。長い名前は最初の3文字", "状態画面の全身絵：透明な余白を自動で切り、背の高さで大きさをそろえる", "キャラの絵（歩く絵）の名前を変えられるようにした", "命令「NPCを消す／出す」と、NPCの「最初は出さない」を追加", "先頭が気絶したら、フィールドでは次の人の姿で歩く", "書き出したゲーム：大きな画面、横持ち対応、全画面ボタン、最初に「画面のボタン／キーボード」を選ぶ", "「画像からマップを作る」を追加（色ごとにタイルを割り当てる。日本列島の地図画像つき）"]}, {"ver": "98〜101", "date": "2026-12", "items": ["仲間（最大4人）：加入・離脱、並び替え、仲間ごとのコマンド、気絶、全滅時のペナルティ", "敵の群れ（最大3体）と、敵が1体だけのエリアの設定", "タイルのカテゴリー、タイルの複製、タイルの拡大縮小と下敷き"]}, {"ver": "〜97", "date": "2026", "items": ["マップ・タイル・NPC・イベント・戦闘・道具・装備・特技などの基本", "状態異常（毒・麻痺・混乱・沈黙・呪い・瀕死など）と属性・耐性", "称号・名声・変数・日記", "乗り物（船）、地図アイテム、治療所・交換所・鍛冶屋", "タイトル画面、戦闘の背景、スチル、カットイン、BGMと効果音", "マップの拡大・縮小、最大1024×1024", "ゲームとして書き出す"]}]};
+const DEVLOG={"goals": ["使い方の説明書（「はじめての一本」の手引きと、画面ごとの機能の辞典）をアプリの中に作る", "見た目だけのドット絵（高解像度の偽ドット絵）を、読み込むときに本当のドット絵に直して背景を抜く", "作品データも大きな保存領域（IndexedDB）に移して、容量の上限を気にしなくてよくする", "短いゲームを1本作ってみて、足りない命令を見つける"], "log": [{"ver": "120", "date": "2026-12-13", "items": ["タイルに「時間が経つと別のタイルに変わる」（何日で）を追加。空の畑→成長中→収穫できる畑、のように育てられる", "日数を数えるようにした（宿に泊まる・昼と夜が一巡すると1日）", "調べて変わったタイルも、その日から数えて育つ（収穫→空の畑→また育つ）", "変数の自動の種類に「経過日数」を追加"]}, {"ver": "119", "date": "2026-12-13", "items": ["タイルの「調査したとき：別のタイルに変わる」に、「一緒に手に入る物」（道具・装備・お金と数）を追加", "道具を消す前の「使っている所」の一覧に、タイルの調査も出るようにした"]}, {"ver": "118", "date": "2026-12-13", "items": ["成長の幅に最低値を決められるようにした（「2-5」で 2〜5、「0-2」で 0〜2。今までどおり「4」と書けば 1〜4）", "これからの目標に「使い方の説明書」を追加"]}, {"ver": "117", "date": "2026-12-13", "items": ["命令「手紙・本を読む」を追加。会話とは別の大きな窓で読める", "見た目は 手紙／本／石碑／張り紙・メモ の4種類。題を付けられる", "本文に「---」だけの行を入れるとページが分かれる（左・上キーで前のページに戻れる）"]}, {"ver": "116", "date": "2026-12-13", "items": ["宿屋に「起きる時間」を追加（朝／夜／泊まる人に選ばせる）。「選ばせる」なら、払ったあとに「朝まで／夜まで」を聞く"]}, {"ver": "115", "date": "2026-12-13", "items": ["敵に「レアモンスター」のチェックを追加", "装備の効果に「レアモンスターの出現率 +%」を追加（100で2倍）", "敵に「出る時間帯」（いつでも／昼だけ／夜だけ）を追加（昼と夜が巡るマップで効く）"]}, {"ver": "114", "date": "2026-12-13", "items": ["昼と夜の巡りを追加（「全般」でオンにしたときだけ。歩いた歩数で 朝→昼→夕方→夜、一日の長さは自由）", "マップごとに「昼と夜が巡る」を選べる（屋内やダンジョンはオフのまま）。時間帯が変わると色が3秒かけて変わる", "条件に「時間帯」を追加（夜だけ出るNPC、夜だけのイベントなど）", "命令「時間帯を変える」を追加。宿に泊まると朝になる", "夜の戦闘の背景を、マップごと・タイルごとに決められるようにした", "夜の明かりの道具（たいまつ）を「全般」で決められる（夜のマップで、まわりだけ明るく／暗さが消える）"]}, {"ver": "113", "date": "2026-12-13", "items": ["マップの色調に「明かりの道具」を追加（たいまつなど）", "持っていると「まわりだけ明るい」（半径を決められ、炎のように少しゆらぐ）か「色調が消える」かを選べる", "道具を手に入れた瞬間・なくした瞬間にすぐ切り替わる（イベントは要らない）"]}, {"ver": "112", "date": "2026-12-13", "items": ["画面の色調を追加（夕方・夜・真夜中・暗く・赤く・セピア・毒々しく・好きな色。強さも調整できる）", "マップごとに色調を決められるようにした（洞窟を暗く、夜の町など）", "命令「画面の色調」を追加（かける時間を決めて、だんだん変わる。「元に戻す」でマップの色調へ）", "色調はフィールドの絵だけに掛かり、会話やHPの窓には掛からない"]}, {"ver": "111", "date": "2026-12-13", "items": ["画像を読み込むとき、四隅にある小さな離れた点（AIの透かしマークなど）を自動で消すようにした（キャラ画像・顔・全身絵・敵の絵）", "これにより、全身絵や敵の絵の余白の切り詰めが、透かしマークに引っぱられてずれることもなくなった"]}, {"ver": "110", "date": "2026-12-13", "items": ["マップでNPCをつまんで動かせるようにした（NPCを押したまま指を動かし、離した所に置く。「元に戻す」も効く）"]}, {"ver": "109", "date": "2026-12-13", "items": ["止まっているNPCも足踏みするようにした（約0.45秒ごとに2つの絵を交互に）", "「全般」で足踏みのオン・オフ（NPC／主人公）を選べるようにした", "NPCごとに「足踏みしない」を選べるようにした（像や座っている人など）"]}, {"ver": "108", "date": "2026-12-13", "items": ["アプリを開いたとき、ブラウザに残った古い本体を使わず、必ずサーバーに新しい版がないか確かめるようにした（更新が届くまでの待ち時間を短く）"]}, {"ver": "107", "date": "2026-12-13", "items": ["最初から入っているキャラ画像（標準）も、名前とカテゴリーを変えられるようにした", "どのキャラ画像も「絵を差し替え」できるようにした（使っている所すべてが新しい絵になる。標準の絵は「元の絵」で戻せる）", "標準の絵を「隠す」ボタンを追加（使っている所ではそのまま表示。「全部戻す」で元に戻る）"]}, {"ver": "106", "date": "2026-12-13", "items": ["キャラ画像にカテゴリーを追加（標準／町の人／仲間／敵・怪物、名前は自由に変えられる）", "キャラ画像の一覧をカテゴリーで絞り込めるようにした", "主人公・仲間・NPCの「歩く絵」の選択肢を、カテゴリーごとにまとめて表示"]}, {"ver": "105", "date": "2026-12-13", "items": ["「開発ログ」の画面を追加（更新の記録と、これからの目標）", "新しい版になって初めて開いたとき、何が変わったかを知らせるようにした"]}, {"ver": "104", "date": "2026-12-13", "items": ["NPCの「発動」を追加：話しかけたとき／触れたとき／近づいたとき（距離を指定）", "NPCの動きに「主人公を追いかける」を追加（見つける距離と速さを指定）"]}, {"ver": "103", "date": "2026-12-13", "items": ["単体アプリとして独立（GitHub Pagesで公開、ホーム画面に追加できる）", "一度開けばネットなしでも起動できるようにした", "作品データが勝手に消されにくくなるよう、ブラウザに頼むようにした", "引き継ぎ用に、ソースと組み立て道具と引き継ぎメモをGitHubに置いた"]}, {"ver": "102", "date": "2026-12-12", "items": ["仲間がいるときの左上の欄を小さな文字にした（戦闘とフィールド）。長い名前は最初の3文字", "状態画面の全身絵：透明な余白を自動で切り、背の高さで大きさをそろえる", "キャラの絵（歩く絵）の名前を変えられるようにした", "命令「NPCを消す／出す」と、NPCの「最初は出さない」を追加", "先頭が気絶したら、フィールドでは次の人の姿で歩く", "書き出したゲーム：大きな画面、横持ち対応、全画面ボタン、最初に「画面のボタン／キーボード」を選ぶ", "「画像からマップを作る」を追加（色ごとにタイルを割り当てる。日本列島の地図画像つき）"]}, {"ver": "98〜101", "date": "2026-12", "items": ["仲間（最大4人）：加入・離脱、並び替え、仲間ごとのコマンド、気絶、全滅時のペナルティ", "敵の群れ（最大3体）と、敵が1体だけのエリアの設定", "タイルのカテゴリー、タイルの複製、タイルの拡大縮小と下敷き"]}, {"ver": "〜97", "date": "2026", "items": ["マップ・タイル・NPC・イベント・戦闘・道具・装備・特技などの基本", "状態異常（毒・麻痺・混乱・沈黙・呪い・瀕死など）と属性・耐性", "称号・名声・変数・日記", "乗り物（船）、地図アイテム、治療所・交換所・鍛冶屋", "タイトル画面、戦闘の背景、スチル、カットイン、BGMと効果音", "マップの拡大・縮小、最大1024×1024", "ゲームとして書き出す"]}]};
 function renderDevlog(){$('#dlGoals').innerHTML=(DEVLOG.goals||[]).map(g=>`<li>${esc(g)}</li>`).join('')||'<li>（なし）</li>';
   $('#dlLog').innerHTML=(DEVLOG.log||[]).map(v=>`<div class="dlv"><h3>試作版 ${esc(v.ver)}<small>${esc(v.date||'')}</small></h3><ul class="dl">${(v.items||[]).map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')}
 if(!PLAYER){renderDevlog();const cur=(DEVLOG.log||[])[0];if(cur){let seen='';try{seen=localStorage.getItem('rpgmaker-seen-ver')||(localStorage.getItem(KEY)?'old':'')}catch(e){}
@@ -1558,6 +1558,8 @@ function renderTiles(){const G2=$('#tileGrid');if(!G2)return;if(tileSel>=P.tiles
   $('#tileDetail').innerHTML=`<h2>${tileSel}：${esc(t.n)}</h2><div class="tdet"><div style="display:grid;gap:6px"><img alt="" src="${TC[tileSel]?TC[tileSel].toDataURL():''}"><button data-timg="1">画像を読込</button>${t.img?`<button data-timgdel="1">${t.base>=0?'標準の絵に戻す':'画像を外す'}</button>`:''}</div>
     <div class="f"><label>名前<input data-tf="n" value="${esc(t.n)}"></label>
       <label class="chk"><input type="checkbox" data-tf="w"${t.w?' checked':''}>上を歩ける</label>
+      <label>時間が経つと<select data-tf="gto"><option value="">変わらない</option>${P.tiles.map((x,j)=>j===tileSel?'':`<option value="${j}"${t.grow&&+t.grow.to===j?' selected':''}>${j}：${esc(x.n)} に変わる</option>`).join('')}</select></label>
+      ${t.grow?`<label>何日で<input type="number" data-tf="gdays" min="1" max="999" value="${+t.grow.days||1}" style="width:5em">日（宿に泊まる・昼と夜が一巡すると1日）</label>`:''}
       <label>「調査」したとき<select data-tf="sk"><option value=""${s2?'':' selected'}>何も起きない</option><option value="to"${s2?' selected':''}>別のタイルに変わる（門・扉など）</option></select></label>
       ${s2?`<label>変わった後のタイル<select data-tf="sto">${P.tiles.map((x,j)=>`<option value="${j}"${+s2.to===j?' selected':''}>${j}：${esc(x.n)}</option>`).join('')}</select></label>
       <label>そのときのメッセージ<textarea data-tf="smsg" rows="2">${esc(s2.msg||'')}</textarea></label>
@@ -1611,6 +1613,7 @@ $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
     const i=tileSel,t=P.tiles[i];if(t.img)dropAsset(t.img);P.tiles.splice(i,1);
     for(const m of P.maps){m.map.t=m.map.t.map(v=>v===i?0:v>i?v-1:v);if(m.map.r)m.map.r=m.map.r.map(v=>v===i?-1:v>i?v-1:v)}
     for(const x of P.tiles)if(x.search){if(+x.search.to===i)delete x.search;else if(+x.search.to>i)x.search.to--}
+    for(const x of P.tiles)if(x.grow){if(+x.grow.to===i)delete x.grow;else if(+x.grow.to>i)x.grow.to--}
     tileSel=Math.max(0,i-1);save();buildTC().then(()=>{renderTiles();buildPalette();drawMap();G.ver=-1})}});
 $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!d.tf)return;const x=P.tiles[tileSel];if(!x)return;
   if(d.tf==='n'){x.n=t.value;$('#tileDetail h2').textContent=`${tileSel}：${t.value}`}
@@ -1619,6 +1622,7 @@ $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!d.tf)re
   else if(d.tf==='under'){x.under=t.value===''?null:+t.value;save();buildTC().then(()=>{buildPalette();renderTiles();drawMap()});return}
   else if(d.tf==='bbg'||d.tf==='bbgN'){x[d.tf]=t.value;save();renderTiles();renderBbg();return}
   else if(d.tf==='sk'){if(t.value)x.search={to:0,msg:'調べてみた……\n何かが変わった！'};else delete x.search;renderTiles()}
+  else if(d.tf==='gto'){if(t.value==='')delete x.grow;else x.grow={to:+t.value,days:(x.grow&&x.grow.days)||1};renderTiles()}else if(d.tf==='gdays'){if(x.grow)x.grow.days=Math.max(1,+t.value||1)}
   else if(d.tf==='sto'){x.search.to=+t.value}else if(d.tf==='smsg'){x.search.msg=t.value}
   else if(d.tf==='sget'){if(t.value)x.search.get=t.value;else{delete x.search.get;delete x.search.n}renderTiles()}else if(d.tf==='sn'){x.search.n=Math.max(1,+t.value||1)}
   save();buildPalette();G.ver=-1});
@@ -1967,10 +1971,18 @@ function newGame(){const p=P.player;
   G.S.fame=+((P.fame||{}).start)||0;G.S.vars={};G.S.cnt={};G.S.titles=[];G.S.title='';
   if(P.items[+p.item]&&+p.potions>0)G.S.bag['i'+(+p.item)]=Math.min(99,+p.potions);
   applyTestStart();checkTitles([],true);G.ver=-1;sync();G.E=null;closeAll();hud()}
+// 日数と、時間で変わるタイル（畑など）
+// S.dayN：経過日数（宿に泊まる・昼夜が一巡すると+1）。S.cellT["マップ:位置"]={t,d}：調べて変わったマスと、その日
+function growStep(t,d){const now=+G.S.dayN||0;for(let k=0;k<30;k++){const g=(TILES[t]||{}).grow;if(!g||g.to==null||g.to===''||+g.to===t)break;const n=Math.max(1,+g.days||1);if(now-d<n)break;d+=n;t=+g.to}return t}
+function applyGrowth(){const S=G.S;if(!G.t||!S)return;const ct=S.cellT||{},pre=S.map+':',has=new Set();TILES.forEach((x,j)=>{if(x&&x.grow&&x.grow.to!=null&&x.grow.to!=='')has.add(j)});
+  for(const k in ct)if(k.startsWith(pre)){const i=+k.slice(pre.length);if(i>=0&&i<G.t.length)G.t[i]=growStep(+ct[k].t,+ct[k].d||0)}
+  if(has.size)for(let i=0;i<G.t.length;i++)if(has.has(G.t[i])&&!ct[pre+i])G.t[i]=growStep(G.t[i],0)}
+function setCell(i,t){const S=G.S;S.cellT=S.cellT||{};S.cellT[S.map+':'+i]={t:+t,d:+S.dayN||0};G.t[i]=+t}
+function addDay(n=1){const S=G.S;S.dayN=(+S.dayN||0)+n;applyGrowth()}
 // 編集内容をテストプレイに反映（開けた門・倒したNPCは覚えたまま）
 function sync(){if(G.ver===editVer)return;G.ver=editVer;if(G.active&&!G.E&&G.S)setTimeout(()=>{if(G.S&&!G.E)playBgm(sceneBgm())},0);const S=G.S;if(!mapById(S.map)){S.map=P.start.map;S.x=P.start.x;S.y=P.start.y}const M=RM(),m=M.map;
   // 開けた門は「マップid:マス番号」で覚える（古い記録の数字は最初のマップ）
-  G.t=m.t.slice();for(const o of S.opened){const[mid,i]=typeof o==='number'?[P.maps[0].id,o]:[String(o).split(':')[0],+String(o).split(':')[1]];if(mid!==S.map)continue;const d=TILES[G.t[i]];if(d&&d.search)G.t[i]=d.search.to}
+  G.t=m.t.slice();for(const o of S.opened){const[mid,i]=typeof o==='number'?[P.maps[0].id,o]:[String(o).split(':')[0],+String(o).split(':')[1]];if(mid!==S.map)continue;const d=TILES[G.t[i]];if(d&&d.search)G.t[i]=d.search.to}applyGrowth();
   G.npcs=M.npcs.filter(n=>npcShown(n)).map(n=>({...n,dir:+n.dir,mv:null,anim:0,wait:1+Math.random()*2}));G.npcs.forEach(n=>{if(n.trig&&n.trig!=='talk')n._in=npcInRange(n)});
   if(S.x>=m.w||S.y>=m.h){S.map=P.start.map;S.x=P.start.x;S.y=P.start.y;S.mv=null;G.ver=-1;sync()}}
 function renderTest(){const el=$('#testBox');if(!el||PLAYER)return;
@@ -2309,8 +2321,8 @@ function search(){const S=G.S,M=RM(),m=M.map,[dx,dy]=DIRS[S.dir];
   for(const[x,y]of[[S.x+dx,S.y+dy],[S.x,S.y]]){const t=tileAt(x,y),d=TILES[t];
     // 「調査したとき」のイベントがあれば、タイルの変化（宝箱が開くなど）を静かに済ませてからイベントへ
     const sp=(M.evspots||[]).find(p=>p.x===x&&p.y===y),ev=sp&&(P.events||[]).find(e=>e.id===sp.ev&&e.trigger==='search');
-    if(ev&&!(ev.once&&S.done.includes(ev.id))&&condOK(ev.cond)){if(d&&d.search){const i=y*m.w+x;G.t[i]=+d.search.to;S.opened.push(`${S.map}:${i}`);if(+d.base===13){const c=cntOf();c.chests=(+c.chests||0)+1}sfx('gate')}runEvent(ev);return}
-    if(d&&d.search){const i=y*m.w+x;G.t[i]=d.search.to;S.opened.push(`${S.map}:${i}`);if(+d.base===13){const c=cntOf();c.chests=(+c.chests||0)+1}say([{text:d.search.msg,se:'gate'},...(d.search.get?[{kind:'give',key:d.search.get,n:+d.search.n||1}]:[]),...checkTitles([])],backToField);return}}
+    if(ev&&!(ev.once&&S.done.includes(ev.id))&&condOK(ev.cond)){if(d&&d.search){const i=y*m.w+x;setCell(i,d.search.to);if(+d.base===13){const c=cntOf();c.chests=(+c.chests||0)+1}sfx('gate')}runEvent(ev);return}
+    if(d&&d.search){const i=y*m.w+x;setCell(i,d.search.to);if(+d.base===13){const c=cntOf();c.chests=(+c.chests||0)+1}say([{text:d.search.msg,se:'gate'},...(d.search.get?[{kind:'give',key:d.search.get,n:+d.search.n||1}]:[]),...checkTitles([])],backToField);return}}
   say(['足元を調べてみた……\n何も見つからない。'],backToField)}
 // 店：あいさつ → 買う／売る／やめる。売値は半額
 const stoneKey=()=>{const i=P.items.findIndex(x=>x.name==='強化石');return 'i'+(i<0?0:i)};
@@ -2440,7 +2452,7 @@ function inn(n,pages){const S=G.S,price=+n.price||0,el=$('#hud');
       if(S.gold<price){say([{text:sysText(n,'poor'),se:'buzzer'}],backToField);return}
       const sleep=wake=>{S.gold-=price;gold();closeAll();gold();G.mode='menu';
       const f=$('#fade');f.classList.add('on');sfx('inn');
-      setTimeout(()=>{if(dayOn()){G.S.tod=Math.round(TOD_START[wake==='night'?'night':'morning']*dayLen());G.tintFade=null;refreshNpcs()}for(const a of partyActors()){if(a.hp<=0&&(a.st||[]).includes('faint'))continue;a.hp=a.maxhp;a.mp=a.maxmp;a.st=(a.st||[]).filter(id=>(stateOf(id)||{}).innNo)}{const c=cntOf();c.inn=(+c.inn||0)+1}hud();f.classList.remove('on');
+      setTimeout(()=>{if(dayOn()){G.S.tod=Math.round(TOD_START[wake==='night'?'night':'morning']*dayLen());G.tintFade=null;refreshNpcs()}addDay(1);for(const a of partyActors()){if(a.hp<=0&&(a.st||[]).includes('faint'))continue;a.hp=a.maxhp;a.mp=a.maxmp;a.st=(a.st||[]).filter(id=>(stateOf(id)||{}).innNo)}{const c=cntOf();c.inn=(+c.inn||0)+1}hud();f.classList.remove('on');
         setTimeout(()=>say([sysText(n,'rest'),...checkTitles([])],backToField),450)},900)};
       if(dayOn()&&n.wake==='ask'){closeAll();gold();G.mode='menu';const m=$('#msg');m.innerHTML=pageHTML({text:'いつまで休みますか？'});m.hidden=false;
         menu($('#sub'),[{t:'朝まで'},{t:'夜まで'}],j=>sleep(j===1?'night':'morning'),()=>say([sysText(n,'bye')],backToField));return}
@@ -2741,7 +2753,7 @@ function runEvent(ev){const S=G.S;let stopped=false;closeAll();cutTok++;$('#evcu
       next()};
     next()};
   showBg();runList(ev.pages||[],()=>finish(true),true)}
-function afterStep(){stepStates();if(mapDay()){const S=G.S,a=curTod();S.tod=((+S.tod||0)+1)%dayLen();if(curTod()!==a){G.tintFade={from:tintRGB(a==='day'?null:TOD_TINT[a]),t0:performance.now(),dur:3000};refreshNpcs()}}const S=G.S,M=RM(),m=M.map,z=m.z[S.y*m.w+S.x],pool=P.enemies.filter(e=>+e.zone===z&&enemyTodOK(e));{const c=cntOf();c.steps=(+c.steps||0)+1}
+function afterStep(){stepStates();if(mapDay()){const S=G.S,a=curTod();S.tod=((+S.tod||0)+1)%dayLen();if(!S.tod)addDay(1);if(curTod()!==a){G.tintFade={from:tintRGB(a==='day'?null:TOD_TINT[a]),t0:performance.now(),dur:3000};refreshNpcs()}}const S=G.S,M=RM(),m=M.map,z=m.z[S.y*m.w+S.x],pool=P.enemies.filter(e=>+e.zone===z&&enemyTodOK(e));{const c=cntOf();c.steps=(+c.steps||0)+1}
   S.veh=S.veh||{};
   if(S.ride){const v=vehById(S.ride),t=m.t[S.y*m.w+S.x];if(!v){S.ride=null}else if(!(v.tiles||[]).includes(t)){const f=G.stepFrom||{x:S.x,y:S.y};S.veh[v.id]={map:S.map,x:f.x,y:f.y};S.ride=null;playBgm(sceneBgm())}else S.veh[v.id]={map:S.map,x:S.x,y:S.y}}
   else{const v=vehAt(S.x,S.y);if(v){S.ride=v.id;S.veh[v.id]={map:S.map,x:S.x,y:S.y};playBgm(sceneBgm())}}
