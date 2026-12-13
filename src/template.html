@@ -1555,6 +1555,8 @@ function renderTiles(){const G2=$('#tileGrid');if(!G2)return;if(tileSel>=P.tiles
   $('#tileDetail').innerHTML=`<h2>${tileSel}：${esc(t.n)}</h2><div class="tdet"><div style="display:grid;gap:6px"><img alt="" src="${TC[tileSel]?TC[tileSel].toDataURL():''}"><button data-timg="1">画像を読込</button>${t.img?`<button data-timgdel="1">${t.base>=0?'標準の絵に戻す':'画像を外す'}</button>`:''}</div>
     <div class="f"><label>名前<input data-tf="n" value="${esc(t.n)}"></label>
       <label class="chk"><input type="checkbox" data-tf="w"${t.w?' checked':''}>上を歩ける</label>
+      <label>動き（2枚以上の絵を交互に出す）<select data-tf="ato"><option value="">動かない</option>${P.tiles.map((x,j)=>j===tileSel?'':`<option value="${j}"${t.anim&&+t.anim.to===j?' selected':''}>${j}：${esc(x.n)} と交互</option>`).join('')}</select></label>
+      ${t.anim?`<label>切り替わる速さ<input type="number" data-tf="ams" min="80" max="3000" step="10" value="${+t.anim.ms||400}" style="width:6em">ミリ秒ごと（炎なら300前後、水なら600前後）</label>`:''}
       <label>時間が経つと<select data-tf="gto"><option value="">変わらない</option>${P.tiles.map((x,j)=>j===tileSel?'':`<option value="${j}"${t.grow&&+t.grow.to===j?' selected':''}>${j}：${esc(x.n)} に変わる</option>`).join('')}</select></label>
       ${t.grow?`<label>何日で<input type="number" data-tf="gdays" min="1" max="999" value="${+t.grow.days||1}" style="width:5em">日（宿に泊まる・昼と夜が一巡すると1日）</label>`:''}
       <label>「調査」したとき<select data-tf="sk"><option value=""${s2?'':' selected'}>何も起きない</option><option value="to"${s2?' selected':''}>別のタイルに変わる（門・扉など）</option></select></label>
@@ -1611,6 +1613,7 @@ $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
     for(const m of P.maps){m.map.t=m.map.t.map(v=>v===i?0:v>i?v-1:v);if(m.map.r)m.map.r=m.map.r.map(v=>v===i?-1:v>i?v-1:v)}
     for(const x of P.tiles)if(x.search){if(+x.search.to===i)delete x.search;else if(+x.search.to>i)x.search.to--}
     for(const x of P.tiles)if(x.grow){if(+x.grow.to===i)delete x.grow;else if(+x.grow.to>i)x.grow.to--}
+    for(const x of P.tiles)if(x.anim){if(+x.anim.to===i)delete x.anim;else if(+x.anim.to>i)x.anim.to--}
     tileSel=Math.max(0,i-1);save();buildTC().then(()=>{renderTiles();buildPalette();drawMap();G.ver=-1})}});
 $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!d.tf)return;const x=P.tiles[tileSel];if(!x)return;
   if(d.tf==='n'){x.n=t.value;$('#tileDetail h2').textContent=`${tileSel}：${t.value}`}
@@ -1619,6 +1622,7 @@ $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!d.tf)re
   else if(d.tf==='under'){x.under=t.value===''?null:+t.value;save();buildTC().then(()=>{buildPalette();renderTiles();drawMap()});return}
   else if(d.tf==='bbg'||d.tf==='bbgN'){x[d.tf]=t.value;save();renderTiles();renderBbg();return}
   else if(d.tf==='sk'){if(t.value)x.search={to:0,msg:'調べてみた……\n何かが変わった！'};else delete x.search;renderTiles()}
+  else if(d.tf==='ato'){if(t.value==='')delete x.anim;else x.anim={to:+t.value,ms:(x.anim&&x.anim.ms)||400};renderTiles()}else if(d.tf==='ams'){if(x.anim)x.anim.ms=Math.max(80,Math.min(3000,+t.value||400))}
   else if(d.tf==='gto'){if(t.value==='')delete x.grow;else x.grow={to:+t.value,days:(x.grow&&x.grow.days)||1};renderTiles()}else if(d.tf==='gdays'){if(x.grow)x.grow.days=Math.max(1,+t.value||1)}
   else if(d.tf==='sto'){x.search.to=+t.value}else if(d.tf==='smsg'){x.search.msg=t.value}
   else if(d.tf==='sget'){if(t.value)x.search.get=t.value;else{delete x.search.get;delete x.search.n}renderTiles()}else if(d.tf==='sn'){x.search.n=Math.max(1,+t.value||1)}
@@ -2801,12 +2805,15 @@ function readFields(a,p){return`<div class="row" style="gap:6px;flex-wrap:wrap">
   <textarea ${a('text')} rows="6" placeholder="本文。ページを分けるときは「---」だけの行を入れる">${esc(p.text||'')}</textarea>`}
 function todFields(a,p){return`<div class="row" style="gap:6px;flex-wrap:wrap"><select ${a('tod')} aria-label="時間帯">${TODS.map(([k,n])=>`<option value="${k}"${(p.tod||'morning')===k?' selected':''}>${n}にする</option>`).join('')}</select><label>かける時間<input type="number" ${a('sec')} min="0" max="10" step="0.5" value="${p.sec==null?2:+p.sec}" style="width:4.5em">秒</label></div>${dayOn()?'':'<p class="note" style="margin:0">「全般」で昼と夜の巡りをオンにすると働きます。</p>'}`}
 function draw(){drawField();drawTint()}
-function drawField(){if(!TC.length)return;const S=G.S,m=RM().map,VW=11,VH=7,[px,py]=pos(S);
+// 動くタイル：tile.anim={to,ms}。A→B→…とたどり、時間で順番に差し替える（Bに設定がなければ A と B を交互に）
+function animTile(t,now){const a=TILES[t]&&TILES[t].anim;if(!a||a.to==null||a.to===''||+a.to===t||!TILES[+a.to])return t;const seq=[t];let c=+a.to;for(let k=0;k<8&&!seq.includes(c)&&TILES[c];k++){seq.push(c);const n=TILES[c].anim;if(!n||n.to==null||n.to==='')break;c=+n.to}
+  const ms=Math.max(80,+a.ms||400);return seq[Math.floor(now/ms)%seq.length]}
+function drawField(){if(!TC.length)return;const NOW=performance.now();const S=G.S,m=RM().map,VW=11,VH=7,[px,py]=pos(S);
   let cx=px-(VW-1)/2,cy=py-(VH-1)/2;cx=Math.max(0,Math.min(m.w-VW,cx));cy=Math.max(0,Math.min(m.h-VH,cy));G.view={x:(px-cx)*T+T/2,y:(py-cy)*T+T/2};
   gg.fillStyle='#000';gg.fillRect(0,0,gc.width,gc.height);
   const x0=Math.floor(cx),y0=Math.floor(cy);
-  for(let y=y0;y<=y0+VH;y++)for(let x=x0;x<=x0+VW;x++){const t=tileAt(x,y);if(t>=0)gg.drawImage(TC[t]||TC[0],Math.round((x-cx)*T),Math.round((y-cy)*T))}
-  for(let y=y0;y<=y0+VH+1;y++)for(let x=x0-1;x<=x0+VW+1;x++){const t=tileAt(x,y),c=t>=0&&TC[t];if(c&&c.ov){gg.imageSmoothingEnabled=false;gg.drawImage(c.ov.im,Math.round((x-cx)*T)+c.ov.dx,Math.round((y-cy)*T)+c.ov.dy,c.ov.w,c.ov.w)}}
+  for(let y=y0;y<=y0+VH;y++)for(let x=x0;x<=x0+VW;x++){const t=animTile(tileAt(x,y),NOW);if(t>=0)gg.drawImage(TC[t]||TC[0],Math.round((x-cx)*T),Math.round((y-cy)*T))}
+  for(let y=y0;y<=y0+VH+1;y++)for(let x=x0-1;x<=x0+VW+1;x++){const t=animTile(tileAt(x,y),NOW),c=t>=0&&TC[t];if(c&&c.ov){gg.imageSmoothingEnabled=false;gg.drawImage(c.ov.im,Math.round((x-cx)*T)+c.ov.dx,Math.round((y-cy)*T)+c.ov.dy,c.ov.w,c.ov.w)}}
   for(const v of P.vehicles||[]){if(v.id===S.ride||!vehShown(v))continue;const p=vehPos(v);if(p.map!==S.map)continue;drawVeh(gg,v,Math.round((p.x-cx)*T),Math.round((p.y-cy)*T))}
   const rv=S.ride&&vehById(S.ride),rx=Math.round((px-cx)*T),ry=Math.round((py-cy)*T);
   const ents=[...G.npcs.map(n=>({e:n,id:n.sprite})),...(rv?[]:[{e:S,id:leaderSprite()}])].map(o=>({...o,p:pos(o.e)})).sort((a,b)=>a.p[1]-b.p[1]);
