@@ -62,7 +62,7 @@ main{max-width:1240px;margin:auto;padding:0 max(4vw,14px) 48px}
 #dlNew{position:fixed;inset:0;z-index:90;background:rgba(4,3,12,.75);display:flex;align-items:center;justify-content:center;padding:16px}#dlNew[hidden]{display:none}#dlNew .panel{max-width:520px;width:100%;max-height:80vh;overflow:auto;display:grid;gap:10px}
 </style>
 <header class="top">
-  <h1>汎用RPGメーカー<small>試作版 108</small></h1>
+  <h1>汎用RPGメーカー<small>試作版 109</small></h1>
   <nav class="tabs" aria-label="画面の切り替え">
     <button data-tab="map" class="on">マップ</button>
     <button data-tab="data">データベース</button>
@@ -143,6 +143,7 @@ main{max-width:1240px;margin:auto;padding:0 max(4vw,14px) 48px}
           <label>動き<select id="nMove"><option value="fixed">その場に立つ</option><option value="wander">うろうろ歩く</option><option value="chase">主人公を追いかける</option></select></label>
           <div class="row" id="nChaseRow" hidden><label>見つける距離<input type="number" id="nSee" min="1" max="30" style="width:5em">マス</label><label>速さ<select id="nSpd"><option value="0.45">遅い</option><option value="0.6">ふつう</option><option value="0.85">速い</option><option value="1.1">とても速い</option></select></label></div>
           <label>発動<select id="nTrig"><option value="talk">話しかけたとき</option><option value="touch">触れたとき（となりに来たら自動）</option><option value="near">近づいたとき（自動）</option></select></label>
+          <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="nNoIdle">足踏みしない（止まっているとき）</label>
           <label id="nRangeL" hidden>反応する距離<input type="number" id="nRange" min="1" max="30" style="width:5em">マス以内</label>
           <p class="note" id="nTrigNote" hidden style="margin:0">自動で始まったあとは、いったん離れて、また入ると再び始まります。一度きりにしたいときは、会話の最後で「NPCを消す」やフラグを使ってください。主人公の歩く速さは「ふつう」の約1.7倍です。</p>
           <h3 class="fh">種類</h3>
@@ -909,7 +910,7 @@ let editVer=0;const save=()=>{editVer++;if(PLAYER)return;clearTimeout(saveT);sav
 
 // ---- タブ
 // 開発ログ：更新の記録と目標（組み立て時に src/changelog.json から埋め込む）
-const DEVLOG={"goals": ["見た目だけのドット絵（高解像度の偽ドット絵）を、読み込むときに本当のドット絵に直して背景を抜く", "作品データも大きな保存領域（IndexedDB）に移して、容量の上限を気にしなくてよくする", "短いゲームを1本作ってみて、足りない命令を見つける"], "log": [{"ver": "108", "date": "2026-12-13", "items": ["アプリを開いたとき、ブラウザに残った古い本体を使わず、必ずサーバーに新しい版がないか確かめるようにした（更新が届くまでの待ち時間を短く）"]}, {"ver": "107", "date": "2026-12-13", "items": ["最初から入っているキャラ画像（標準）も、名前とカテゴリーを変えられるようにした", "どのキャラ画像も「絵を差し替え」できるようにした（使っている所すべてが新しい絵になる。標準の絵は「元の絵」で戻せる）", "標準の絵を「隠す」ボタンを追加（使っている所ではそのまま表示。「全部戻す」で元に戻る）"]}, {"ver": "106", "date": "2026-12-13", "items": ["キャラ画像にカテゴリーを追加（標準／町の人／仲間／敵・怪物、名前は自由に変えられる）", "キャラ画像の一覧をカテゴリーで絞り込めるようにした", "主人公・仲間・NPCの「歩く絵」の選択肢を、カテゴリーごとにまとめて表示"]}, {"ver": "105", "date": "2026-12-13", "items": ["「開発ログ」の画面を追加（更新の記録と、これからの目標）", "新しい版になって初めて開いたとき、何が変わったかを知らせるようにした"]}, {"ver": "104", "date": "2026-12-13", "items": ["NPCの「発動」を追加：話しかけたとき／触れたとき／近づいたとき（距離を指定）", "NPCの動きに「主人公を追いかける」を追加（見つける距離と速さを指定）"]}, {"ver": "103", "date": "2026-12-13", "items": ["単体アプリとして独立（GitHub Pagesで公開、ホーム画面に追加できる）", "一度開けばネットなしでも起動できるようにした", "作品データが勝手に消されにくくなるよう、ブラウザに頼むようにした", "引き継ぎ用に、ソースと組み立て道具と引き継ぎメモをGitHubに置いた"]}, {"ver": "102", "date": "2026-12-12", "items": ["仲間がいるときの左上の欄を小さな文字にした（戦闘とフィールド）。長い名前は最初の3文字", "状態画面の全身絵：透明な余白を自動で切り、背の高さで大きさをそろえる", "キャラの絵（歩く絵）の名前を変えられるようにした", "命令「NPCを消す／出す」と、NPCの「最初は出さない」を追加", "先頭が気絶したら、フィールドでは次の人の姿で歩く", "書き出したゲーム：大きな画面、横持ち対応、全画面ボタン、最初に「画面のボタン／キーボード」を選ぶ", "「画像からマップを作る」を追加（色ごとにタイルを割り当てる。日本列島の地図画像つき）"]}, {"ver": "98〜101", "date": "2026-12", "items": ["仲間（最大4人）：加入・離脱、並び替え、仲間ごとのコマンド、気絶、全滅時のペナルティ", "敵の群れ（最大3体）と、敵が1体だけのエリアの設定", "タイルのカテゴリー、タイルの複製、タイルの拡大縮小と下敷き"]}, {"ver": "〜97", "date": "2026", "items": ["マップ・タイル・NPC・イベント・戦闘・道具・装備・特技などの基本", "状態異常（毒・麻痺・混乱・沈黙・呪い・瀕死など）と属性・耐性", "称号・名声・変数・日記", "乗り物（船）、地図アイテム、治療所・交換所・鍛冶屋", "タイトル画面、戦闘の背景、スチル、カットイン、BGMと効果音", "マップの拡大・縮小、最大1024×1024", "ゲームとして書き出す"]}]};
+const DEVLOG={"goals": ["見た目だけのドット絵（高解像度の偽ドット絵）を、読み込むときに本当のドット絵に直して背景を抜く", "作品データも大きな保存領域（IndexedDB）に移して、容量の上限を気にしなくてよくする", "短いゲームを1本作ってみて、足りない命令を見つける"], "log": [{"ver": "109", "date": "2026-12-13", "items": ["止まっているNPCも足踏みするようにした（約0.45秒ごとに2つの絵を交互に）", "「全般」で足踏みのオン・オフ（NPC／主人公）を選べるようにした", "NPCごとに「足踏みしない」を選べるようにした（像や座っている人など）"]}, {"ver": "108", "date": "2026-12-13", "items": ["アプリを開いたとき、ブラウザに残った古い本体を使わず、必ずサーバーに新しい版がないか確かめるようにした（更新が届くまでの待ち時間を短く）"]}, {"ver": "107", "date": "2026-12-13", "items": ["最初から入っているキャラ画像（標準）も、名前とカテゴリーを変えられるようにした", "どのキャラ画像も「絵を差し替え」できるようにした（使っている所すべてが新しい絵になる。標準の絵は「元の絵」で戻せる）", "標準の絵を「隠す」ボタンを追加（使っている所ではそのまま表示。「全部戻す」で元に戻る）"]}, {"ver": "106", "date": "2026-12-13", "items": ["キャラ画像にカテゴリーを追加（標準／町の人／仲間／敵・怪物、名前は自由に変えられる）", "キャラ画像の一覧をカテゴリーで絞り込めるようにした", "主人公・仲間・NPCの「歩く絵」の選択肢を、カテゴリーごとにまとめて表示"]}, {"ver": "105", "date": "2026-12-13", "items": ["「開発ログ」の画面を追加（更新の記録と、これからの目標）", "新しい版になって初めて開いたとき、何が変わったかを知らせるようにした"]}, {"ver": "104", "date": "2026-12-13", "items": ["NPCの「発動」を追加：話しかけたとき／触れたとき／近づいたとき（距離を指定）", "NPCの動きに「主人公を追いかける」を追加（見つける距離と速さを指定）"]}, {"ver": "103", "date": "2026-12-13", "items": ["単体アプリとして独立（GitHub Pagesで公開、ホーム画面に追加できる）", "一度開けばネットなしでも起動できるようにした", "作品データが勝手に消されにくくなるよう、ブラウザに頼むようにした", "引き継ぎ用に、ソースと組み立て道具と引き継ぎメモをGitHubに置いた"]}, {"ver": "102", "date": "2026-12-12", "items": ["仲間がいるときの左上の欄を小さな文字にした（戦闘とフィールド）。長い名前は最初の3文字", "状態画面の全身絵：透明な余白を自動で切り、背の高さで大きさをそろえる", "キャラの絵（歩く絵）の名前を変えられるようにした", "命令「NPCを消す／出す」と、NPCの「最初は出さない」を追加", "先頭が気絶したら、フィールドでは次の人の姿で歩く", "書き出したゲーム：大きな画面、横持ち対応、全画面ボタン、最初に「画面のボタン／キーボード」を選ぶ", "「画像からマップを作る」を追加（色ごとにタイルを割り当てる。日本列島の地図画像つき）"]}, {"ver": "98〜101", "date": "2026-12", "items": ["仲間（最大4人）：加入・離脱、並び替え、仲間ごとのコマンド、気絶、全滅時のペナルティ", "敵の群れ（最大3体）と、敵が1体だけのエリアの設定", "タイルのカテゴリー、タイルの複製、タイルの拡大縮小と下敷き"]}, {"ver": "〜97", "date": "2026", "items": ["マップ・タイル・NPC・イベント・戦闘・道具・装備・特技などの基本", "状態異常（毒・麻痺・混乱・沈黙・呪い・瀕死など）と属性・耐性", "称号・名声・変数・日記", "乗り物（船）、地図アイテム、治療所・交換所・鍛冶屋", "タイトル画面、戦闘の背景、スチル、カットイン、BGMと効果音", "マップの拡大・縮小、最大1024×1024", "ゲームとして書き出す"]}]};
 function renderDevlog(){$('#dlGoals').innerHTML=(DEVLOG.goals||[]).map(g=>`<li>${esc(g)}</li>`).join('')||'<li>（なし）</li>';
   $('#dlLog').innerHTML=(DEVLOG.log||[]).map(v=>`<div class="dlv"><h3>試作版 ${esc(v.ver)}<small>${esc(v.date||'')}</small></h3><ul class="dl">${(v.items||[]).map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')}
 if(!PLAYER){renderDevlog();const cur=(DEVLOG.log||[])[0];if(cur){let seen='';try{seen=localStorage.getItem('rpgmaker-seen-ver')||(localStorage.getItem(KEY)?'old':'')}catch(e){}
@@ -1107,7 +1108,7 @@ function ensureFields(n){for(const f of (NPC_TYPES[n.type]||NPC_TYPES.talk).fiel
 function renderTypePanel(){const n=selNpc;if(!n)return;const t=NPC_TYPES[n.type]||NPC_TYPES.talk;ensureFields(n);
   $('#nTypePanel').innerHTML=t.fields.map(f=>NPC_FIELDS[f].html(n)).join('');$('#nTypePanel').hidden=!t.fields.length;$('#nTextLabel').textContent=t.msgLabel;$('#nTextLabel2').textContent=t.msgLabel;$('#nMsgsAdd').innerHTML=boxAddRow('msgs');renderVariants();renderBoxes()}
 function showNpcForm(){const n=selNpc;$('#npcForm').hidden=!n;if(!n)return;
-  $('#nName').value=n.name;$('#nDir').value=n.dir;$('#nMove').value=n.move;$('#nTrig').value=n.trig||'talk';$('#nRange').value=n.range||3;$('#nSee').value=n.see||6;$('#nSpd').value=String(n.spd||0.6);npcTrigUI(n);
+  $('#nName').value=n.name;$('#nDir').value=n.dir;$('#nMove').value=n.move;$('#nTrig').value=n.trig||'talk';$('#nNoIdle').checked=!!n.noIdle;$('#nRange').value=n.range||3;$('#nSee').value=n.see||6;$('#nSpd').value=String(n.spd||0.6);npcTrigUI(n);
   $('#nSprite').innerHTML=spriteOpts(n.sprite);
   $('#nCond').innerHTML=condOpts(condVal(n.cond));$('#nHide0').checked=!!n.hide0;$('#nCondNL').hidden=!needN(n.cond);$('#nCondNT').textContent='';$('#nCondN').value=needN(n.cond)?+n.cond.n||0:0;$('#nType').innerHTML=Object.entries(NPC_TYPES).map(([k,t])=>`<option value="${k}"${k===(n.type||'talk')?' selected':''}>${t.label}</option>`).join('');
   renderTypePanel()}
@@ -1126,7 +1127,7 @@ $('#npcForm').addEventListener('input',e=>{const n=selNpc;if(!n)return;const t=e
   if(d.good){let g=o.goods||[];g=g.filter(x=>x!==d.good);if(t.checked)g.push(d.good);o.goods=g;save();return}
   if(t.closest('[data-vi]'))return;
   if(t.id==='nType'){n.type=t.value;renderTypePanel();save();drawMap();return}
-  n.name=$('#nName').value;n.hide0=$('#nHide0').checked;n.cond=condParse($('#nCond').value,n.cond);if(needN(n.cond)){if(t.id==='nCondN')n.cond.n=+t.value||0}$('#nCondNL').hidden=!needN(n.cond);n.dir=+$('#nDir').value;n.move=$('#nMove').value;n.trig=$('#nTrig').value;n.range=Math.max(1,Math.min(30,+$('#nRange').value||3));n.see=Math.max(1,Math.min(30,+$('#nSee').value||6));n.spd=+$('#nSpd').value||0.6;npcTrigUI(n);n.sprite=$('#nSprite').value;
+  n.name=$('#nName').value;n.hide0=$('#nHide0').checked;n.cond=condParse($('#nCond').value,n.cond);if(needN(n.cond)){if(t.id==='nCondN')n.cond.n=+t.value||0}$('#nCondNL').hidden=!needN(n.cond);n.dir=+$('#nDir').value;n.move=$('#nMove').value;n.trig=$('#nTrig').value;n.noIdle=$('#nNoIdle').checked;n.range=Math.max(1,Math.min(30,+$('#nRange').value||3));n.see=Math.max(1,Math.min(30,+$('#nSee').value||6));n.spd=+$('#nSpd').value||0.6;npcTrigUI(n);n.sprite=$('#nSprite').value;
   if(t.id==='nName')$('#whoList').innerHTML=[n.name,'{名前}'].map(v=>`<option value="${esc(v)}">`).join('');save();drawMap()});
 $('#npcForm').addEventListener('click',e=>{const n=selNpc,b=e.target.closest('button');if(!n||!b)return;const d=b.dataset;
   if(d.addbox){boxArr(n,d.addbox).push({who:n.name,text:''})}
@@ -1450,6 +1451,10 @@ function renderDB(){renderBgm();renderStates();renderTiles();renderBbg();renderV
       <div class="row"><label>呼び名<input data-fm="name" value="${esc(fameName())}" style="width:8em"></label><label>最初の値<input type="number" data-fm="start" value="${+(P.fame||{}).start||0}" style="width:6em"></label></div>
       <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-fm="show"${(P.fame||{}).show!==false?' checked':''}>状態の窓に表示する</label>
       <p class="note" style="margin:0">称号は「称号」タブで作ります。イベント・NPCの「条件」で「〇以上／〇未満のとき」が使えます。増やす・減らすのは、イベントと会話の命令「名声を増やす／減らす」と、敵タブの「名声」（倒したときに増える）です。呼び名を「善行」「悪名」などに変えても使えます。</p>
+      <span class="blabel" style="margin-top:8px">足踏み（止まっているときも足を動かす）</span>
+      <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-idle="npc"${(P.idle||{}).npc!==false?' checked':''}>NPC</label>
+      <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-idle="player"${(P.idle||{}).player?' checked':''}>主人公</label>
+      <p class="note" style="margin:0">NPCごとに「足踏みしない」も選べます（像や座っている人など）。</p>
       <span class="blabel" style="margin-top:8px">戦闘のルール</span>
       <div class="row"><label>先制攻撃の確率%<input type="number" min="0" max="100" data-br="pre" value="${+(P.battleRules||{}).pre||0}" style="width:6em"></label>
       <label>奇襲を受ける確率%<input type="number" min="0" max="100" data-br="amb" value="${+(P.battleRules||{}).amb||0}" style="width:6em"></label></div>
@@ -1468,6 +1473,7 @@ $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.ts){P.titleScr=P.titleScr||{};P.titleScr[d.ts]=t.type==='checkbox'?t.checked:t.value;save();renderDB();return}
   else if(d.opening!=null){P.opening=t.value}
   else if(d.fm){P.fame=P.fame||{};P.fame[d.fm]=t.type==='checkbox'?t.checked:d.fm==='name'?t.value:+t.value||0}
+  else if(d.idle){P.idle=P.idle||{};P.idle[d.idle]=t.checked}
   else if(d.br){P.battleRules=P.battleRules||{};P.battleRules[d.br]=Math.min(100,Math.max(0,+t.value||0))}
   else if(d.fn){const f=P.faces.find(f=>f.id===d.fn);if(f)f.name=t.value.trim()}
   else if(d.p)P.player[d.p]=+t.value;else if(d.ps)P.player[d.ps]=t.value;else if(d.g)P.growth[d.g]=t.value;else return;save()});
@@ -2680,7 +2686,7 @@ function afterStep(){stepStates();const S=G.S,M=RM(),m=M.map,z=m.z[S.y*m.w+S.x],
   if(ev&&!(ev.once&&S.done.includes(ev.id))&&condOK(ev.cond)){runEvent(ev);return}
   if(z&&pool.length&&!(TEST.noEnc&&!PLAYER)&&Math.random()<Math.max(0,1+fxSum('enc')/100)/12*(rv?(rv.enc==null?50:+rv.enc)/100:1)){G.held=-1;G.encZone=z;startBattle(pickFreq(pool),null,null,pool)}}
 const pos=e=>e.mv?[e.x+(e.mv.tx-e.x)*e.mv.t,e.y+(e.mv.ty-e.y)*e.mv.t]:[e.x,e.y];
-const frame=e=>e.mv?(Math.floor(e.anim*6)%2):0;
+const frame=e=>e.mv?(Math.floor(e.anim*6)%2):(e===G.S?!!(P.idle||{}).player:(P.idle||{}).npc!==false&&!e.noIdle)?(Math.floor(performance.now()/450)%2):0;
 function draw(){if(!TC.length)return;const S=G.S,m=RM().map,VW=11,VH=7,[px,py]=pos(S);
   let cx=px-(VW-1)/2,cy=py-(VH-1)/2;cx=Math.max(0,Math.min(m.w-VW,cx));cy=Math.max(0,Math.min(m.h-VH,cy));
   gg.fillStyle='#000';gg.fillRect(0,0,gc.width,gc.height);
