@@ -488,6 +488,11 @@ const T=64,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const BUILTIN_ASSETS={'builtin:bandit':'__ENEMY_BANDIT__','builtin:sachi_full':'__SACHI_FULL__','builtin:sachi_poison':'__SACHI_POISON__'};
 const ASSETS={};let IDB=null;
+// 曲（MIDI以外）は大きいので、起動時には読み込まず、鳴らす・書き出すときに IndexedDB から読む
+const LAZY=new Set();
+const lazyIds=()=>new Set((P.bgms||[]).filter(b=>!b.midi&&b.asset).map(b=>b.asset));
+function lazify(){if(!IDB||PLAYER)return;for(const id of lazyIds())if(ASSETS[id]){LAZY.add(id);delete ASSETS[id]}}
+async function assetGet(id){if(!id)return null;if(ASSETS[id]||BUILTIN_ASSETS[id])return ASSETS[id]||BUILTIN_ASSETS[id];if(!IDB)return null;return await idbReq('readonly',s=>s.get(id))||null}
 function idbOpen(){return new Promise(res=>{try{const r=indexedDB.open('wuxia-maker',1);r.onupgradeneeded=()=>r.result.createObjectStore('assets');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}})}
 function idbReq(mode,fn){return new Promise(res=>{try{const t=IDB.transaction('assets',mode),q=fn(t.objectStore('assets'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>res(null)}catch(e){res(null)}})}
 const BK_KEYS=[];let bkVer=-1,bkLast=0;
@@ -497,16 +502,18 @@ setInterval(()=>{if(!PLAYER&&IDB&&editVer!==bkVer&&Date.now()-bkLast>5*60*1000)b
 function renderBackups(){const el=$('#bkList');if(!el)return;const fmt=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
   el.innerHTML=BK_KEYS.length?BK_KEYS.slice().reverse().map(k=>{const[,t,l]=k.split(':');return`<div class="row" style="gap:6px;align-items:center"><span style="flex:1">${fmt(+t)}　<span class="note" style="margin:0">${esc(l||'')}</span></span><button data-bkres="${esc(k)}" style="min-height:36px">この時点に戻す</button></div>`}).join(''):'<p class="note" style="margin:0">まだありません。</p>'}
 async function assetsLoad(){if(PLAYER){Object.assign(ASSETS,window.GAME_DATA.assets||{});return}IDB=await idbOpen();
-  if(IDB){const keys=await idbReq('readonly',s=>s.getAllKeys())||[],vals=await idbReq('readonly',s=>s.getAll())||[];keys.forEach((k,i)=>{if(String(k).startsWith('bk:'))BK_KEYS.push(k);else ASSETS[k]=vals[i]})}
+  if(IDB){const keys=await idbReq('readonly',s=>s.getAllKeys())||[],lz=lazyIds();await Promise.all(keys.map(async k=>{if(String(k).startsWith('bk:')){BK_KEYS.push(k);return}if(lz.has(k)){LAZY.add(k);return}ASSETS[k]=await idbReq('readonly',s=>s.get(k))}))}
   Object.assign(ASSETS,P.assets||{});if(IDB&&P.assets){for(const[k,v]of Object.entries(P.assets))await idbReq('readwrite',s=>s.put(v,k));delete P.assets}}
 function storeAsset(id,url){ASSETS[id]=url;if(PLAYER)return;if(IDB)idbReq('readwrite',s=>s.put(url,id));else{P.assets=P.assets||{};P.assets[id]=url}}
 function putAsset(url){const id='as'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);storeAsset(id,url);return id}
-function dropAsset(id){if(!id||!ASSETS[id])return;delete ASSETS[id];if(IDB)idbReq('readwrite',s=>s.delete(id));else if(P.assets)delete P.assets[id]}
+function dropAsset(id){if(!id||(!ASSETS[id]&&!LAZY.has(id)))return;delete ASSETS[id];LAZY.delete(id);if(IDB)idbReq('readwrite',s=>s.delete(id));else if(P.assets)delete P.assets[id]}
 const asset=ref=>!ref?null:BUILTIN_ASSETS[ref]||ASSETS[ref]||null;
 // 旧形式（画像を直接持つ）を画像置き場に移す
 function migrateAssets(){let ch=false;for(const f of P.faces||[])if(f.src){f.asset=putAsset(f.src);delete f.src;ch=true}for(const s of P.sprites||[])if(s.src){s.asset=putAsset(s.src);delete s.src;ch=true}return ch}
 // 書き出し：使っている画像も一緒に入れる
-function exportData(){const used={},add=r=>{if(r&&ASSETS[r])used[r]=ASSETS[r]};add(P.player.portrait);(P.allies||[]).forEach(a=>add(a.portrait));add((P.dying||{}).portrait);(P.faces||[]).forEach(f=>add(f.asset));(P.sprites||[]).forEach(x=>add(x.asset));Object.values(P.spriteOver||{}).forEach(o=>add(o&&o.asset));P.enemies.forEach(e=>add(e.img));add((P.titleScr||{}).img);(P.bgms||[]).forEach(b=>add(b.asset));(P.states||[]).forEach(x=>add(x.portrait));(P.tiles||[]).forEach(t=>add(t.img));(P.bbgs||[]).forEach(b=>add(b.asset));(P.vehicles||[]).forEach(v=>add(v.img));Object.values(P.se||{}).forEach(add);(P.stills||[]).forEach(x=>add(x.asset));
+// 書き出し用：IndexedDB にだけある曲も読み込んでから書き出す
+async function exportFull(){const extra={};for(const id of LAZY){const v=await assetGet(id);if(v)extra[id]=v}return exportData(extra)}
+function exportData(extra={}){const used={},add=r=>{const v=r&&(ASSETS[r]||extra[r]);if(v)used[r]=v};add(P.player.portrait);(P.allies||[]).forEach(a=>add(a.portrait));add((P.dying||{}).portrait);(P.faces||[]).forEach(f=>add(f.asset));(P.sprites||[]).forEach(x=>add(x.asset));Object.values(P.spriteOver||{}).forEach(o=>add(o&&o.asset));P.enemies.forEach(e=>add(e.img));add((P.titleScr||{}).img);(P.bgms||[]).forEach(b=>add(b.asset));(P.states||[]).forEach(x=>add(x.portrait));(P.tiles||[]).forEach(t=>add(t.img));(P.bbgs||[]).forEach(b=>add(b.asset));(P.vehicles||[]).forEach(v=>add(v.img));Object.values(P.se||{}).forEach(add);(P.stills||[]).forEach(x=>add(x.asset));
   const o={...P};delete o.assets;o.assets=used;return packJSON(o)}
 const readFile=f=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
 const BUILTIN_FACES={'沙知':'__FACE_SACHI__'};
@@ -890,14 +897,14 @@ const midiSongs={};
 function midiOf(t){if(midiSongs[t.id])return midiSongs[t.id];const src=asset(t.asset);if(!src)return null;try{const bin=atob(src.split(',')[1]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return midiSongs[t.id]=parseMidi(u)}catch(e){return null}}
 // ---- BGM：P.bgms=[{id,name,asset,size}]、P.bgm={title,battle,boss,win}、マップごとは map.bgm
 const BGM_EL=new Audio();BGM_EL.loop=true;let BGM_NOW='',bgmFade=0,bgmUrls={};
-function bgmUrl(id){const t=(P.bgms||[]).find(b=>b.id===id),src=t&&asset(t.asset);if(!src)return null;if(!bgmUrls[id]){try{const[h,b64]=src.split(','),mt=(h.match(/data:([^;]+)/)||[])[1]||'audio/mpeg',bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);bgmUrls[id]=URL.createObjectURL(new Blob([u],{type:mt}))}catch(e){return src}}return bgmUrls[id]}
+async function bgmUrl(id){if(bgmUrls[id])return bgmUrls[id];const t=(P.bgms||[]).find(b=>b.id===id),src=t&&await assetGet(t.asset);if(!src)return null;if(!bgmUrls[id]){try{const[h,b64]=src.split(','),mt=(h.match(/data:([^;]+)/)||[])[1]||'audio/mpeg',bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);bgmUrls[id]=URL.createObjectURL(new Blob([u],{type:mt}))}catch(e){return src}}return bgmUrls[id]}
 const bgmVol=()=>seMuted?0:Math.max(0,Math.min(100,P.bgmVol??60))/100;
 // 曲を切り替える（同じ曲なら続けて流す）。once=1回だけ（勝利）
 function playBgm(id,once){if((id||'')===BGM_NOW&&!once&&(!BGM_EL.paused||MIDI.timer))return;BGM_NOW=id||'';clearInterval(bgmFade);
   if(MIDI.timer)midiStop();
   const trk=(P.bgms||[]).find(b=>b.id===id);
   if(trk&&trk.midi){if(!BGM_EL.paused)BGM_EL.pause();const song=midiOf(trk);if(song)midiPlay(song,!once,bgmVol());return}
-  const start=()=>{const u=id&&bgmUrl(id);if(!u){BGM_EL.pause();return}BGM_EL.src=u;BGM_EL.loop=!once;BGM_EL.currentTime=0;BGM_EL.volume=0;const p=BGM_EL.play();if(p&&p.catch)p.catch(()=>{});
+  const start=async()=>{const u=id&&await bgmUrl(id);if((id||'')!==BGM_NOW)return;if(!u){BGM_EL.pause();return}BGM_EL.src=u;BGM_EL.loop=!once;BGM_EL.currentTime=0;BGM_EL.volume=0;const p=BGM_EL.play();if(p&&p.catch)p.catch(()=>{});
     const v=bgmVol();bgmFade=setInterval(()=>{BGM_EL.volume=Math.min(v,BGM_EL.volume+v/8+.001);if(BGM_EL.volume>=v)clearInterval(bgmFade)},40)};
   if(!BGM_EL.paused&&BGM_EL.volume>0){const v0=BGM_EL.volume;bgmFade=setInterval(()=>{BGM_EL.volume=Math.max(0,BGM_EL.volume-v0/6);if(BGM_EL.volume<=0){clearInterval(bgmFade);start()}},40)}else start()}
 function stopBgm(){playBgm('')}
@@ -1442,7 +1449,7 @@ $('#bgmFile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';
   for(const f of fs){if(f.size>5*1024*1024)big.push(`${f.name}（${fmtMB(f.size)}）`);const head=new Uint8Array(await f.slice(0,4).arrayBuffer()),isMid=String.fromCharCode(...head)==='MThd';let url=await readFile(f);if(isMid)url=url.replace(/^data:[^;,]*/,'data:audio/midi');
     const t={id:'bg'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:f.name.replace(/\.[^.]+$/,'').slice(0,24)||'曲',asset:putAsset(url),size:f.size,midi:isMid};
     if(isMid&&!midiOf(t)){dropAsset(t.asset);big.push(`${f.name}（MIDIとして読めませんでした）`);continue}P.bgms=P.bgms||[];P.bgms.push(t)}
-  renderBgm();fillMapUI();save();if(big.length)$('#bgmSize').textContent=`注意：${big.join('、')}`};
+  lazify();renderBgm();fillMapUI();save();if(big.length)$('#bgmSize').textContent=`注意：${big.join('、')}`};
 function renderDB(){renderBgm();renderStates();renderTiles();renderBbg();renderVehicles();renderVars();renderTitles();renderQuests();renderAllies();renderSE();renderEvents();renderFaces();renderSprites();renderEnemy();renderRec('items',$('#tItems'));renderRec('armors',$('#tArmors'));renderRec('accs',$('#tAccs'));renderRec('weapons',$('#tWeapons'));renderRec('skills',$('#tSkills'));
   const pl=[['str','力'],['vit','耐久'],['spd','速さ'],['mag','魔力'],['hp','最大HP'],['mp','最大MP'],['gold','所持金']];
   $('#kPlayer').innerHTML=`<label>名前<input data-ps="name" value="${esc(P.player.name)}"></label><label>顔<select data-ps="face"><option value=""${P.player.face===''?' selected':''}>なし</option>${faceNames().map(n=>`<option value="${esc(n)}"${(P.player.face??'沙知')===n?' selected':''}>${esc(n)}</option>`).join('')}</select></label><label>見た目<select data-ps="sprite">${spriteOpts(P.player.sprite)}</select></label>`+
@@ -1482,7 +1489,7 @@ function renderDB(){renderBgm();renderStates();renderTiles();renderBbg();renderV
       <p class="note" style="margin:0">歩いていて出会う戦闘だけに適用します（イベントや人物との戦闘、ボス戦では起きません）。先制攻撃のときは、最初の1回は敵が動かず、逃げれば必ず逃げられます。奇襲のときは、敵が先に1回攻撃してきます。</p>
       <label>「はじめから」で最初に起きるイベント（オープニング）<select data-opening="1"><option value="">なし</option>${(P.events||[]).map(e=>`<option value="${esc(e.id)}"${P.opening===e.id?' selected':''}>${esc(e.name)}</option>`).join('')}</select></label>
       <p class="note" style="margin:0">絵は横長（11:7くらい）がちょうど画面に合います。違う比率でも、画面いっぱいに広げて真ん中を見せます。</p></div>`;
-  $('#wcats').value=(P.wcats||[]).join('、');$('#elems').value=(P.elems||[]).join('、');$('#jsonOut').value=exportData()}
+  $('#wcats').value=(P.wcats||[]).join('、');$('#elems').value=(P.elems||[]).join('、');$('#jsonOut').value='';$('#jsonOut').placeholder='「コピー」を押すと、ここにデータが出ます'}
 $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.pskill){const i=+d.pskill;let a=(P.player.skills||[]).filter(x=>x!==i);if(t.checked)a.push(i);P.player.skills=a.sort((x,y)=>x-y)}
   else if(d.skcat){const k=P.skills[+d.skcat];let a=(k.cats||[]).filter(x=>x!==t.value);if(t.checked)a.push(t.value);k.cats=a}
@@ -1889,12 +1896,12 @@ async function spriteIn(e){const f=e.target.files[0];if(!f)return;const url=awai
   if(spReplace){const rid=spReplace;spReplace=null;const sp=spEntry(rid);if(sp){dropAsset(sp.asset);sp.asset=putAsset(src);SHEETS[rid].img=await load(src)}else if(SHEET0[rid]){const o=spOver(rid);if(o.asset)dropAsset(o.asset);o.asset=putAsset(src);await applySpriteOver()}renderDB();drawMap();save();return}
   const id='sp'+Date.now(),name=f.name.replace(/\.[^.]+$/,'').slice(0,20)||'キャラ';
   P.sprites.push({id,name,asset:putAsset(src),cat:(P.spriteCats||[]).includes(spCat)?spCat:''});SHEETS[id]={img:await load(src),name,custom:1};e.target.value='';renderDB();save()};
-$('#copy').onclick=async()=>{$('#jsonOut').value=exportData();try{await navigator.clipboard.writeText($('#jsonOut').value);$('#copyMsg').textContent='コピーしました'}catch(e){$('#jsonOut').select();$('#copyMsg').textContent='選択しました。長押しでコピーしてください'}};
+$('#copy').onclick=async()=>{$('#copyMsg').textContent='用意しています…';$('#jsonOut').value=await exportFull();try{await navigator.clipboard.writeText($('#jsonOut').value);$('#copyMsg').textContent='コピーしました'}catch(e){$('#jsonOut').select();$('#copyMsg').textContent='選択しました。長押しでコピーしてください'}};
 // プロジェクトのファイル：書き出したJSONをそのまま保存する
 const projFileName=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return`${String(P.title||'rpg').replace(/[\\/:*?"<>|]/g,'').trim()||'rpg'}_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.json`};
 // 保存は、表示環境の「ダウンロード」機能を使う（使えないときは通常のダウンロード）
 let DLNS=null;(async()=>{try{if(window.claude&&window.claude.use)DLNS=await window.claude.use('downloads')}catch(e){}})();
-$('#fileSave').onclick=async()=>{const name=projFileName(),blob=new Blob([exportData()],{type:'application/json'}),size=blob.size>1048576?(blob.size/1048576).toFixed(1)+'MB':Math.max(1,Math.round(blob.size/1024))+'KB',msg=t=>{$('#fileMsg').textContent=t};
+$('#fileSave').onclick=async()=>{const name=projFileName(),blob=new Blob([await exportFull()],{type:'application/json'}),size=blob.size>1048576?(blob.size/1048576).toFixed(1)+'MB':Math.max(1,Math.round(blob.size/1024))+'KB',msg=t=>{$('#fileMsg').textContent=t};
   if(DLNS){try{await DLNS.save({filename:name,data:blob});msg(`「${name}」を保存しました（${size}）。`)}catch(e){const c=e&&e.code;
       msg(c==='declined'?'保存を取りやめました。':c==='host_unavailable'?'このアプリの中ではファイルを保存できません。ブラウザかパソコンでこのページを開いて保存してください。':c==='rate_limited'?'少し待ってから、もう一度押してください。':'この環境ではファイルを保存できませんでした。')}return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);msg(`「${name}」を保存しました（${size}）。`)};
@@ -1909,7 +1916,7 @@ $('#ttFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
   let src=c.toDataURL('image/webp',.88);if(!src.startsWith('data:image/webp'))src=c.toDataURL('image/jpeg',.88);P.titleScr=P.titleScr||{};if(P.titleScr.img)dropAsset(P.titleScr.img);P.titleScr.img=putAsset(src);save();renderDB()};
 $('#gameExport').onclick=async()=>{const msg=t=>{$('#fileMsg').textContent=t};if(!PRISTINE){msg('この画面からは書き出せません');return}
   if(!P.gameId){P.gameId='g'+Date.now().toString(36);save()}
-  const all=JSON.parse(exportData()),assets=all.assets||{};delete all.assets;
+  const all=JSON.parse(await exportFull()),assets=all.assets||{};delete all.assets;
   const doc=new DOMParser().parseFromString(PRISTINE,'text/html');doc.querySelectorAll('[data-app-only]').forEach(e=>e.remove());
   // 表示環境が足したスクリプトなどは外し、このツールの本体だけ残す
   for(const sc of [...doc.querySelectorAll('script')])if(!/const PLAYER=!!window\.GAME_DATA/.test(sc.textContent))sc.remove();
@@ -1924,8 +1931,8 @@ $('#bkList').addEventListener('click',async e=>{const b=e.target.closest('[data-
   const k=b.dataset.bkres,txt=await idbReq('readonly',s=>s.get(k));if(!txt){$('#bkMsg').textContent='読み込めませんでした';return}
   await backupNow('戻す前');const ok=await importProject(txt);$('#bkMsg').textContent=ok?'その時点に戻しました':'読み込めませんでした';renderBackups()});
 $('#fileLoad').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const txt=await f.text();if(await importProject(txt))$('#fileMsg').textContent=`「${f.name}」を読み込みました`;else $('#fileMsg').textContent='このファイルは読み込めませんでした'};
-async function importProject(txt){try{const d=JSON.parse(txt);if(d.v!==2||!(d.map||d.maps))throw 0;const as=d.assets||{};delete d.assets;P=d;ED=null;for(const[k,v]of Object.entries(as))storeAsset(k,v);migrateAssets();normalize();await loadCustomSprites();save();await buildTC();buildPalette();renderDB();syncSize();fillMapUI();G.S=null;drawMap();return true}catch(e){return false}}
-$('#load').onclick=async()=>{try{const d=JSON.parse($('#jsonIn').value);if(d.v!==2||!(d.map||d.maps))throw 0;const as=d.assets||{};delete d.assets;P=d;for(const[k,v]of Object.entries(as))storeAsset(k,v);migrateAssets();normalize();await loadCustomSprites();save();await buildTC();buildPalette();renderDB();syncSize();fillMapUI();G.S=null;drawMap();$('#loadMsg').textContent='読み込みました'}catch(e){$('#loadMsg').textContent='データの形式が正しくありません'}};
+async function importProject(txt){try{const d=JSON.parse(txt);if(d.v!==2||!(d.map||d.maps))throw 0;const as=d.assets||{};delete d.assets;P=d;ED=null;for(const[k,v]of Object.entries(as))storeAsset(k,v);migrateAssets();normalize();lazify();await loadCustomSprites();save();await buildTC();buildPalette();renderDB();syncSize();fillMapUI();G.S=null;drawMap();return true}catch(e){return false}}
+$('#load').onclick=async()=>{try{const d=JSON.parse($('#jsonIn').value);if(d.v!==2||!(d.map||d.maps))throw 0;const as=d.assets||{};delete d.assets;P=d;for(const[k,v]of Object.entries(as))storeAsset(k,v);migrateAssets();normalize();lazify();await loadCustomSprites();save();await buildTC();buildPalette();renderDB();syncSize();fillMapUI();G.S=null;drawMap();$('#loadMsg').textContent='読み込みました'}catch(e){$('#loadMsg').textContent='データの形式が正しくありません'}};
 let resetArm=false;$('#reset').onclick=()=>{if(!resetArm){resetArm=true;$('#reset').textContent='本当に戻す？（もう一度押す）';return}
   resetArm=false;$('#reset').textContent='サンプルに戻す';for(const k in SHEETS)if(SHEETS[k].custom)delete SHEETS[k];P=sample();ED=null;normalize();undo=[];selNpc=null;save();buildTC().then(()=>{buildPalette();renderDB();drawMap()});syncSize();fillMapUI();G.S=null};
 // 最初から入っている絵（標準）：名前・カテゴリー・絵の差し替え・隠すを P.spriteOver[id] に持つ

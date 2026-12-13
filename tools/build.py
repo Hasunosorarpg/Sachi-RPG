@@ -21,7 +21,7 @@ open(A('build','check.js'),'w',encoding='utf-8').write(re.findall(r'<script>(.*?
 t=(s.replace("const G={active","const G=window.__G={active").replace("let P=null;","let P=null;window.__getP=()=>P;")
    .replace("function startBattle(","window.__sb=(...a)=>startBattle(...a);window.__pf=(...a)=>pickFreq(...a);window.__put=(...a)=>putAsset(...a);window.__run=(...a)=>runEvent(...a);window.__status=()=>{hud();status()};window.__cond=c=>condOK(c);window.__startAt=(...a)=>startTestAt(...a);function startBattle(")
    .replace("function sync(){","window.__sync=()=>{G.ver=-1;sync()};function sync(){")
-   .replace("const frame=e=>","const frame=window.__frame=e=>").replace("let npcDrag=null;","let npcDrag=null;window.__cam=()=>cam;window.__mc=()=>mc;").replace("const asset=ref=>","window.__asset=r=>asset(r);const asset=ref=>").replace("function leaderSprite(){","window.__leader=()=>leaderSprite();function leaderSprite(){"))
+   .replace("const frame=e=>","const frame=window.__frame=e=>").replace("let npcDrag=null;","let npcDrag=null;window.__cam=()=>cam;window.__mc=()=>mc;").replace("const asset=ref=>","window.__asset=r=>asset(r);const asset=ref=>").replace("const BGM_EL=new Audio();","const BGM_EL=window.__bgmEl=new Audio();").replace("function leaderSprite(){","window.__leader=()=>leaderSprite();function leaderSprite(){"))
 open(A('build','test.html'),'w',encoding='utf-8').write(t)
 head='''<link data-app-only rel="manifest" href="manifest.webmanifest">
 <meta data-app-only name="theme-color" content="#13112e">
