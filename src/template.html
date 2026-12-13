@@ -1450,6 +1450,19 @@ $('#bgmFile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';
     const t={id:'bg'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:f.name.replace(/\.[^.]+$/,'').slice(0,24)||'曲',asset:putAsset(url),size:f.size,midi:isMid};
     if(isMid&&!midiOf(t)){dropAsset(t.asset);big.push(`${f.name}（MIDIとして読めませんでした）`);continue}P.bgms=P.bgms||[];P.bgms.push(t)}
   lazify();renderBgm();fillMapUI();save();if(big.length)$('#bgmSize').textContent=`注意：${big.join('、')}`};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-xgsolve],[data-xgset]');if(!b)return;
+  if(b.dataset.xgsolve){const T=+XG.t;if(!(T>XG.a)){$('#expPrev').textContent='最大レベルの合計を、Lv2までの経験値より大きい数で入れてください。';return}XG.r=expSolveR(XG.a,XG.n,T);const g=$('#expGen');const open=g.open;g.outerHTML=expGenHTML();$('#expGen').open=open;return}
+  if(b.dataset.xgset){P.growth.exp=expTable(XG.a,XG.r,XG.n).join(',');save();const g=$('#expGen');renderDB();const ng=$('#expGen');if(ng){ng.open=true;$('#expPrev').textContent='作り直しました。最大レベルは Lv'+XG.n+' です。'}}});
+// 必要経験値を式で作る：Lv2までに a、そこから1レベルごとに r% ずつ多く必要になる（指数関数）。最大レベル N。
+const XG={a:8,r:12,n:99,t:''};
+function expTable(a,r,n){const out=[];let inc=Math.max(1,+a||1),tot=0;for(let L=2;L<=n;L++){tot+=Math.max(1,Math.round(inc));out.push(tot);inc*=1+(+r||0)/100}return out}
+function expSolveR(a,n,T){let lo=0,hi=100;for(let i=0;i<60;i++){const m=(lo+hi)/2,v=expTable(a,m,n);(v[v.length-1]<T?lo=m:hi=m)}return Math.round(hi*100)/100}
+function expGenHTML(){const v=expTable(XG.a,XG.r,XG.n),at=L=>L<=XG.n&&L>=2?v[L-2].toLocaleString():'－';
+  return`<details id="expGen" style="margin-top:6px"><summary>必要経験値を式で作る（指数関数）</summary><div style="display:grid;gap:6px;margin-top:6px">
+  <div class="row" style="gap:8px;flex-wrap:wrap"><label>Lv2までの経験値<input type="number" data-xg="a" min="1" value="${XG.a}" style="width:6em"></label><label>1レベルごとに<input type="number" data-xg="r" min="0" max="100" step="0.5" value="${XG.r}" style="width:5em">%ずつ増える</label><label>最大レベル<input type="number" data-xg="n" min="2" max="999" value="${XG.n}" style="width:5em"></label></div>
+  <div class="row" style="gap:8px;flex-wrap:wrap;align-items:end"><label>最大レベルの合計を決めて逆算<input type="number" data-xg="t" min="1" value="${XG.t}" placeholder="例：4000000" style="width:9em"></label><button type="button" data-xgsolve="1">%を逆算</button></div>
+  <p class="note" id="expPrev" style="margin:0">合計：Lv10 ${at(10)}／Lv20 ${at(20)}／Lv30 ${at(30)}／Lv50 ${at(50)}／Lv${XG.n} ${at(XG.n)}（最後の1レベルだけで ${XG.n>2?(v[v.length-1]-v[v.length-2]).toLocaleString():v[0]}）</p>
+  <button type="button" data-xgset="1">この式で「必要経験値」を作り直す</button></div></details>`}
 function renderDB(){renderBgm();renderStates();renderTiles();renderBbg();renderVehicles();renderVars();renderTitles();renderQuests();renderAllies();renderSE();renderEvents();renderFaces();renderSprites();renderEnemy();renderRec('items',$('#tItems'));renderRec('armors',$('#tArmors'));renderRec('accs',$('#tAccs'));renderRec('weapons',$('#tWeapons'));renderRec('skills',$('#tSkills'));
   const pl=[['str','力'],['vit','耐久'],['spd','速さ'],['mag','魔力'],['hp','最大HP'],['mp','最大MP'],['gold','所持金']];
   $('#kPlayer').innerHTML=`<label>名前<input data-ps="name" value="${esc(P.player.name)}"></label><label>顔<select data-ps="face"><option value=""${P.player.face===''?' selected':''}>なし</option>${faceNames().map(n=>`<option value="${esc(n)}"${(P.player.face??'沙知')===n?' selected':''}>${esc(n)}</option>`).join('')}</select></label><label>見た目<select data-ps="sprite">${spriteOpts(P.player.sprite)}</select></label>`+
@@ -1461,7 +1474,7 @@ function renderDB(){renderBgm();renderStates();renderTiles();renderBbg();renderV
     `<div style="grid-column:1/-1"><span class="blabel">最初から使える特技</span><div class="skc">${P.skills.map((k,i)=>`<label><input type="checkbox" data-pskill="${i}"${(P.player.skills||[]).includes(i)?' checked':''}>${esc(k.name)}</label>`).join('')||'<span class="note">特技がありません</span>'}</div></div>`+
     Object.values(GEAR).map(g=>`<label>初期の${g.label}<select data-p="${g.eq}">${(P[g.list]||[]).map((w,j)=>`<option value="${j}"${+P.player[g.eq]===j?' selected':''}>${esc(w.name)}</option>`).join('')}</select></label>`).join('');
   const gl=[['str','力の幅'],['vit','耐久の幅'],['spd','速さの幅'],['mag','魔力の幅'],['hp','最大HPの幅'],['mp','最大MPの幅'],['exp','必要経験値（Lv2から順に）']];
-  $('#kGrowth').innerHTML=gl.map(([k,l])=>`<label>${l}<input data-g="${k}" value="${esc(P.growth[k])}"></label>`).join('');
+  $('#kGrowth').innerHTML=gl.map(([k,l])=>`<label>${l}<input data-g="${k}" value="${esc(P.growth[k])}"></label>`).join('')+expGenHTML();
   const TS=P.titleScr=P.titleScr||{img:'',show:true,layout:'center'},tsrc=asset(TS.img);
   $('#kGeneral').innerHTML=`<label>ゲームの題名<input data-title="1" value="${esc(P.title||'')}"></label><label>持ち物の上限（種類）<input type="number" min="1" data-bagmax="1" value="${esc(P.bagMax)}"></label>
     <div style="grid-column:1/-1;display:grid;gap:8px;margin-top:6px"><span class="blabel">タイトル画面</span>
@@ -1505,6 +1518,7 @@ $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.idle){P.idle=P.idle||{};P.idle[d.idle]=t.checked}
   else if(d.br){P.battleRules=P.battleRules||{};P.battleRules[d.br]=Math.min(100,Math.max(0,+t.value||0))}
   else if(d.fn){const f=P.faces.find(f=>f.id===d.fn);if(f)f.name=t.value.trim()}
+  else if(d.xg){XG[d.xg]=d.xg==='t'?t.value:Math.max(d.xg==='r'?0:d.xg==='n'?2:1,+t.value||0);if(d.xg!=='t'){const o=$('#expGen').open;const pv=$('#expPrev');const h=document.createElement('div');h.innerHTML=expGenHTML();pv.textContent=h.querySelector('#expPrev').textContent}return}
   else if(d.p)P.player[d.p]=+t.value;else if(d.ps)P.player[d.ps]=t.value;else if(d.g)P.growth[d.g]=t.value;else return;save()});
 $('#data').addEventListener('change',e=>{if(e.target.dataset.wcats||e.target.dataset.elems)renderDB()});
 $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;

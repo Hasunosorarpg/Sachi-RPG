@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 123）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 124）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -46,7 +46,7 @@
 - 昼と夜：P.day={on,len,light,lmode,lr}。マップの dayCycle がオンなら afterStep() で G.S.tod が進む。todOf() で朝0〜15%・昼〜55%・夕方〜70%・夜。色は TOD_TINT、条件は {tod,on}、命令 kind 'tod'、宿は n.wake（''=朝 / night / ask）で起きる時間を決める、夜の戦闘背景は tile.bbgN / map.bbgN。敵の e.tod（day/night）は enemyTodOK() で出現の候補を絞る。
 - レア：敵の e.rare。pickFreq() で出やすさに (1+fxSum('rare')/100) を掛ける。
 - 読み物：命令 kind 'read'（style/title/text）。readDoc() が #readw に表示し、ui.stack に積む。本文は「---」行でページ分け。
-- 成長：levelUpOnce() が P.growth の各欄（カンマ区切り10段階、Lv2〜5,6〜10…）から growRoll() で上がる量を決める。「4」=1〜4、「2-5」=2〜5。仲間も同じ表。
+- 成長：levelUpOnce() が P.growth の各欄（カンマ区切り10段階、Lv2〜5,6〜10…）から growRoll() で上がる量を決める。「4」=1〜4、「2-5」=2〜5。仲間も同じ表。必要経験値は expTable(a,r%,N) で式から作れる（expGenHTML、逆算は expSolveR）。
 - タイルの調査：tile.search={to,msg,get,n}。get があれば give 命令として渡す（道具を消したときは shiftRefs で付け替え）。
 - 日数と育つタイル：G.S.dayN（addDay で増える：宿・昼夜の一巡）。tile.grow={to,days}。調べて変わったマスは S.cellT['マップ:位置']={t,d}（setCell）。applyGrowth() がマップを作るとき・日が進んだときに growStep() で今のタイルを決める。古い S.opened も先に反映する。
 - 動くタイル：tile.anim={to,ms}。drawField() で animTile() が描く絵だけ差し替える（G.t は変えない）。
