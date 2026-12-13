@@ -1467,7 +1467,7 @@ function expGenHTML(){const v=expTable(XG.a,XG.r,XG.n),at=L=>L<=XG.n&&L>=2?v[L-2
 function renderDB(){renderBgm();renderStates();renderTiles();renderBbg();renderVehicles();renderVars();renderTitles();renderQuests();renderAllies();renderSE();renderEvents();renderFaces();renderSprites();renderEnemy();renderRec('items',$('#tItems'));renderRec('armors',$('#tArmors'));renderRec('accs',$('#tAccs'));renderRec('weapons',$('#tWeapons'));renderRec('skills',$('#tSkills'));
   const pl=[['str','力'],['vit','耐久'],['spd','速さ'],['mag','魔力'],['hp','最大HP'],['mp','最大MP'],['gold','所持金']];
   $('#kPlayer').innerHTML=`<label>名前<input data-ps="name" value="${esc(P.player.name)}"></label><label>顔<select data-ps="face"><option value=""${P.player.face===''?' selected':''}>なし</option>${faceNames().map(n=>`<option value="${esc(n)}"${(P.player.face??'沙知')===n?' selected':''}>${esc(n)}</option>`).join('')}</select></label><label>見た目<select data-ps="sprite">${spriteOpts(P.player.sprite)}</select></label>`+
-    pl.map(([k,l])=>`<label>${l}<input type="number" data-p="${k}" value="${esc(P.player[k])}"></label>`).join('')+
+    pl.map(([k,l])=>`<label>${l}<input type="number" data-p="${k}" value="${esc(P.player[k])}"></label>`).join('')+`<label>会心率（%・ふつうは5）<input type="number" min="0" max="100" data-p="crit" value="${P.player.crit??5}"></label>`+
     `<div class="pport"><span class="note" style="margin:0">全身絵</span>${asset(P.player.portrait)?`<img alt="" src="${asset(P.player.portrait)}">`:'<span class="note" style="margin:0">なし</span>'}<div class="row" style="gap:4px"><button data-pimg="1">読込</button>${P.player.portrait?'<button data-pimgdel="1">外す</button>':''}</div><label style="font-size:13px;color:var(--dim)">状態の窓での大きさ <b id="pscV">${+P.player.portScale||100}%</b><input type="range" min="40" max="100" step="5" data-pscale="1" value="${+P.player.portScale||100}"></label></div>`+
     `<label>初期の道具<select data-p="item"><option value="-1">なし</option>${P.items.map((it,j)=>`<option value="${j}"${+P.player.item===j?' selected':''}>${esc(it.name)}</option>`).join('')}</select></label>`+
     `<label>その個数<input type="number" min="0" max="99" data-p="potions" value="${esc(P.player.potions)}"></label>`+
@@ -1742,7 +1742,7 @@ function renderAllies(){const el=$('#allyList');if(!el)return;P.allies=P.allies|
     <div class="f"><label>名前<input ${a('name')} value="${esc(x.name)}"></label>
      <label>歩く絵<select ${a('sprite')}>${spriteOpts(x.sprite)}</select></label>
      <div class="row">${num('lv','加わる時のレベル')}${num('hp','HP')}${num('mp','MP')}</div>
-     <div class="row">${num('str','力')}${num('vit','耐久')}${num('spd','速さ')}${num('mag','魔力')}</div>
+     <div class="row">${num('str','力')}${num('vit','耐久')}${num('spd','速さ')}${num('mag','魔力')}<label>会心率<input type="number" min="0" max="100" ${a('crit')} value="${x.crit??5}" style="width:5em">%</label></div>
      <div class="row"><label>武器${gsel(i+'|weapon','weapons',x.weapon)}</label><label>防具${gsel(i+'|armor','armors',x.armor)}</label><label>装飾${gsel(i+'|acc','accs',x.acc)}</label></div>
      <span class="note" style="margin:0">最初から使える特技</span><div class="skc">${P.skills.map((k,j)=>`<label><input type="checkbox" data-alsk="${i}|${j}"${(x.skills||[]).includes(j)?' checked':''}>${esc(k.name)}</label>`).join('')}</div>
      <div class="row"><button data-aldel="${i}">この仲間を消す</button></div></div></div>`}).join(''):'<p class="note" style="margin:0">まだいません。</p>'}
@@ -2538,7 +2538,9 @@ function turnEnd(out){restoreHero();G.bq=[];G.ci=0;if(aliveFoes().length&&partyU
   if(!al.length){say(out,(G.EN||[]).some(e=>e.dead)?win:endBattle);return}say(out,partyUp()?battleMenu:lose)}
 function chooseFoe(go,back){const al=aliveFoes();if(al.length===1){G.E=al[0];go();return}$('#msg').hidden=true;
   menu($('#sub'),al.map(e=>({t:e.name})),i=>{G.E=al[i];go()},()=>{pop();(back||battleMenu)()})}
-function pAttackOnce(){const E=G.E;if(r(100)<5+fxSum('crit')){const h=hitEnemy(atk(),W().elem||'',true);return{text:`会心の一撃！\n${E.name}に${h.d}の傷を与えた。${h.note}`,fx:'hit',se:'crit'}}
+// 会心率：主人公は P.player.crit、仲間は仲間の設定の crit（どちらも空なら5%）に、装備・称号の「会心の一撃の確率」を足す
+function baseCrit(){const S=G.S,d=S&&S.ally?(P.allies||[]).find(a=>a.id===S.ally):null,v=d?d.crit:P.player.crit;return v==null||v===''?5:+v}
+function pAttackOnce(){const E=G.E;if(r(100)<baseCrit()+fxSum('crit')){const h=hitEnemy(atk(),W().elem||'',true);return{text:`会心の一撃！\n${E.name}に${h.d}の傷を与えた。${h.note}`,fx:'hit',se:'crit'}}
   {const bl=(G.S.st||[]).map(stateOf).reduce((a,x)=>Math.max(a,x&&+x.miss||0),0);if(r(20)===0||r(100)<bl)return{text:`${G.S.name}の攻撃は外れた。`,se:'miss'}}const h0=hitEnemy(dmg(atk(),eDef()),W().elem||'',false);return{text:`${E.name}に${h0.d}の傷を与えた。${h0.note}`,fx:'hit',se:'hit'}}
 function pAttack(){const E=G.E,out=[],one=()=>{const a=pAttackOnce();out.push(a);if(a.se==='miss'||E.hp<=0)return;
     for(const f of fxList('astate')){const x=stateOf(f.s);if(x&&!(E.st||[]).includes(f.s)&&r(100)<(+f.v||0)){E.st=[...(E.st||[]),f.s];a.text+=`\n${E.name}は${x.name}におかされた！`}}};
