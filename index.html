@@ -62,7 +62,7 @@ main{max-width:1240px;margin:auto;padding:0 max(4vw,14px) 48px}
 #dlNew{position:fixed;inset:0;z-index:90;background:rgba(4,3,12,.75);display:flex;align-items:center;justify-content:center;padding:16px}#dlNew[hidden]{display:none}#dlNew .panel{max-width:520px;width:100%;max-height:80vh;overflow:auto;display:grid;gap:10px}
 </style>
 <header class="top">
-  <h1>汎用RPGメーカー<small>試作版 109</small></h1>
+  <h1>汎用RPGメーカー<small>試作版 110</small></h1>
   <nav class="tabs" aria-label="画面の切り替え">
     <button data-tab="map" class="on">マップ</button>
     <button data-tab="data">データベース</button>
@@ -130,7 +130,7 @@ main{max-width:1240px;margin:auto;padding:0 max(4vw,14px) 48px}
         <p class="note">敵ごとに出現エリアを指定します。0は敵が出ない場所です。</p></div>
       <div id="npcBox" hidden>
         <h2>NPC</h2>
-        <p class="note" id="npcHint">マップの空いているマスをタップすると、NPCを置きます。置いたNPCをタップすると編集できます。</p>
+        <p class="note" id="npcHint">マップの空いているマスをタップすると、NPCを置きます。置いたNPCをタップすると編集できます。NPCを押したまま指を動かすと、別のマスへ運べます。</p>
         <div class="npcform" id="npcForm" hidden>
           <h3 class="fh">基本</h3>
           <label>名前<input id="nName"></label>
@@ -910,7 +910,7 @@ let editVer=0;const save=()=>{editVer++;if(PLAYER)return;clearTimeout(saveT);sav
 
 // ---- タブ
 // 開発ログ：更新の記録と目標（組み立て時に src/changelog.json から埋め込む）
-const DEVLOG={"goals": ["見た目だけのドット絵（高解像度の偽ドット絵）を、読み込むときに本当のドット絵に直して背景を抜く", "作品データも大きな保存領域（IndexedDB）に移して、容量の上限を気にしなくてよくする", "短いゲームを1本作ってみて、足りない命令を見つける"], "log": [{"ver": "109", "date": "2026-12-13", "items": ["止まっているNPCも足踏みするようにした（約0.45秒ごとに2つの絵を交互に）", "「全般」で足踏みのオン・オフ（NPC／主人公）を選べるようにした", "NPCごとに「足踏みしない」を選べるようにした（像や座っている人など）"]}, {"ver": "108", "date": "2026-12-13", "items": ["アプリを開いたとき、ブラウザに残った古い本体を使わず、必ずサーバーに新しい版がないか確かめるようにした（更新が届くまでの待ち時間を短く）"]}, {"ver": "107", "date": "2026-12-13", "items": ["最初から入っているキャラ画像（標準）も、名前とカテゴリーを変えられるようにした", "どのキャラ画像も「絵を差し替え」できるようにした（使っている所すべてが新しい絵になる。標準の絵は「元の絵」で戻せる）", "標準の絵を「隠す」ボタンを追加（使っている所ではそのまま表示。「全部戻す」で元に戻る）"]}, {"ver": "106", "date": "2026-12-13", "items": ["キャラ画像にカテゴリーを追加（標準／町の人／仲間／敵・怪物、名前は自由に変えられる）", "キャラ画像の一覧をカテゴリーで絞り込めるようにした", "主人公・仲間・NPCの「歩く絵」の選択肢を、カテゴリーごとにまとめて表示"]}, {"ver": "105", "date": "2026-12-13", "items": ["「開発ログ」の画面を追加（更新の記録と、これからの目標）", "新しい版になって初めて開いたとき、何が変わったかを知らせるようにした"]}, {"ver": "104", "date": "2026-12-13", "items": ["NPCの「発動」を追加：話しかけたとき／触れたとき／近づいたとき（距離を指定）", "NPCの動きに「主人公を追いかける」を追加（見つける距離と速さを指定）"]}, {"ver": "103", "date": "2026-12-13", "items": ["単体アプリとして独立（GitHub Pagesで公開、ホーム画面に追加できる）", "一度開けばネットなしでも起動できるようにした", "作品データが勝手に消されにくくなるよう、ブラウザに頼むようにした", "引き継ぎ用に、ソースと組み立て道具と引き継ぎメモをGitHubに置いた"]}, {"ver": "102", "date": "2026-12-12", "items": ["仲間がいるときの左上の欄を小さな文字にした（戦闘とフィールド）。長い名前は最初の3文字", "状態画面の全身絵：透明な余白を自動で切り、背の高さで大きさをそろえる", "キャラの絵（歩く絵）の名前を変えられるようにした", "命令「NPCを消す／出す」と、NPCの「最初は出さない」を追加", "先頭が気絶したら、フィールドでは次の人の姿で歩く", "書き出したゲーム：大きな画面、横持ち対応、全画面ボタン、最初に「画面のボタン／キーボード」を選ぶ", "「画像からマップを作る」を追加（色ごとにタイルを割り当てる。日本列島の地図画像つき）"]}, {"ver": "98〜101", "date": "2026-12", "items": ["仲間（最大4人）：加入・離脱、並び替え、仲間ごとのコマンド、気絶、全滅時のペナルティ", "敵の群れ（最大3体）と、敵が1体だけのエリアの設定", "タイルのカテゴリー、タイルの複製、タイルの拡大縮小と下敷き"]}, {"ver": "〜97", "date": "2026", "items": ["マップ・タイル・NPC・イベント・戦闘・道具・装備・特技などの基本", "状態異常（毒・麻痺・混乱・沈黙・呪い・瀕死など）と属性・耐性", "称号・名声・変数・日記", "乗り物（船）、地図アイテム、治療所・交換所・鍛冶屋", "タイトル画面、戦闘の背景、スチル、カットイン、BGMと効果音", "マップの拡大・縮小、最大1024×1024", "ゲームとして書き出す"]}]};
+const DEVLOG={"goals": ["見た目だけのドット絵（高解像度の偽ドット絵）を、読み込むときに本当のドット絵に直して背景を抜く", "作品データも大きな保存領域（IndexedDB）に移して、容量の上限を気にしなくてよくする", "短いゲームを1本作ってみて、足りない命令を見つける"], "log": [{"ver": "110", "date": "2026-12-13", "items": ["マップでNPCをつまんで動かせるようにした（NPCを押したまま指を動かし、離した所に置く。「元に戻す」も効く）"]}, {"ver": "109", "date": "2026-12-13", "items": ["止まっているNPCも足踏みするようにした（約0.45秒ごとに2つの絵を交互に）", "「全般」で足踏みのオン・オフ（NPC／主人公）を選べるようにした", "NPCごとに「足踏みしない」を選べるようにした（像や座っている人など）"]}, {"ver": "108", "date": "2026-12-13", "items": ["アプリを開いたとき、ブラウザに残った古い本体を使わず、必ずサーバーに新しい版がないか確かめるようにした（更新が届くまでの待ち時間を短く）"]}, {"ver": "107", "date": "2026-12-13", "items": ["最初から入っているキャラ画像（標準）も、名前とカテゴリーを変えられるようにした", "どのキャラ画像も「絵を差し替え」できるようにした（使っている所すべてが新しい絵になる。標準の絵は「元の絵」で戻せる）", "標準の絵を「隠す」ボタンを追加（使っている所ではそのまま表示。「全部戻す」で元に戻る）"]}, {"ver": "106", "date": "2026-12-13", "items": ["キャラ画像にカテゴリーを追加（標準／町の人／仲間／敵・怪物、名前は自由に変えられる）", "キャラ画像の一覧をカテゴリーで絞り込めるようにした", "主人公・仲間・NPCの「歩く絵」の選択肢を、カテゴリーごとにまとめて表示"]}, {"ver": "105", "date": "2026-12-13", "items": ["「開発ログ」の画面を追加（更新の記録と、これからの目標）", "新しい版になって初めて開いたとき、何が変わったかを知らせるようにした"]}, {"ver": "104", "date": "2026-12-13", "items": ["NPCの「発動」を追加：話しかけたとき／触れたとき／近づいたとき（距離を指定）", "NPCの動きに「主人公を追いかける」を追加（見つける距離と速さを指定）"]}, {"ver": "103", "date": "2026-12-13", "items": ["単体アプリとして独立（GitHub Pagesで公開、ホーム画面に追加できる）", "一度開けばネットなしでも起動できるようにした", "作品データが勝手に消されにくくなるよう、ブラウザに頼むようにした", "引き継ぎ用に、ソースと組み立て道具と引き継ぎメモをGitHubに置いた"]}, {"ver": "102", "date": "2026-12-12", "items": ["仲間がいるときの左上の欄を小さな文字にした（戦闘とフィールド）。長い名前は最初の3文字", "状態画面の全身絵：透明な余白を自動で切り、背の高さで大きさをそろえる", "キャラの絵（歩く絵）の名前を変えられるようにした", "命令「NPCを消す／出す」と、NPCの「最初は出さない」を追加", "先頭が気絶したら、フィールドでは次の人の姿で歩く", "書き出したゲーム：大きな画面、横持ち対応、全画面ボタン、最初に「画面のボタン／キーボード」を選ぶ", "「画像からマップを作る」を追加（色ごとにタイルを割り当てる。日本列島の地図画像つき）"]}, {"ver": "98〜101", "date": "2026-12", "items": ["仲間（最大4人）：加入・離脱、並び替え、仲間ごとのコマンド、気絶、全滅時のペナルティ", "敵の群れ（最大3体）と、敵が1体だけのエリアの設定", "タイルのカテゴリー、タイルの複製、タイルの拡大縮小と下敷き"]}, {"ver": "〜97", "date": "2026", "items": ["マップ・タイル・NPC・イベント・戦闘・道具・装備・特技などの基本", "状態異常（毒・麻痺・混乱・沈黙・呪い・瀕死など）と属性・耐性", "称号・名声・変数・日記", "乗り物（船）、地図アイテム、治療所・交換所・鍛冶屋", "タイトル画面、戦闘の背景、スチル、カットイン、BGMと効果音", "マップの拡大・縮小、最大1024×1024", "ゲームとして書き出す"]}]};
 function renderDevlog(){$('#dlGoals').innerHTML=(DEVLOG.goals||[]).map(g=>`<li>${esc(g)}</li>`).join('')||'<li>（なし）</li>';
   $('#dlLog').innerHTML=(DEVLOG.log||[]).map(v=>`<div class="dlv"><h3>試作版 ${esc(v.ver)}<small>${esc(v.date||'')}</small></h3><ul class="dl">${(v.items||[]).map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')}
 if(!PLAYER){renderDevlog();const cur=(DEVLOG.log||[])[0];if(cur){let seen='';try{seen=localStorage.getItem('rpgmaker-seen-ver')||(localStorage.getItem(KEY)?'old':'')}catch(e){}
@@ -980,7 +980,11 @@ function paint(ev){const c=cell(ev);if(!c)return;
   if(stroke&&['tile','roof','zone'].includes(layer)){const k=layer==='tile'?'t':layer==='roof'?'r':'z',key=k+c.i;if(!stroke.seen.has(key)){stroke.seen.add(key);stroke.cells.push([k,c.i,P.map[k][c.i]])}}
   if(layer==='tile')P.map.t[c.i]=brush;else if(layer==='roof')P.map.r[c.i]=roofErase?-1:brush;else if(layer==='zone')P.map.z[c.i]=zoneBrush;else if(layer==='start'){P.start={map:ED,x:c.x,y:c.y};painting=false}
   drawMap();save()}
-function npcTap(ev){const c=cell(ev);if(!c)return;let n=P.npcs.find(n=>n.x===c.x&&n.y===c.y);
+// NPCをつまんで動かす：押したNPCを、指を離すまで別のマスへ運べる（ほかのNPCがいるマスには置けない）
+let npcDrag=null;
+function npcDragMove(ev){if(!npcDrag)return;const c=cell(ev);if(!c)return;const n=npcDrag.n;if(c.x===n.x&&c.y===n.y)return;if(P.npcs.some(o=>o!==n&&o.x===c.x&&o.y===c.y))return;
+  if(!npcDrag.moved){snap();npcDrag.moved=true}n.x=c.x;n.y=c.y;showNpcForm();drawMap()}
+function npcTap(ev){const c=cell(ev);if(!c)return;let n=P.npcs.find(n=>n.x===c.x&&n.y===c.y);if(n)npcDrag={n,moved:false};
   if(!n){snap();n={id:Date.now(),x:c.x,y:c.y,name:'村人',sprite:'villager',dir:0,move:'fixed',text:'村人：こんにちは。'};P.npcs.push(n);save()}
   selNpc=n;showNpcForm();drawMap()}
 // 会話枠の置き場所："msgs" / "afterMsgs" / "v:0"（パターン0の会話）/ "v:0:afterMsgs"
@@ -1192,15 +1196,16 @@ const relXY=e=>{const r=mc.getBoundingClientRect();return[e.clientX-r.left,e.cli
 function startPinch(){const[a,b]=[...PTR.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1])||1;pinch={d,s:cam.s,mx:(a[0]+b[0])/2,my:(a[1]+b[1])/2,cx:cam.x,cy:cam.y}}
 let testPick=false;
 mc.addEventListener('pointerdown',e=>{if(testPick&&!PTR.size){const c=cell(e);testPick=false;$('#zTest').setAttribute('aria-pressed',false);$('#zLbl').textContent='';if(c)startTestAt(ED,c.x,c.y);return}mc.setPointerCapture(e.pointerId);PTR.set(e.pointerId,relXY(e));
-  if(PTR.size===2){if(painting){painting=false;if(strokeSnap)$('#undo').click()}pan=null;startPinch();return}if(PTR.size>2)return;
+  if(PTR.size===2){if(npcDrag){if(npcDrag.moved)save();npcDrag=null}if(painting){painting=false;if(strokeSnap)$('#undo').click()}pan=null;startPinch();return}if(PTR.size>2)return;
   if(handMode||e.button===1){const[x,y]=relXY(e);pan={x,y,cx:cam.x,cy:cam.y};return}
   if(layer==='npc'&&!pickWarp){npcTap(e);return}if(layer==='event'&&!pickWarp){evTap(e);return}if(layer==='warp'||pickWarp){warpTap(e);return}painting=true;strokeSnap=true;if(['tile','roof','zone'].includes(layer)){stroke={cells:[],seen:new Set(),map:ED};undo.push(stroke);if(undo.length>60)undo.shift()}else{stroke=null;snap()}paint(e)});
 mc.addEventListener('pointermove',e=>{if(!PTR.has(e.pointerId))return;PTR.set(e.pointerId,relXY(e));
   if(pinch&&PTR.size>=2){const[a,b]=[...PTR.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1])||1,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,{W,H}=camView();
     const wx=pinch.cx+pinch.mx/pinch.s,wy=pinch.cy+pinch.my/pinch.s;cam.s=Math.max(camFit,Math.min(96,pinch.s*d/pinch.d));cam.x=wx-mx/cam.s;cam.y=wy-my/cam.s;clampCam(W,H);drawMap();return}
   if(pan){const[x,y]=relXY(e),{W,H}=camView();cam.x=pan.cx-(x-pan.x)/cam.s;cam.y=pan.cy-(y-pan.y)/cam.s;clampCam(W,H);drawMap();return}
+  if(npcDrag){npcDragMove(e);return}
   if(painting)paint(e)});
-const ptrEnd=e=>{PTR.delete(e.pointerId);if(PTR.size<2)pinch=null;if(!PTR.size){pan=null;painting=false;strokeSnap=false;if(stroke){if(stroke.seen)delete stroke.seen;stroke=null}}};
+const ptrEnd=e=>{if(npcDrag&&PTR.has(e.pointerId)){if(npcDrag.moved)save();npcDrag=null}PTR.delete(e.pointerId);if(PTR.size<2)pinch=null;if(!PTR.size){pan=null;painting=false;strokeSnap=false;if(stroke){if(stroke.seen)delete stroke.seen;stroke=null}}};
 mc.addEventListener('pointerup',ptrEnd);mc.addEventListener('pointercancel',ptrEnd);
 mc.addEventListener('wheel',e=>{e.preventDefault();const[x,y]=relXY(e);zoomAt(e.deltaY<0?1.15:1/1.15,x,y)},{passive:false});
 $('#zIn').onclick=()=>{const{W,H}=camView();zoomAt(1.5,W/2,H/2)};$('#zOut').onclick=()=>{const{W,H}=camView();zoomAt(1/1.5,W/2,H/2)};

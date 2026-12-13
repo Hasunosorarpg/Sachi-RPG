@@ -120,7 +120,7 @@ main{max-width:1240px;margin:auto;padding:0 max(4vw,14px) 48px}
         <p class="note">敵ごとに出現エリアを指定します。0は敵が出ない場所です。</p></div>
       <div id="npcBox" hidden>
         <h2>NPC</h2>
-        <p class="note" id="npcHint">マップの空いているマスをタップすると、NPCを置きます。置いたNPCをタップすると編集できます。</p>
+        <p class="note" id="npcHint">マップの空いているマスをタップすると、NPCを置きます。置いたNPCをタップすると編集できます。NPCを押したまま指を動かすと、別のマスへ運べます。</p>
         <div class="npcform" id="npcForm" hidden>
           <h3 class="fh">基本</h3>
           <label>名前<input id="nName"></label>
@@ -970,7 +970,11 @@ function paint(ev){const c=cell(ev);if(!c)return;
   if(stroke&&['tile','roof','zone'].includes(layer)){const k=layer==='tile'?'t':layer==='roof'?'r':'z',key=k+c.i;if(!stroke.seen.has(key)){stroke.seen.add(key);stroke.cells.push([k,c.i,P.map[k][c.i]])}}
   if(layer==='tile')P.map.t[c.i]=brush;else if(layer==='roof')P.map.r[c.i]=roofErase?-1:brush;else if(layer==='zone')P.map.z[c.i]=zoneBrush;else if(layer==='start'){P.start={map:ED,x:c.x,y:c.y};painting=false}
   drawMap();save()}
-function npcTap(ev){const c=cell(ev);if(!c)return;let n=P.npcs.find(n=>n.x===c.x&&n.y===c.y);
+// NPCをつまんで動かす：押したNPCを、指を離すまで別のマスへ運べる（ほかのNPCがいるマスには置けない）
+let npcDrag=null;
+function npcDragMove(ev){if(!npcDrag)return;const c=cell(ev);if(!c)return;const n=npcDrag.n;if(c.x===n.x&&c.y===n.y)return;if(P.npcs.some(o=>o!==n&&o.x===c.x&&o.y===c.y))return;
+  if(!npcDrag.moved){snap();npcDrag.moved=true}n.x=c.x;n.y=c.y;showNpcForm();drawMap()}
+function npcTap(ev){const c=cell(ev);if(!c)return;let n=P.npcs.find(n=>n.x===c.x&&n.y===c.y);if(n)npcDrag={n,moved:false};
   if(!n){snap();n={id:Date.now(),x:c.x,y:c.y,name:'村人',sprite:'villager',dir:0,move:'fixed',text:'村人：こんにちは。'};P.npcs.push(n);save()}
   selNpc=n;showNpcForm();drawMap()}
 // 会話枠の置き場所："msgs" / "afterMsgs" / "v:0"（パターン0の会話）/ "v:0:afterMsgs"
@@ -1182,15 +1186,16 @@ const relXY=e=>{const r=mc.getBoundingClientRect();return[e.clientX-r.left,e.cli
 function startPinch(){const[a,b]=[...PTR.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1])||1;pinch={d,s:cam.s,mx:(a[0]+b[0])/2,my:(a[1]+b[1])/2,cx:cam.x,cy:cam.y}}
 let testPick=false;
 mc.addEventListener('pointerdown',e=>{if(testPick&&!PTR.size){const c=cell(e);testPick=false;$('#zTest').setAttribute('aria-pressed',false);$('#zLbl').textContent='';if(c)startTestAt(ED,c.x,c.y);return}mc.setPointerCapture(e.pointerId);PTR.set(e.pointerId,relXY(e));
-  if(PTR.size===2){if(painting){painting=false;if(strokeSnap)$('#undo').click()}pan=null;startPinch();return}if(PTR.size>2)return;
+  if(PTR.size===2){if(npcDrag){if(npcDrag.moved)save();npcDrag=null}if(painting){painting=false;if(strokeSnap)$('#undo').click()}pan=null;startPinch();return}if(PTR.size>2)return;
   if(handMode||e.button===1){const[x,y]=relXY(e);pan={x,y,cx:cam.x,cy:cam.y};return}
   if(layer==='npc'&&!pickWarp){npcTap(e);return}if(layer==='event'&&!pickWarp){evTap(e);return}if(layer==='warp'||pickWarp){warpTap(e);return}painting=true;strokeSnap=true;if(['tile','roof','zone'].includes(layer)){stroke={cells:[],seen:new Set(),map:ED};undo.push(stroke);if(undo.length>60)undo.shift()}else{stroke=null;snap()}paint(e)});
 mc.addEventListener('pointermove',e=>{if(!PTR.has(e.pointerId))return;PTR.set(e.pointerId,relXY(e));
   if(pinch&&PTR.size>=2){const[a,b]=[...PTR.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1])||1,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,{W,H}=camView();
     const wx=pinch.cx+pinch.mx/pinch.s,wy=pinch.cy+pinch.my/pinch.s;cam.s=Math.max(camFit,Math.min(96,pinch.s*d/pinch.d));cam.x=wx-mx/cam.s;cam.y=wy-my/cam.s;clampCam(W,H);drawMap();return}
   if(pan){const[x,y]=relXY(e),{W,H}=camView();cam.x=pan.cx-(x-pan.x)/cam.s;cam.y=pan.cy-(y-pan.y)/cam.s;clampCam(W,H);drawMap();return}
+  if(npcDrag){npcDragMove(e);return}
   if(painting)paint(e)});
-const ptrEnd=e=>{PTR.delete(e.pointerId);if(PTR.size<2)pinch=null;if(!PTR.size){pan=null;painting=false;strokeSnap=false;if(stroke){if(stroke.seen)delete stroke.seen;stroke=null}}};
+const ptrEnd=e=>{if(npcDrag&&PTR.has(e.pointerId)){if(npcDrag.moved)save();npcDrag=null}PTR.delete(e.pointerId);if(PTR.size<2)pinch=null;if(!PTR.size){pan=null;painting=false;strokeSnap=false;if(stroke){if(stroke.seen)delete stroke.seen;stroke=null}}};
 mc.addEventListener('pointerup',ptrEnd);mc.addEventListener('pointercancel',ptrEnd);
 mc.addEventListener('wheel',e=>{e.preventDefault();const[x,y]=relXY(e);zoomAt(e.deltaY<0?1.15:1/1.15,x,y)},{passive:false});
 $('#zIn').onclick=()=>{const{W,H}=camView();zoomAt(1.5,W/2,H/2)};$('#zOut').onclick=()=>{const{W,H}=camView();zoomAt(1/1.5,W/2,H/2)};
