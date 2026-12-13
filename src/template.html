@@ -243,7 +243,7 @@ td input[type=color]{min-width:48px;padding:2px}
     </div>
     <div class="dbg" data-g="hero" hidden>
       <div class="two"><div class="win"><h2>主人公の初期値</h2><div class="kv" id="kPlayer"></div></div><div class="win"><h2>成長と経験値</h2><div class="kv" id="kGrowth" style="grid-template-columns:minmax(0,1fr)"></div>
-        <p class="note">上昇量は「乱数(幅)+1」。幅は5レベルごとの段階で、カンマ区切りで書きます。</p></div></div>
+        <p class="note">1回のレベルアップで上がる量の幅を、5レベルごとの段階（Lv2〜5、6〜10、11〜15…）でカンマ区切りで書きます。「4」なら1〜4、「2-5」のように書くと2〜5（最低でも2）、「0-2」なら0〜2（上がらないこともある）。</p></div></div>
     </div>
     <div class="dbg" data-g="enemy" hidden>
       <div class="win"><h2>敵</h2>
@@ -2554,7 +2554,9 @@ function stateTick(out){for(const a of partyActors()){if(a.hp<=0)continue;G.S=a;
 function flee(){if((G.bnpc&&G.bnpc.noFlee)||G.bcb){say(['この相手からは逃げられない！'],battleMenu);return}G.bq=[];G.ci=0;const S=G.S,d=spdT()-Math.max(...aliveFoes().map(e=>+e.spd||0)),pre=G.bfirst==='pre';G.bfirst=null;const ok=pre||r(100)<fxSum('flee')||(d<=0?r(3)===0:d<=20?r(2)===0:true);closeAll();$('#bpic').hidden=false;
   restoreHero();if(ok){const c=cntOf();c.flees=(+c.flees||0)+1;say([{text:'うまく逃げ出した。',se:'flee'}],endBattle)}else{const out=['逃げられなかった！'];foesAct(out);turnEnd(out)}}
 function endBattle(){battleCut();restoreHero();G.bq=[];G.ci=0;G.bfirst=null;if(G.S)G.S.st=(G.S.st||[]).filter(id=>{const x=stateOf(id);return !(x&&x.endCure)});$('#screen').classList.remove('battle');G.E=null;G.EN=null;G.bnpc=null;G.bcb=null;closeAll();hud();if(G.S)playBgm(sceneBgm())}
-function levelUpOnce(S){S.lv++;const band=Math.min(9,(S.lv-1)/5|0),g=k=>{const l=list(P.growth[k]);return r(l[band]||l[l.length-1])+1};
+// 成長の幅：「4」なら 1〜4、「2-5」なら 2〜5、「0-2」なら 0〜2（上がらないこともある）
+function growRoll(cell){const m=/^\s*(-?\d+)\s*[-〜~～]\s*(\d+)\s*$/.exec(String(cell||''));let lo,hi;if(m){lo=+m[1];hi=+m[2]}else{lo=1;hi=Math.max(1,+cell||1)}if(hi<lo)[lo,hi]=[hi,lo];return lo+r(hi-lo+1)}
+function levelUpOnce(S){S.lv++;const band=Math.min(9,(S.lv-1)/5|0),g=k=>{const l=String(P.growth[k]||'1').split(',');return growRoll(l[band]!=null&&l[band].trim()!==''?l[band]:l[l.length-1])};
   const a=g('str'),b=g('vit'),c=g('spd'),q=P.growth.mag?g('mag'):0,h=g('hp'),m=g('mp');S.str+=a;S.vit+=b;S.spd+=c;S.mag=(S.mag||0)+q;S.maxhp+=h;S.maxmp+=m;return{a,b,c,q,h,m}}
 function win(){restoreHero();if((P.bgm||{}).win)playBgm(P.bgm.win,true);const S=G.S,D=(G.EN||[G.E]).filter(e=>e.dead||e.hp<=0&&!e.fled),E=D[0]||G.E,sum=k=>D.reduce((a,e)=>a+(+e[k]||0),0);
   const gx=Math.max(0,Math.floor(sum('exp')*(1+fxSum('exp')/100))),gg=Math.max(0,Math.floor(sum('gold')*(1+fxSum('gold')/100))),lines=[`経験値${gx}、お金${gg}を手に入れた。`],ups=[];S.gold+=gg;const tl=[];const PA=partyActors().filter(a=>a.hp>0);for(const a of PA)a.exp=(+a.exp||0)+gx;
