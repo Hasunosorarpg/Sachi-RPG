@@ -1382,7 +1382,8 @@ function drawEnPv(){const c=$('#enPv'),e=P.enemies[enSel];if(!c||!e)return;let b
 $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset,en=P.enemies[enSel];if(!en)return;
   if(d.eres){en.res=en.res||{};if(t.value===''||+t.value===100)delete en.res[d.eres];else en.res[d.eres]=Math.max(0,+t.value||0);save()}
   else if(d.ecap){const v=Math.max(0,+t.value||0);if(v)en.cap=v;else delete en.cap;save()}
-  else if(d.ecapc){en.capCrit=t.checked;save()}});
+  else if(d.ecapc){en.capCrit=t.checked;save()}
+  else if(d.eln){const[j,f]=d.eln.split('|'),x=(en.lines||[])[+j];if(!x)return;x[f]=f==='n'?Math.max(1,+t.value||1):t.value;save();if(f==='on')renderEnemy()}});
 $('#data').addEventListener('input',e=>{const t=e.target;if(!t.dataset.esz)return;const en=P.enemies[enSel];if(!en)return;en[t.dataset.esz]=+t.value;
   $(t.dataset.esz==='size'?'#enSzV':'#enOyV').textContent=t.value+(t.dataset.esz==='size'?'%':'');drawEnPv();save()});
 $('#data').addEventListener('change',e=>{if(e.target.id==='enPvBg'){enPvBg=e.target.value;drawEnPv()}});
@@ -1408,6 +1409,12 @@ function renderEnemy(){const L=$('#tEnemies');if(!L)return;const E=P.enemies;if(
     <fieldset style="display:grid;grid-template-columns:1fr"><legend>特技</legend>${(e.skills||[]).map((k,j)=>eSkillHTML(k,j)).join('')||'<p class="note" style="margin:0">特技はまだありません。</p>'}
       <div class="row"><button data-eskadd="${enSel}">特技を追加</button></div>
       <p class="note" style="margin:0">敵の番ごとに、上から順に「使う確率」を調べ、当たった特技を使います。どれも当たらなければ普通に攻撃します。攻撃の特技は防御力に関係なく「基本＋乱数」の傷を与えます。回復はHPが減っているときだけ使います。</p></fieldset>
+    <fieldset style="display:grid;grid-template-columns:1fr;gap:6px"><legend>戦闘中のセリフ</legend>${(e.lines||[]).map((x,j)=>`<div style="display:grid;gap:4px;border-bottom:1px dashed var(--edge);padding-bottom:6px">
+        <div class="row" style="gap:6px;flex-wrap:wrap"><select data-eln="${j}|on">${[['start','戦闘が始まったとき'],['turn','○ターン目のはじめ'],['hp','HPが○%以下になったとき'],['defeat','倒されたとき']].map(([k,l])=>`<option value="${k}"${(x.on||'start')===k?' selected':''}>${l}</option>`).join('')}</select>${x.on==='turn'||x.on==='hp'?`<input type="number" min="1" max="${x.on==='hp'?99:99}" data-eln="${j}|n" value="${+x.n||(x.on==='hp'?50:3)}" style="width:4.5em" aria-label="数">${x.on==='hp'?'%':'ターン目'}`:''}<button data-elndel="${j}" style="margin-left:auto">消す</button></div>
+        <input data-eln="${j}|who" value="${esc(x.who||'')}" placeholder="話す人（空なら敵の名前。主人公や仲間の名前も書ける）">
+        <textarea data-eln="${j}|text" rows="2" placeholder="セリフ">${esc(x.text||'')}</textarea></div>`).join('')||'<p class="note" style="margin:0">セリフはまだありません。</p>'}
+      <div class="row"><button data-elnadd="${enSel}">セリフを追加</button></div>
+      <p class="note" style="margin:0">それぞれ1回の戦闘で1回だけ出ます。ターンやHPのセリフは、その時点のターンの終わり（次のコマンドの前）に出ます。{名前}＝この敵の名前。</p></fieldset>
     <div class="row"><button data-endup="${enSel}">この敵を複製</button><button data-del="enemies" data-i="${enSel}">この敵を消す</button></div></div>`;drawEnPv();
   function fs([t,fields]){return`<fieldset><legend>${t}</legend>${fields.map(f=>`<label>${col(f)[1]}${cellHTML('enemies',enSel,col(f),e[f])}</label>`).join('')}</fieldset>`}}
 function eSkillHTML(k,j){const a=f=>`data-esk="${enSel}|${j}|${f}"`;return`<div class="esk"><div class="bh"><span>特技 ${j+1}</span><button data-eskdel="${enSel}|${j}" aria-label="この特技を消す">✕</button></div>
@@ -1421,6 +1428,8 @@ function eSkillHTML(k,j){const a=f=>`data-esk="${enSel}|${j}|${f}"`;return`<div 
 $('#data').addEventListener('change',e=>{if(e.target.id==='enSel'){enSel=+e.target.value;renderEnemy()}else if(e.target.dataset.f==='name'&&e.target.dataset.k==='enemies'){const o=$('#enSel').options[enSel];if(o)o.textContent=e.target.value}else if(e.target.dataset.esk&&e.target.dataset.esk.endsWith('|kind'))renderEnemy()});
 $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!d.esk)return;const[i,j,f]=d.esk.split('|'),k=P.enemies[+i].skills[+j];k[f]=['name','kind','state','cut','elem'].includes(f)?t.value:Math.max(0,+t.value||0);save()});
 $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.elnadd!=null){const en=P.enemies[+d.elnadd];en.lines=en.lines||[];en.lines.push({on:'hp',n:50,who:'',text:''});renderEnemy();save();return}
+  if(d.elndel!=null){const en=P.enemies[enSel];(en.lines||[]).splice(+d.elndel,1);renderEnemy();save();return}
   if(d.eskadd!=null){const en=P.enemies[+d.eskadd];en.skills=en.skills||[];en.skills.push({name:'新しい特技',kind:'atk',base:10,rnd:4,rate:20,state:'',srate:0});renderEnemy();save()}
   else if(d.eskdel){const[i,j]=d.eskdel.split('|');P.enemies[+i].skills.splice(+j,1);renderEnemy();save()}
   else if(d.endup!=null){const c=JSON.parse(JSON.stringify(P.enemies[+d.endup]));c.name+='（複製）';P.enemies.splice(+d.endup+1,0,c);enSel=+d.endup+1;
@@ -2526,15 +2535,19 @@ function buildGroup(e,npc,cb,pool){const L=[e];if(e.imgMode!=='scene'){if(cb&&cb
 const aliveFoes=()=>(G.EN||[]).filter(e=>e.hp>0&&!e.fled);
 function foesName(L){L=L||aliveFoes();if(L.length===1)return L[0].name;const b=L.map(e=>e.base||e.name);return b.every(x=>x===b[0])?`${b[0]}たち`:L.map(e=>e.name).join('と')}
 function startBattle(e,npc,cb,pool){G.bcb=cb||null;{const B=P.bgm||{},t=npc&&npc.noFlee&&B.boss?B.boss:B.battle;if(t)playBgm(t)}/* 戦闘の曲がなければマップの曲のまま */$('#screen').classList.add('battle');ui.stack=[];['#menu','#sub','#stat','#msg'].forEach(x=>$(x).hidden=true);restoreHero();G.bq=[];G.ci=0;G.EN=buildGroup(e,npc,cb,pool);G.E=G.EN[0];G.bnpc=npc||null;G.mode='battle';G.bbgImg=curBbg();drawBattle();$('#bpic').hidden=false;
-  G.gutsUsed=0;{const c=cntOf();c.battles=(+c.battles||0)+1}const BR=P.battleRules||{},rnd=!npc&&!cb,x=r(100),pp=Math.max(0,(+BR.pre||0)+fxSum('pre')),aa=fxHas('noamb')?0:+BR.amb||0;G.bfirst=rnd&&x<pp?'pre':rnd&&x<pp+aa?'amb':null;
+  G.gutsUsed=0;G.bturn=0;G.bfired=new Set();{const c=cntOf();c.battles=(+c.battles||0)+1}const BR=P.battleRules||{},rnd=!npc&&!cb,x=r(100),pp=Math.max(0,(+BR.pre||0)+fxSum('pre')),aa=fxHas('noamb')?0:+BR.amb||0;G.bfirst=rnd&&x<pp?'pre':rnd&&x<pp+aa?'amb':null;
   const ap=G.EN.length>1&&G.EN.every(x=>x.base===G.EN[0].base&&x.base)?`${G.EN[0].base}が${G.EN.length}体現れた！`:`${foesName(G.EN)}が現れた！`;
-  if(G.bfirst==='pre')say([ap,{text:`${foesName()}はまだこちらに気づいていない！\n先制攻撃のチャンスだ！`,se:'get'}],battleMenu);
-  else if(G.bfirst==='amb'){G.bfirst=null;say([ap,{text:`不意を突かれた！\n${foesName()}が先に襲いかかってきた！`,se:'buzzer'}],()=>{const out=[];foesAct(out);turnEnd(out)})}
-  else say([ap],battleMenu)}
+  if(G.bfirst==='pre')say([ap,...bLines('start'),{text:`${foesName()}はまだこちらに気づいていない！\n先制攻撃のチャンスだ！`,se:'get'}],battleMenu);
+  else if(G.bfirst==='amb'){G.bfirst=null;say([ap,...bLines('start'),{text:`不意を突かれた！\n${foesName()}が先に襲いかかってきた！`,se:'buzzer'}],()=>{const out=[];foesAct(out);turnEnd(out)})}
+  else say([ap,...bLines('start')],battleMenu)}
+// 戦闘中のセリフ：敵の lines={on:start|turn|hp|defeat,n,who,text}。1回の戦闘で1回ずつ
+function bLines(when){const out=[];G.bfired=G.bfired||new Set();(G.EN||[]).forEach((e,i)=>{const L=e.lines||[];L.forEach((x,j)=>{const key=(e._i>=0?e._i:'n'+i)+':'+j;if(G.bfired.has(key)||!String(x.text||'').trim())return;
+    const dead=e.dead||e.hp<=0,ok=x.on==='defeat'?when==='end'&&dead&&!e.fled:dead||e.fled?false:x.on==='start'?when==='start':x.on==='turn'?when==='end'&&G.bturn+1===(+x.n||1):x.on==='hp'?when==='end'&&e.hp<=e.maxhp*(+x.n||50)/100:false;
+    if(!ok)return;G.bfired.add(key);const nm=e.name;out.push({who:fill(String(x.who||'').replace(/\{名前\}/g,nm)||nm),text:fill(String(x.text).replace(/\{名前\}/g,nm))})})});return out}
 function deaths(out){for(const e of G.EN||[])if(e.hp<=0&&!e.dead&&!e.fled){e.dead=1;if((G.EN||[]).length>1)out.push({text:`${e.name}を倒した！`,fx:'vanish',tgt:e,se:'defeat'})}}
 function foesAct(out){for(const e of G.EN||[]){if(e.hp<=0||e.fled)continue;const al=partyActors().filter(a=>a.hp>0);if(!al.length)break;const tg=al[r(al.length)];G.S=tg;G.E=e;const p=enemyTurn();if(p&&typeof p==='object'){if(!p.tgt)p.tgt=e;if(G.EN.length>1&&!String(p.text).startsWith(e.name))p.text=`${e.name}の攻撃！\n`+p.text}out.push(p);if(tg.hp<=0){tg.st=[...(tg.st||[]).filter(x=>x!=='faint'),'faint'];if(partyActors().length>1)out.push({text:`${tg.name}は気絶した！`,se:'defeat'})}deaths(out)}restoreHero()}
 const partyUp=()=>partyActors().some(a=>a.hp>0);
-function turnEnd(out){restoreHero();G.bq=[];G.ci=0;if(aliveFoes().length&&partyUp()){stateTick(out);deaths(out)}restoreHero();hud();const al=aliveFoes();if(al.length)G.E=al[0];
+function turnEnd(out){restoreHero();G.bq=[];G.ci=0;if(aliveFoes().length&&partyUp()){stateTick(out);deaths(out)}restoreHero();hud();G.bturn=(+G.bturn||0)+1;if(partyUp())out.push(...bLines('end'));const al=aliveFoes();if(al.length)G.E=al[0];
   if(!al.length){say(out,(G.EN||[]).some(e=>e.dead)?win:endBattle);return}say(out,partyUp()?battleMenu:lose)}
 function chooseFoe(go,back){const al=aliveFoes();if(al.length===1){G.E=al[0];go();return}$('#msg').hidden=true;
   menu($('#sub'),al.map(e=>({t:e.name})),i=>{G.E=al[i];go()},()=>{pop();(back||battleMenu)()})}
