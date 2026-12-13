@@ -1235,7 +1235,7 @@ const STATK=[['str','力'],['vit','耐久'],['spd','速さ'],['mag','魔力'],['
 const COLS={enemies:[['name','名前','text'],['atk','攻撃','num'],['def','防御','num'],['spd','速さ','num'],['hp','HP','num'],['exp','経験値','num'],['gold','お金','num'],['fame','名声','num'],['zone','エリア','num'],['freq','出やすさ','freq'],['rare','レアモンスター（アクセサリーの「レアの出現率」が効く）','chk'],['tod','出る時間帯（昼と夜が巡るマップ）','todsel'],['gmin','群れの数（最小）','num'],['gmax','群れの数（最大・3まで）','num'],['mix','同じエリアの敵と混ざる','chk'],['run','逃げる確率%','num'],['miss','ミス率','num'],['crit','痛恨率','num'],['drop','落とす物','drop'],['rate','落とす率%','num'],['elem','攻撃の属性','elem'],['inflict','与える状態異常','state'],['irate','状態異常にする確率%','num'],['col','色','color'],['img','絵','img']],
   armors:[['name','名前','text'],['lock','扱い','lock'],['def','防御力','num'],['price','値段','num'],['desc','説明（40字まで）','desc'],['plusMax','強化の上限（0で強化不可）','num'],['plusStep','強化1回で上がる防御力（空欄で自動）','num'],['evolve','上限まで強化すると変わる防具','evo']],
   accs:[['name','名前','text'],['lock','扱い','lock'],['mag','魔力','num'],['price','値段','num'],['desc','説明（40字まで）','desc'],['plusMax','強化の上限（0で強化不可）','num'],['plusStep','強化1回で上がる魔力（空欄で自動）','num'],['evolve','上限まで強化すると変わる物','evo']],
-  items:[['name','名前','text'],['lock','扱い','lock'],['kind','効果','ikind'],['val','数値（回復量・上がる量）','num'],['stat','上げる能力（能力値を上げるとき）','statk'],['map','見せるマップ（地図のとき）','mapsel'],['cure','治す状態','state','すべて'],['price','値段','num'],['desc','説明（40字まで）','desc']],
+  items:[['name','名前','text'],['lock','扱い','lock'],['kind','効果','ikind'],['val','数値（回復量・上がる量）','num'],['stat','上げる能力（能力値を上げるとき）','statk'],['map','見せるマップ（地図のとき）','mapsel'],['lsteps','照らす歩数（明かりのとき）','num'],['lr','明かりの半径マス（明かりのとき）','num'],['cure','治す状態','state','すべて'],['price','値段','num'],['desc','説明（40字まで）','desc']],
   weapons:[['name','名前','text'],['lock','扱い','lock'],['cat','種類','wcat'],['pow','攻撃力','num'],['elem','攻撃の属性','elem'],['price','値段','num'],['desc','説明（40字まで）','desc'],['plusMax','強化の上限（0で強化不可）','num'],['plusStep','強化1回で上がる攻撃力（空欄で自動）','num'],['evolve','上限まで強化すると変わる武器','evo']],
   skills:[['name','名前','text'],['mp','MP','num'],['base','基本','num'],['rnd','乱数','num'],['mag','魔力倍率','dec'],['atkr','攻撃力倍率','dec'],['elem','属性','elem'],['cats','合う種類','cats'],['heal','効果','kind'],['all','狙う範囲（攻撃のとき）','allk'],['cure','治す状態（効果が「状態異常を治す」のとき）','state','すべて'],['cut','カットイン','cut']]};
 function cellHTML(k,i,c,v){const a=`data-k="${k}" data-i="${i}" data-f="${c[0]}" aria-label="${c[1]}"`;
@@ -1247,7 +1247,7 @@ function cellHTML(k,i,c,v){const a=`data-k="${k}" data-i="${i}" data-f="${c[0]}"
   if(c[2]==='evo')return`<select ${a}><option value="">変わらない</option>${P[k].map((x,j)=>j&&j!==i?`<option value="${j}"${String(v)===String(j)?' selected':''}>${esc(x.name)}</option>`:'').join('')}</select>`;
   if(c[2]==='mapsel')return`<select ${a}>${P.maps.map(m=>`<option value="${esc(m.id)}"${(v||P.maps[0].id)===m.id?' selected':''}>${esc(m.name)}</option>`).join('')}</select>`;
   if(c[2]==='statk')return`<select ${a}>${STATK.map(([k2,l])=>`<option value="${k2}"${(v||'str')===k2?' selected':''}>${l}</option>`).join('')}</select>`;
-  if(c[2]==='ikind')return`<select ${a}>${['効果なし','HP回復','MP回復','状態異常を治す','呪いを解く','能力値を上げる','地図（使ってもなくならない）'].map((l,j)=>`<option value="${j}"${+v===j?' selected':''}>${l}</option>`).join('')}</select>`;
+  if(c[2]==='ikind')return`<select ${a}>${['効果なし','HP回復','MP回復','状態異常を治す','呪いを解く','能力値を上げる','地図（使ってもなくならない）','明かり（たいまつなど。使うと決めた歩数だけ照らす）'].map((l,j)=>`<option value="${j}"${+v===j?' selected':''}>${l}</option>`).join('')}</select>`;
   if(c[2]==='desc')return`<textarea ${a} class="dsc" maxlength="40" rows="2">${esc(v||'')}</textarea>`;
   if(c[2]==='wcat'){const cs=[...new Set([...(P.wcats||[]),...(v?[v]:[])])];return`<select ${a}><option value="">なし</option>${cs.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}</select>`}
   if(c[2]==='cats'){const cs=[...new Set([...(P.wcats||[]),...(v||[])])];return`<div class="skc">${cs.map(x=>`<label><input type="checkbox" data-skcat="${i}" value="${esc(x)}"${(v||[]).includes(x)?' checked':''}>${esc(x)}</label>`).join('')}</div>`}
@@ -2272,12 +2272,13 @@ function items(inBattle,start=0){const S=G.S;
   closeAll();if(inBattle){$('#bpic').hidden=false;G.mode='battle'}else{G.mode='menu';bagHud()}
   const back=inBattle?battleMenu:()=>{closeAll();hud();fieldMenu()};
   menu($('#sub'),list,j=>{const k=list[j].key,name=keyName(k),again=()=>items(inBattle,j);
-    if(inBattle){if(!+keyObj(k).kind||+keyObj(k).kind===6){say(['今は使っても意味がない。'],again);return}closeAll();if(partyActors().length>1){const me=G.S;pickActor(ta=>{G.S=me;act(()=>useItemOn(k,ta),ta)},()=>{G.S=me;items(true)});return}act(()=>useItem(k));return}
+    if(inBattle){if(!+keyObj(k).kind||+keyObj(k).kind===6||+keyObj(k).kind===7){say(['今は使っても意味がない。'],again);return}closeAll();if(partyActors().length>1){const me=G.S;pickActor(ta=>{G.S=me;act(()=>useItemOn(k,ta),ta)},()=>{G.S=me;items(true)});return}act(()=>useItem(k));return}
     const gr=isGear(k),g=gr&&GEAR[k[0]],wi=gr?+k.slice(1):-1;
     menu($('#sub'),gr?[{t:isEq(k)?'外す':'装備する'},{t:'捨てる'}]:[{t:'使う'},{t:'捨てる'}],c=>{
       if(c===0){if(gr){S[g.eq]=isEq(k)?0:wi;say([S[g.eq]?`${name}を身につけた。`:`${name}を外した。`],again);return}
         if(!+keyObj(k).kind){say([`${name}を使ってみた。\nしかし、何も起こらなかった。`],again);return}
         if(+keyObj(k).kind===6){showMapItem(keyObj(k));return}
+        if(+keyObj(k).kind===7){const it=keyObj(k),n=Math.max(1,+it.lsteps||100);take(k,1);S.light={steps:n,r:Math.max(1,Math.min(8,+it.lr||3)),name:it.name};say([{text:`${name}に火をつけた。\n（${n}歩のあいだ照らす）`,se:'ok'}],backToField);return}
         if(partyActors().length>1){const me=G.S;pickActor(a=>{G.S=me;say([useItemOn(k,a)],backToField)},()=>items(false,j));return}
         say([useItem(k)],backToField);return}
       if(isEq(k)){say(['身につけている物は捨てられない。'],again);return}
@@ -2743,7 +2744,7 @@ function runEvent(ev){const S=G.S;let stopped=false;closeAll();cutTok++;$('#evcu
       next()};
     next()};
   showBg();runList(ev.pages||[],()=>finish(true),true)}
-function afterStep(){stepStates();if(mapDay()){const S=G.S,a=curTod();S.tod=((+S.tod||0)+1)%dayLen();if(!S.tod)addDay(1);if(curTod()!==a){G.tintFade={from:tintRGB(a==='day'?null:TOD_TINT[a]),t0:performance.now(),dur:3000};refreshNpcs()}}const S=G.S,M=RM(),m=M.map,z=m.z[S.y*m.w+S.x],pool=P.enemies.filter(e=>+e.zone===z&&enemyTodOK(e));{const c=cntOf();c.steps=(+c.steps||0)+1}
+function afterStep(){stepStates();{const S=G.S;if(S.light&&S.light.steps>0&&!S.tint&&baseTint()){S.light.steps--;if(S.light.steps<=0){const nm=S.light.name||'明かり';S.light=null;G.held=-1;say([`${nm}の火が消えた。`],backToField);return}}}if(mapDay()){const S=G.S,a=curTod();S.tod=((+S.tod||0)+1)%dayLen();if(!S.tod)addDay(1);if(curTod()!==a){G.tintFade={from:tintRGB(a==='day'?null:TOD_TINT[a]),t0:performance.now(),dur:3000};refreshNpcs()}}const S=G.S,M=RM(),m=M.map,z=m.z[S.y*m.w+S.x],pool=P.enemies.filter(e=>+e.zone===z&&enemyTodOK(e));{const c=cntOf();c.steps=(+c.steps||0)+1}
   S.veh=S.veh||{};
   if(S.ride){const v=vehById(S.ride),t=m.t[S.y*m.w+S.x];if(!v){S.ride=null}else if(!(v.tiles||[]).includes(t)){const f=G.stepFrom||{x:S.x,y:S.y};S.veh[v.id]={map:S.map,x:f.x,y:f.y};S.ride=null;playBgm(sceneBgm())}else S.veh[v.id]={map:S.map,x:S.x,y:S.y}}
   else{const v=vehAt(S.x,S.y);if(v){S.ride=v.id;S.veh[v.id]={map:S.map,x:S.x,y:S.y};playBgm(sceneBgm())}}
@@ -2779,6 +2780,7 @@ function setTint(t,sec){G.tintFade={from:tintNow(),t0:performance.now(),dur:Math
 //   clear … 色調が消える ／ circle … 主人公のまわり（半径 r マス）だけ明るくなる（ゆらぐ）
 const TOV=document.createElement('canvas'),tov=TOV.getContext('2d');
 function mapLight(){const S=G.S;if(!S||S.tint)return null;
+  if(S.light&&S.light.steps>0){const mode=mapDay()?(P.day||{}).lmode:((mapById(S.map)||{}).tint||{}).lmode;return{mode:mode||'circle',r:+S.light.r||3}}
   if(mapDay()){const d=P.day||{};if(!d.light||(curTod()!=='night'&&curTod()!=='evening'))return null;return hasItem(d.light)?{mode:d.lmode||'circle',r:+d.lr||3}:null}
   const mt=(mapById(S.map)||{}).tint;if(!mt||!mt.light)return null;return hasItem(mt.light)?{mode:mt.lmode||'circle',r:+mt.lr||3}:null}
 function drawTint(){let c=tintNow();if(c[0]===255&&c[1]===255&&c[2]===255)return;const L=mapLight();if(L&&L.mode==='clear')return;

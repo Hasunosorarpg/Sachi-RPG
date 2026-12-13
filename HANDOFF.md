@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 120）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 121）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -42,7 +42,7 @@
 - NPCの発動 n.trig：talk（話しかけ）／touch（となり）／near（n.range マス以内）。npcAuto() が範囲に入った瞬間に talkTo(n) を呼ぶ（_in で入り直しまで再発動しない）。動き n.move='chase' は n.see マス以内なら近づく（速さ n.spd）。
 - キャラ画像：自分で足した絵は P.sprites（cat でカテゴリー）。標準の絵（girl と NPC_STYLES）は SHEET0 が元で、P.spriteOver[id] に name/cat/asset（差し替え）/hide を持つ。カテゴリー名は P.spriteCats。
 - 画像の読み込み（キャラ画像・顔・全身絵・敵）では、背景を抜いたあと dropCornerMarks() で四隅の小さな離れた塊（AIの透かし等）を消す。
-- 画面の色調：マップの tint {k,c,s} が基本、命令で G.S.tint が上書き（null でマップの色調へ）。draw() は drawField() のあと drawTint() で multiply を掛ける（キャンバスだけ）。マップの tint.light（道具）を持っていれば mapLight() で clear か circle（半径 lr マス、G.view が主人公の画面位置）。
+- 画面の色調：マップの tint {k,c,s} が基本、命令で G.S.tint が上書き（null でマップの色調へ）。draw() は drawField() のあと drawTint() で multiply を掛ける（キャンバスだけ）。道具の効果 7＝明かり（lsteps 歩・半径 lr）。使うと G.S.light={steps,r,name}、暗い所（baseTint() がある）を歩くたび減る。マップの tint.light（道具）を持っていれば mapLight() で clear か circle（半径 lr マス、G.view が主人公の画面位置）。
 - 昼と夜：P.day={on,len,light,lmode,lr}。マップの dayCycle がオンなら afterStep() で G.S.tod が進む。todOf() で朝0〜15%・昼〜55%・夕方〜70%・夜。色は TOD_TINT、条件は {tod,on}、命令 kind 'tod'、宿は n.wake（''=朝 / night / ask）で起きる時間を決める、夜の戦闘背景は tile.bbgN / map.bbgN。敵の e.tod（day/night）は enemyTodOK() で出現の候補を絞る。
 - レア：敵の e.rare。pickFreq() で出やすさに (1+fxSum('rare')/100) を掛ける。
 - 読み物：命令 kind 'read'（style/title/text）。readDoc() が #readw に表示し、ui.stack に積む。本文は「---」行でページ分け。
