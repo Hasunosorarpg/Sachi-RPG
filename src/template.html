@@ -1115,6 +1115,7 @@ const keyObj=k=>k&&(isGear(k)?P[GEAR[k[0]].list]||[]:k[0]==='i'?P.items:[])[+k.s
 function shiftRefs(pre,i){const mv=k=>{if(typeof k!=='string'||k[0]!==pre)return k;const j=+k.slice(1);return j===i?null:pre+(j>i?j-1:j)},num=v=>+v===i?(pre==='w'?0:-1):+v>i?+v-1:+v;
   for(const n of P.maps.flatMap(m=>m.npcs))if(Array.isArray(n.goods))n.goods=n.goods.map(mv).filter(Boolean);
   for(const e of P.enemies)if(e.drop){e.drop=mv(e.drop)||''}
+  for(const x of P.tiles)if(x.search&&x.search.need){const k=mv(x.search.need);if(k)x.search.need=k;else{delete x.search.need;delete x.search.use;delete x.search.lock}}
   for(const x of P.tiles)if(x.search&&x.search.get&&x.search.get!=='gold'){const k=mv(x.search.get);if(k)x.search.get=k;else{delete x.search.get;delete x.search.n}}
   for(const ev of P.events||[])ev.pages=mapEntries(ev.pages,p=>{if((p.kind!=='give'&&p.kind!=='take')||p.key==='gold')return p;const k=mv(p.key);if(!k)return null;p.key=k;return p});
   if(pre==='i')P.player.item=num(P.player.item);else{const g=GEAR[pre];P.player[g.eq]=num(P.player[g.eq]);if(pre!=='w'&&P.player[g.eq]<0)P.player[g.eq]=0}
@@ -1273,7 +1274,7 @@ function recUses(k,i){const out=[],key=REC_KEY[k]?REC_KEY[k]+i:null;
   if(key){for(const m of P.maps)for(const n of m.npcs)if(n.type==='shop'&&(n.goods||[]).includes(key))out.push(`店：${n.name}（${m.name}）`);
     P.enemies.forEach(e=>{if(e.drop===key)out.push(`落とす敵：${e.name}（${+e.rate||0}%）`)});
     for(const ev of P.events||[])for(const p of allEntries(ev.pages)){if(p.kind==='give'&&p.key===key)out.push(`イベントで渡す：${ev.name}`);if(p.kind==='take'&&p.key===key)out.push(`イベントで受け取る：${ev.name}`)}
-    P.tiles.forEach((x,j)=>{if(x.search&&x.search.get===key)out.push(`タイルを調べると手に入る：${j}：${x.n}`)});
+    P.tiles.forEach((x,j)=>{if(x.search&&x.search.get===key)out.push(`タイルを調べると手に入る：${j}：${x.n}`);if(x.search&&x.search.need===key)out.push(`タイルを開けるのに必要：${j}：${x.n}`)});
     if(k==='items')for(const st of P.states||[]){}}
   else{if((P.player.skills||[]).includes(i))out.push('最初から使える');for(const ev of P.events||[])for(const p of allEntries(ev.pages))if(p.kind==='skill'&&+p.skill===i)out.push(`イベントで覚える：${ev.name}`)}
   return [...new Set(out)]}
@@ -1590,6 +1591,9 @@ function renderTiles(){const G2=$('#tileGrid');if(!G2)return;if(tileSel>=P.tiles
       <label>「調査」したとき<select data-tf="sk"><option value=""${s2?'':' selected'}>何も起きない</option><option value="to"${s2?' selected':''}>別のタイルに変わる（門・扉など）</option></select></label>
       ${s2?`<label>変わった後のタイル<select data-tf="sto">${P.tiles.map((x,j)=>`<option value="${j}"${+s2.to===j?' selected':''}>${j}：${esc(x.n)}</option>`).join('')}</select></label>
       <label>そのときのメッセージ<textarea data-tf="smsg" rows="2">${esc(s2.msg||'')}</textarea></label>
+      <label>開けるのに必要な物<div class="row" style="gap:6px"><select data-tf="sneed" style="flex:1"><option value="">なし（誰でも開けられる）</option>${goodsList().map(g=>`<option value="${g.key}"${s2.need===g.key?' selected':''}>${esc(g.name)}</option>`).join('')}</select></div></label>
+      ${s2.need?`<label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-tf="suse"${s2.use?' checked':''}>開けたら、その物はなくなる（使い捨てのカギ）</label>
+      <label>持っていないときのメッセージ<textarea data-tf="slock" rows="2" placeholder="カギがかかっている。">${esc(s2.lock||'')}</textarea></label>`:''}
       <label>一緒に手に入る物<div class="row" style="gap:6px"><select data-tf="sget" style="flex:1"><option value="">なし</option><option value="gold"${s2.get==='gold'?' selected':''}>お金</option>${goodsList().map(g=>`<option value="${g.key}"${s2.get===g.key?' selected':''}>${esc(g.name)}</option>`).join('')}</select>${s2.get?`<input type="number" data-tf="sn" min="1" max="9999" value="${+s2.n||1}" style="width:5em" aria-label="数">`:''}</div></label>`:''}
       ${t.img?`<label>絵の大きさ <b id="tscV">${+t.scale||100}%</b><input type="range" min="30" max="200" step="5" data-tsc="scale" value="${+t.scale||100}"></label>
       <label>絵の高さ（下から持ち上げる） <b id="tlfV">${+t.lift||0}</b><input type="range" min="0" max="70" step="5" data-tsc="lift" value="${+t.lift||0}"></label>`:''}
@@ -1653,6 +1657,7 @@ $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!d.tf)re
   else if(d.tf==='ato'){if(t.value==='')delete x.anim;else x.anim={to:+t.value,ms:(x.anim&&x.anim.ms)||400};renderTiles()}else if(d.tf==='ams'){if(x.anim)x.anim.ms=Math.max(80,Math.min(3000,+t.value||400))}
   else if(d.tf==='gto'){if(t.value==='')delete x.grow;else x.grow={to:+t.value,days:(x.grow&&x.grow.days)||1};renderTiles()}else if(d.tf==='gdays'){if(x.grow)x.grow.days=Math.max(1,+t.value||1)}
   else if(d.tf==='sto'){x.search.to=+t.value}else if(d.tf==='smsg'){x.search.msg=t.value}
+  else if(d.tf==='sneed'){if(t.value)x.search.need=t.value;else{delete x.search.need;delete x.search.use;delete x.search.lock}renderTiles()}else if(d.tf==='suse'){x.search.use=t.checked}else if(d.tf==='slock'){x.search.lock=t.value}
   else if(d.tf==='sget'){if(t.value)x.search.get=t.value;else{delete x.search.get;delete x.search.n}renderTiles()}else if(d.tf==='sn'){x.search.n=Math.max(1,+t.value||1)}
   save();buildPalette();G.ver=-1});
 // 画像を真ん中で正方形に切り取り、64×64に
@@ -2351,8 +2356,10 @@ function search(){const S=G.S,M=RM(),m=M.map,[dx,dy]=DIRS[S.dir];
   for(const[x,y]of[[S.x+dx,S.y+dy],[S.x,S.y]]){const t=tileAt(x,y),d=TILES[t];
     // 「調査したとき」のイベントがあれば、タイルの変化（宝箱が開くなど）を静かに済ませてからイベントへ
     const sp=(M.evspots||[]).find(p=>p.x===x&&p.y===y),ev=sp&&(P.events||[]).find(e=>e.id===sp.ev&&e.trigger==='search');
-    if(ev&&!(ev.once&&S.done.includes(ev.id))&&condOK(ev.cond)){if(d&&d.search){const i=y*m.w+x;setCell(i,d.search.to);if(+d.base===13){const c=cntOf();c.chests=(+c.chests||0)+1}sfx('gate')}runEvent(ev);return}
-    if(d&&d.search){const i=y*m.w+x;setCell(i,d.search.to);if(+d.base===13){const c=cntOf();c.chests=(+c.chests||0)+1}say([{text:d.search.msg,se:'gate'},...(d.search.get?[{kind:'give',key:d.search.get,n:+d.search.n||1}]:[]),...checkTitles([])],backToField);return}}
+    if(d&&d.search&&d.search.need&&!hasItem(d.search.need)){say([{text:d.search.lock||'カギがかかっている。',se:'buzzer'}],backToField);return}
+    const useKey=()=>{if(d&&d.search&&d.search.need&&d.search.use)take(d.search.need,1)};
+    if(ev&&!(ev.once&&S.done.includes(ev.id))&&condOK(ev.cond)){if(d&&d.search){useKey();const i=y*m.w+x;setCell(i,d.search.to);if(+d.base===13){const c=cntOf();c.chests=(+c.chests||0)+1}sfx('gate')}runEvent(ev);return}
+    if(d&&d.search){useKey();const i=y*m.w+x;setCell(i,d.search.to);if(+d.base===13){const c=cntOf();c.chests=(+c.chests||0)+1}say([{text:d.search.msg,se:'gate'},...(d.search.get?[{kind:'give',key:d.search.get,n:+d.search.n||1}]:[]),...checkTitles([])],backToField);return}}
   say(['足元を調べてみた……\n何も見つからない。'],backToField)}
 // 店：あいさつ → 買う／売る／やめる。売値は半額
 const stoneKey=()=>{const i=P.items.findIndex(x=>x.name==='強化石');return 'i'+(i<0?0:i)};
