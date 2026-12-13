@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 127）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 128）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -52,7 +52,7 @@
 - 動くタイル：tile.anim={to,ms}。drawField() で animTile() が描く絵だけ差し替える（G.t は変えない）。
 - 特技のメッセージ：skill.say。戦闘の1行目は skHead(k,使い手の名前,敵か) で作る。
 - 会心率：baseCrit()＝P.player.crit か 仲間の設定 crit（空なら5）＋ fxSum('crit')。
-- 戦闘中のセリフ：敵の lines=[{on:start|turn|hp|defeat,n,who,text}]。bLines('start') は開始時、bLines('end') は turnEnd() で G.bturn を進めたあと。G.bfired（敵の番号:行）で1回だけ。
+- 戦闘中のセリフ：敵の lines=[{on:start|turn|hp|defeat,n,who,text}]。bLines('start') は開始時、bLines('end') は turnEnd() で G.bturn を進めたあと。G.bfired（敵の番号:行）で1回だけ。効果は line.fx（LINE_FX）を lineFx() で実行。
 - 先頭の見た目 leaderSprite() は、並び順で最初の気絶していない人。
 - 書き出したゲームは、最初に「画面のボタン／キーボード」を聞き、キーボードなら画面を最大に（body.kb）。
 

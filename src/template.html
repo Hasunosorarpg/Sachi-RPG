@@ -1383,7 +1383,7 @@ $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset,en=P.enemie
   if(d.eres){en.res=en.res||{};if(t.value===''||+t.value===100)delete en.res[d.eres];else en.res[d.eres]=Math.max(0,+t.value||0);save()}
   else if(d.ecap){const v=Math.max(0,+t.value||0);if(v)en.cap=v;else delete en.cap;save()}
   else if(d.ecapc){en.capCrit=t.checked;save()}
-  else if(d.eln){const[j,f]=d.eln.split('|'),x=(en.lines||[])[+j];if(!x)return;x[f]=f==='n'?Math.max(1,+t.value||1):t.value;save();if(f==='on')renderEnemy()}});
+  else if(d.eln){const[j,f]=d.eln.split('|'),x=(en.lines||[])[+j];if(!x)return;x[f]=f==='n'||f==='fv'?Math.max(1,+t.value||1):t.value;save();if(f==='on'||f==='fx')renderEnemy()}});
 $('#data').addEventListener('input',e=>{const t=e.target;if(!t.dataset.esz)return;const en=P.enemies[enSel];if(!en)return;en[t.dataset.esz]=+t.value;
   $(t.dataset.esz==='size'?'#enSzV':'#enOyV').textContent=t.value+(t.dataset.esz==='size'?'%':'');drawEnPv();save()});
 $('#data').addEventListener('change',e=>{if(e.target.id==='enPvBg'){enPvBg=e.target.value;drawEnPv()}});
@@ -1412,7 +1412,11 @@ function renderEnemy(){const L=$('#tEnemies');if(!L)return;const E=P.enemies;if(
     <fieldset style="display:grid;grid-template-columns:1fr;gap:6px"><legend>戦闘中のセリフ</legend>${(e.lines||[]).map((x,j)=>`<div style="display:grid;gap:4px;border-bottom:1px dashed var(--edge);padding-bottom:6px">
         <div class="row" style="gap:6px;flex-wrap:wrap"><select data-eln="${j}|on">${[['start','戦闘が始まったとき'],['turn','○ターン目のはじめ'],['hp','HPが○%以下になったとき'],['defeat','倒されたとき']].map(([k,l])=>`<option value="${k}"${(x.on||'start')===k?' selected':''}>${l}</option>`).join('')}</select>${x.on==='turn'||x.on==='hp'?`<input type="number" min="1" max="${x.on==='hp'?99:99}" data-eln="${j}|n" value="${+x.n||(x.on==='hp'?50:3)}" style="width:4.5em" aria-label="数">${x.on==='hp'?'%':'ターン目'}`:''}<button data-elndel="${j}" style="margin-left:auto">消す</button></div>
         <input data-eln="${j}|who" value="${esc(x.who||'')}" placeholder="話す人（空なら敵の名前。主人公や仲間の名前も書ける）">
-        <textarea data-eln="${j}|text" rows="2" placeholder="セリフ">${esc(x.text||'')}</textarea></div>`).join('')||'<p class="note" style="margin:0">セリフはまだありません。</p>'}
+        <textarea data-eln="${j}|text" rows="2" placeholder="セリフ">${esc(x.text||'')}</textarea>
+        <div class="row" style="gap:6px;flex-wrap:wrap"><label>一緒に起きること<select data-eln="${j}|fx">${LINE_FX.map(([k,l])=>`<option value="${k}"${(x.fx||'')===k?' selected':''}>${l}</option>`).join('')}</select></label>
+        ${x.fx==='buff'?`<select data-eln="${j}|fs" aria-label="能力">${[['atk','攻撃'],['def','防御'],['spd','速さ']].map(([k,l])=>`<option value="${k}"${(x.fs||'atk')===k?' selected':''}>${l}</option>`).join('')}</select><label>を<input type="number" min="10" max="1000" step="10" data-eln="${j}|fv" value="${+x.fv||150}" style="width:5em">%に</label>`:''}
+        ${x.fx==='eheal'||x.fx==='pheal'?`<label><input type="number" min="1" max="100" data-eln="${j}|fv" value="${+x.fv||50}" style="width:4.5em">%回復</label>`:''}
+        ${x.fx==='bgm'?`<select data-eln="${j}|fb" aria-label="曲">${(P.bgms||[]).map(b=>`<option value="${esc(b.id)}"${x.fb===b.id?' selected':''}>${esc(b.name)}</option>`).join('')||'<option value="">（曲がありません）</option>'}</select>`:''}</div></div>`).join('')||'<p class="note" style="margin:0">セリフはまだありません。</p>'}
       <div class="row"><button data-elnadd="${enSel}">セリフを追加</button></div>
       <p class="note" style="margin:0">それぞれ1回の戦闘で1回だけ出ます。ターンやHPのセリフは、その時点のターンの終わり（次のコマンドの前）に出ます。{名前}＝この敵の名前。</p></fieldset>
     <div class="row"><button data-endup="${enSel}">この敵を複製</button><button data-del="enemies" data-i="${enSel}">この敵を消す</button></div></div>`;drawEnPv();
@@ -2541,9 +2545,17 @@ function startBattle(e,npc,cb,pool){G.bcb=cb||null;{const B=P.bgm||{},t=npc&&npc
   else if(G.bfirst==='amb'){G.bfirst=null;say([ap,...bLines('start'),{text:`不意を突かれた！\n${foesName()}が先に襲いかかってきた！`,se:'buzzer'}],()=>{const out=[];foesAct(out);turnEnd(out)})}
   else say([ap,...bLines('start')],battleMenu)}
 // 戦闘中のセリフ：敵の lines={on:start|turn|hp|defeat,n,who,text}。1回の戦闘で1回ずつ
-function bLines(when){const out=[];G.bfired=G.bfired||new Set();(G.EN||[]).forEach((e,i)=>{const L=e.lines||[];L.forEach((x,j)=>{const key=(e._i>=0?e._i:'n'+i)+':'+j;if(G.bfired.has(key)||!String(x.text||'').trim())return;
+const LINE_FX=[['','なし'],['buff','この敵の能力を変える'],['eheal','この敵のHPを回復'],['pheal','味方全員のHPを回復'],['pfull','味方全員を全回復（状態異常・気絶も治す）'],['flee','この敵が去る（戦闘から抜ける）'],['bgm','曲を変える']];
+function lineFx(x,e){const f=x.fx||'';if(!f)return null;
+  if(f==='buff'){const k=x.fs||'atk',v=Math.max(10,+x.fv||150);e[k]=Math.max(0,Math.round((+e[k]||0)*v/100));const nm={atk:'攻撃力',def:'防御力',spd:'素早さ'}[k];return{text:`${e.name}の${nm}が${v>=100?'上がった':'下がった'}！`,se:v>=100?'get':'buzzer'}}
+  if(f==='eheal'){const b=e.hp;e.hp=Math.min(e.maxhp,e.hp+Math.ceil(e.maxhp*(+x.fv||50)/100));return{text:`${e.name}のHPが${e.hp-b}回復した！`,se:'inn'}}
+  if(f==='pheal'){partyActors().forEach(a=>{if(a.hp>0)a.hp=Math.min(a.maxhp,a.hp+Math.ceil(a.maxhp*(+x.fv||50)/100))});hud();return{text:'味方全員のHPが回復した！',se:'inn'}}
+  if(f==='pfull'){partyActors().forEach(a=>{a.st=[];a.hp=a.maxhp;a.mp=a.maxmp});hud();return{text:'味方全員の傷が癒え、力がみなぎった！',se:'inn'}}
+  if(f==='flee'){e.fled=true;return{text:`${e.name}は去っていった。`,fx:'vanish',tgt:e}}
+  if(f==='bgm'){if(x.fb)playBgm(x.fb);return null}return null}
+function bLines(when){const out=[];G.bfired=G.bfired||new Set();(G.EN||[]).forEach((e,i)=>{const L=e.lines||[];L.forEach((x,j)=>{const key=(e._i>=0?e._i:'n'+i)+':'+j;if(G.bfired.has(key)||!String(x.text||'').trim()&&!x.fx)return;
     const dead=e.dead||e.hp<=0,ok=x.on==='defeat'?when==='end'&&dead&&!e.fled:dead||e.fled?false:x.on==='start'?when==='start':x.on==='turn'?when==='end'&&G.bturn+1===(+x.n||1):x.on==='hp'?when==='end'&&e.hp<=e.maxhp*(+x.n||50)/100:false;
-    if(!ok)return;G.bfired.add(key);const nm=e.name;out.push({who:fill(String(x.who||'').replace(/\{名前\}/g,nm)||nm),text:fill(String(x.text).replace(/\{名前\}/g,nm))})})});return out}
+    if(!ok)return;G.bfired.add(key);const nm=e.name;if(String(x.text||'').trim())out.push({who:fill(String(x.who||'').replace(/\{名前\}/g,nm)||nm),text:fill(String(x.text).replace(/\{名前\}/g,nm))});{const r2=lineFx(x,e);if(r2)out.push(r2)}})});return out}
 function deaths(out){for(const e of G.EN||[])if(e.hp<=0&&!e.dead&&!e.fled){e.dead=1;if((G.EN||[]).length>1)out.push({text:`${e.name}を倒した！`,fx:'vanish',tgt:e,se:'defeat'})}}
 function foesAct(out){for(const e of G.EN||[]){if(e.hp<=0||e.fled)continue;const al=partyActors().filter(a=>a.hp>0);if(!al.length)break;const tg=al[r(al.length)];G.S=tg;G.E=e;const p=enemyTurn();if(p&&typeof p==='object'){if(!p.tgt)p.tgt=e;if(G.EN.length>1&&!String(p.text).startsWith(e.name))p.text=`${e.name}の攻撃！\n`+p.text}out.push(p);if(tg.hp<=0){tg.st=[...(tg.st||[]).filter(x=>x!=='faint'),'faint'];if(partyActors().length>1)out.push({text:`${tg.name}は気絶した！`,se:'defeat'})}deaths(out)}restoreHero()}
 const partyUp=()=>partyActors().some(a=>a.hp>0);
