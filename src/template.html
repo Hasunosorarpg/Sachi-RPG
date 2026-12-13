@@ -374,6 +374,12 @@ td input[type=color]{min-width:48px;padding:2px}
 #menu{right:2%;top:3%;min-width:22%}#menu.two .lst{display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--rows),auto);column-gap:.2em}#menu.two .scu,#menu.two .scd{display:none}#menu.two .opt{line-height:1.5;padding-right:.6em}
 #sub{left:2%;top:26%;min-width:30%}.lst{overflow:auto;position:relative;scrollbar-width:none}.lst::-webkit-scrollbar{display:none}
 #msg{left:2%;right:2%;bottom:3%;min-height:30%}
+#readw{position:absolute;left:9%;right:9%;top:5%;bottom:5%;z-index:30;display:flex;flex-direction:column;padding:4% 6%;font-size:clamp(12px,2.3vw,19px);line-height:1.75;box-shadow:0 6px 24px rgba(0,0,0,.6)}
+#readw[hidden]{display:none}#readw .rt{text-align:center;font-size:1.15em;margin-bottom:.6em;letter-spacing:.08em}#readw .rb{flex:1;white-space:pre-wrap;overflow:hidden}#readw .rp{text-align:right;font-size:.8em;opacity:.75}
+#readw.letter{background:#f1e3bf;color:#4a3220;border:2px solid #b8955a;box-shadow:inset 0 0 40px rgba(150,110,50,.35),0 6px 24px rgba(0,0,0,.6)}#readw.letter .rt{border-bottom:1px solid #b8955a;padding-bottom:.3em}
+#readw.book{background:linear-gradient(90deg,#efe6d0 0,#f7f0de 48%,#d9ccb0 50%,#f7f0de 52%,#efe6d0 100%);color:#2e2418;border:6px solid #6b3f22;border-radius:4px;font-family:serif}
+#readw.stone{background:#6f7378;color:#f2f2ee;border:3px solid #43474c;box-shadow:inset 0 0 30px rgba(0,0,0,.5),0 6px 24px rgba(0,0,0,.6);text-shadow:0 1px 0 #2a2d31}#readw.stone .rb{text-align:center;display:flex;flex-direction:column;justify-content:center}
+#readw.paper{background:#fbfbf6;color:#222;border:1px solid #bbb}
 #title{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8%;background:radial-gradient(#15124a,#05040f 75%);border:0;box-shadow:none}
 #title.split{justify-content:space-between;padding:7% 0 6%}#title.img .tt{text-shadow:0 2px 0 #000,0 0 8px #000,0 0 16px #000}
 .ttpv{position:relative;aspect-ratio:11/7;max-width:360px;border:2px solid var(--edge);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10%;background:radial-gradient(#15124a,#05040f 75%) center/cover;font-size:12px;overflow:hidden}.ttpv.split{justify-content:space-between;padding:6% 0}.ttpv b{color:var(--acc);font-size:1.6em;letter-spacing:.1em;text-shadow:0 2px 0 #000,0 0 6px #000}.ttpv i{font-style:normal;background:rgba(6,5,15,.9);border:2px solid var(--edge);padding:.3em 1.2em;color:#fff}
@@ -443,6 +449,7 @@ td input[type=color]{min-width:48px;padding:2px}
       <div class="gw" id="bpic" hidden><canvas id="bc" width="960" height="480"></canvas></div><img id="bcut" alt="" hidden>
       <div id="dark"></div>
       <div id="evbg" hidden><img id="evimg" alt=""><img id="evcut" alt="" hidden></div>
+      <div id="readw" hidden></div>
       <div class="gw" id="hud"></div>
       <div class="gw" id="menu" hidden></div>
       <div class="gw" id="sub" hidden></div>
@@ -1016,6 +1023,7 @@ function cmdBoxHTML(f,p,i,len){const a=k=>`data-cf="${f}" data-ci="${i}" data-ck
   else if(p.kind==='party')body=partyFields(a,p);
   else if(p.kind==='tint')body=tintFields(a,p,false);
   else if(p.kind==='tod')body=todFields(a,p);
+  else if(p.kind==='read')body=readFields(a,p);
   else if(p.kind==='npc')body=npcCmdFields(a,p,true);
   else if(p.kind==='title')body=titleFields(a,p);
   else if(p.kind==='flag')body=`<div class="row"><select ${a('flag')} aria-label="フラグ" style="flex:1">${flagOpts(p.flag||'')}</select><select ${a('on')} aria-label="ON/OFF"><option value="1"${p.on?' selected':''}>ONにする</option><option value="0"${p.on?'':' selected'}>OFFにする</option></select></div>`;
@@ -1626,7 +1634,7 @@ $('#tileFile').onchange=async e=>{const fs=[...e.target.files];e.target.value=''
   tileSel=P.tiles.length-1;save();renderTiles();buildPalette()};
 // ---- イベントの編集
 function stillOpts(v,first){return first.map(([k,l])=>`<option value="${k}"${v===k?' selected':''}>${l}</option>`).join('')+(P.stills||[]).map(s=>`<option value="${esc(s.id)}"${v===s.id?' selected':''}>${esc(s.name)}</option>`).join('')}
-const EVK={tod:'時間帯を変える',tint:'画面の色調',npc:'NPCを消す／出す',msg:'会話',choice:'選択肢',end:'イベントを終える',bgm:'BGM',move:'動かす',fx:'画面の効果',fame:'名声',diary:'日記',party:'仲間',vset:'変数',title:'称号',cutin:'カットイン',battle:'戦闘',give:'渡す',take:'受け取る',state:'状態異常',skill:'特技を覚える',flag:'フラグ',warp:'場所移動'};
+const EVK={read:'手紙・本を読む',tod:'時間帯を変える',tint:'画面の色調',npc:'NPCを消す／出す',msg:'会話',choice:'選択肢',end:'イベントを終える',bgm:'BGM',move:'動かす',fx:'画面の効果',fame:'名声',diary:'日記',party:'仲間',vset:'変数',title:'称号',cutin:'カットイン',battle:'戦闘',give:'渡す',take:'受け取る',state:'状態異常',skill:'特技を覚える',flag:'フラグ',warp:'場所移動'};
 const warpFields=(a,p,pick)=>`<select ${a('map')} aria-label="行き先のマップ">${P.maps.map(m=>`<option value="${esc(m.id)}"${p.map===m.id?' selected':''}>${esc(m.name)}</option>`).join('')}</select><div class="row"><label class="chk">X<input type="number" min="0" ${a('x')} value="${+p.x||0}" style="width:5em"></label><label class="chk">Y<input type="number" min="0" ${a('y')} value="${+p.y||0}" style="width:5em"></label><button type="button" ${pick}>マップで選ぶ</button></div>`;
 const bgmFields=(a,p)=>`<select ${a('track')} aria-label="曲"><option value=""${!p.track?' selected':''}>止める</option><option value="map"${p.track==='map'?' selected':''}>マップの曲に戻す</option>${(P.bgms||[]).map(b=>`<option value="${esc(b.id)}"${p.track===b.id?' selected':''}>${esc(b.name)}</option>`).join('')}</select><p class="note" style="margin:0">変えた曲は、別のマップへ移るか「マップの曲に戻す」まで流れます。</p>`;
 const stateFields=(a,p)=>`<div class="row"><select ${a('state')} aria-label="状態異常" style="flex:1"><option value="">（治すとき：すべて）</option>${(P.states||[]).map(x=>`<option value="${esc(x.id)}"${p.state===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select><select ${a('on')} aria-label="する/治す"><option value="1"${p.on?' selected':''}>にする</option><option value="0"${p.on?'':' selected'}>を治す</option></select></div>`;
@@ -1671,6 +1679,7 @@ function evEntryHTML(ei,lp,p,pi,len){const k=p.kind||'msg',ref=`${ei}|${lp}|${pi
   else if(k==='party')body=partyFields(a,p);
   else if(k==='tint')body=tintFields(a,p,false);
   else if(k==='tod')body=todFields(a,p);
+  else if(k==='read')body=readFields(a,p);
   else if(k==='npc')body=npcCmdFields(a,p,false);
   else if(k==='title')body=titleFields(a,p);
   else if(k==='flag')body=`<div class="row"><select ${a('flag')} aria-label="フラグ" style="flex:1">${flagOpts(p.flag||'')}</select><select ${a('on')} aria-label="ON/OFF"><option value="1"${p.on?' selected':''}>ONにする</option><option value="0"${p.on?'':' selected'}>OFFにする</option></select></div>`;
@@ -2042,7 +2051,7 @@ function addState(id){const S=G.S;if(!stateOf(id)||S.st.includes(id))return fals
 function cureState(id,msgs){const S=G.S;const b=S.st.length,had=S.st.some(x=>(stateOf(x)||{}).noequip),wasF=S.st.includes('faint');S.st=id?S.st.filter(x=>x!==id):S.st.filter(x=>x==='faint');if(wasF&&!S.st.includes('faint')&&S.hp<=0)S.hp=S.maxhp;const out=[];
   if(had&&!S.st.some(x=>(stateOf(x)||{}).noequip))for(const t of Object.keys(GEAR)){const g=GEAR[t],x=P[g.list][S[g.eq]];if(S[g.eq]&&x&&x.cursed){S[g.eq]=0;out.push(`${x.name}が外れた。`)}}
   hud();return msgs?out:S.st.length<b}
-function closeAll(){ui.stack=[];['#menu','#sub','#stat','#msg','#bpic','#title','#desc','#evbg'].forEach(s=>$(s).hidden=true);G.mode=G.E?'battle':'walk'}
+function closeAll(){ui.stack=[];['#menu','#sub','#stat','#msg','#bpic','#title','#desc','#evbg','#readw'].forEach(s=>$(s).hidden=true);G.mode=G.E?'battle':'walk'}
 function pop(){const w=ui.stack.pop();if(w&&w.el){w.el.hidden=true}}
 function top(){return ui.stack[ui.stack.length-1]}
 // 選択肢の窓：items=[{t,dis}]
@@ -2072,6 +2081,12 @@ function say(pages,done){
   const w={el,key(k){if(k==='ok'||k==='cancel'){i++;if(i<pages.length)show();else{battleCut();pop();done&&done()}}}};
   el.onclick=()=>{if(top()===w)w.key('ok')};
   ui.stack.push(w);show()}
+// 手紙・本・石碑などを読む大きな窓。本文は「---」だけの行でページを分ける
+const READ_STYLES=[['letter','手紙'],['book','本'],['stone','石碑'],['paper','張り紙・メモ']];
+function readDoc(p,done){const el=$('#readw'),pages=String(p.text||'').split(/\n\s*-{3,}\s*\n/).map(x=>fill(x).replace(/^\n+|\n+$/g,'')).filter(x=>x.length);if(!pages.length){done&&done();return}
+  let i=0;const show=()=>{el.className=READ_STYLES.some(([k])=>k===p.style)?p.style:'letter';el.innerHTML=`${p.title?`<div class="rt">${esc(fill(p.title))}</div>`:''}<div class="rb">${esc(pages[i])}</div><div class="rp">${pages.length>1?`${i+1} / ${pages.length}　`:''}${i<pages.length-1?'▼':'×'}</div>`;el.hidden=false};
+  const w={el,key(k){if(k==='left'||k==='up'){if(i>0){i--;sfx('cursor');show()}return}if(k==='ok'||k==='right'||k==='down'||k==='cancel'){if(k!=='cancel'&&i<pages.length-1){i++;sfx('cursor');show();return}el.hidden=true;pop();done&&done()}}};
+  el.onclick=()=>{if(top()===w)w.key('ok')};sfx('ok');ui.stack.push(w);show()}
 // 短いメッセージを3行ずつに分けて表示
 const sayLines=(lines,done)=>{const pg=[];for(let i=0;i<lines.length;i+=3)pg.push(lines.slice(i,i+3).join('\n'));say(pg,done)};
 
@@ -2658,8 +2673,9 @@ function npcShown(n){const S=G.S;const has=(a,id)=>(a||[]).some(h=>String(h)===S
 function refreshNpcs(){const S=G.S;if(!S||!G.npcs)return;
   const keep=new Map(G.npcs.map(n=>[n.id,n]));G.npcs=RM().npcs.filter(n=>npcShown(n)).map(n=>keep.get(n.id)||(o=>(o._in=o.trig&&o.trig!=='talk'?npcInRange(o):false,o))({...n,dir:+n.dir,mv:null,anim:0,wait:1+Math.random()*2}))}
 // 命令（渡す・特技を覚える・フラグ）を1つ実行して next へ。イベントとNPCの会話で共通
-const CMD_KINDS={tod:'時間帯を変える',tint:'画面の色調',npc:'NPCを消す／出す',party:'仲間に加える／外す',diary:'日記に書く',vset:'変数を増やす／減らす',title:'称号を与える／取り上げる',fame:'名声を増やす／減らす',bgm:'BGMを変える',give:'渡す',take:'受け取る（持ち物を減らす）',state:'状態異常にする／治す',skill:'特技を覚える',flag:'フラグ',warp:'場所移動'};
+const CMD_KINDS={read:'手紙・本を読む',tod:'時間帯を変える',tint:'画面の色調',npc:'NPCを消す／出す',party:'仲間に加える／外す',diary:'日記に書く',vset:'変数を増やす／減らす',title:'称号を与える／取り上げる',fame:'名声を増やす／減らす',bgm:'BGMを変える',give:'渡す',take:'受け取る（持ち物を減らす）',state:'状態異常にする／治す',skill:'特技を覚える',flag:'フラグ',warp:'場所移動'};
 function execCmd(p,next){const S=G.S;
+  if(p.kind==='read'){readDoc(p,next);return}
   if(p.kind==='tod'){if(dayOn()){setTod(p.tod||'morning',p.sec==null?2:+p.sec);refreshNpcs()}next();return}
   if(p.kind==='tint'){setTint(p.k&&p.k!=='none'?{k:p.k,c:p.c,s:p.s==null?100:+p.s}:null,p.sec==null?1:+p.sec);next();return}
   if(p.kind==='npc'){const id=p.who==='self'||((p.who==null||p.who==='')&&p.__talk)?G.talkN:p.who===''?null:p.who;if(id!=null){const nf=a=>(a||[]).filter(h=>String(h)!==String(id));S.hid=nf(S.hid);S.shown=nf(S.shown);(p.on!==true?S.hid:S.shown).push(id);refreshNpcs()}next();return}
@@ -2702,7 +2718,7 @@ function runEvent(ev){const S=G.S;let stopped=false;closeAll();cutTok++;$('#evcu
       if(p.kind==='cutin'){showBg();cutinCmd(p,next);return}
       if(p.kind==='fx'){closeAll();G.mode='menu';$('#hud').hidden=true;$('#evbg').hidden=false;fxCmd(p,next);return}
       if(p.kind==='give'||p.kind==='take'||p.kind==='skill'||p.kind==='state'){showBg();execCmd(p,next);return}
-      if(p.kind==='flag'||p.kind==='npc'||p.kind==='tint'||p.kind==='tod'){execCmd(p,next);return}
+      if(p.kind==='flag'||p.kind==='npc'||p.kind==='tint'||p.kind==='tod'||p.kind==='read'){execCmd(p,next);return}
       if(p.kind==='fame'||p.kind==='vset'||p.kind==='title'||p.kind==='diary'||p.kind==='party'){showBg();execCmd(p,next);return}
       if(p.kind==='warp'){closeAll();$('#evbg').hidden=true;warpTo(p,()=>{showBg();next()});return}
       if(p.kind==='battle'){const e=P.enemies[+p.enemy];if(!e){next();return}closeAll();startBattle(e,null,{loseOk:!!p.loseOk,win:next,lose:next,extra:[p.enemy2,p.enemy3].filter(v=>v!==''&&v!=null).map(v=>P.enemies[+v]).filter(Boolean)});return}
@@ -2754,6 +2770,8 @@ function drawTint(){let c=tintNow();if(c[0]===255&&c[1]===255&&c[2]===255)return
   gg.save();gg.globalCompositeOperation='multiply';gg.fillStyle=`rgb(${c})`;gg.fillRect(0,0,gc.width,gc.height);gg.restore()}
 function tintFields(a,t,forMap){return`<div class="row" style="gap:6px;flex-wrap:wrap"><select ${a('k')} aria-label="色調">${Object.entries(TINTS).map(([k,[n]])=>`<option value="${k}"${(t.k||'none')===k?' selected':''}>${forMap||k!=='none'?n:'元に戻す（マップの色調）'}</option>`).join('')}</select>${t.k==='custom'?`<input type="color" ${a('c')} value="${esc(t.c||'#ff4040')}" aria-label="色">`:''}${t.k&&t.k!=='none'?`<label>強さ<input type="number" ${a('s')} min="0" max="100" value="${t.s==null?100:+t.s}" style="width:4.5em">%</label>`:''}${forMap&&t.k&&t.k!=='none'?`<label>明かりの道具<select ${a('light')}><option value="">なし</option>${P.items.map((it,i)=>`<option value="i${i}"${t.light==='i'+i?' selected':''}>${esc(it.name)}</option>`).join('')}</select></label>${t.light?`<select ${a('lmode')} aria-label="明かりの効き方"><option value="circle"${(t.lmode||'circle')==='circle'?' selected':''}>持っていると、まわりだけ明るい</option><option value="clear"${t.lmode==='clear'?' selected':''}>持っていると、色調が消える</option></select>${(t.lmode||'circle')==='circle'?`<label>半径<input type="number" ${a('lr')} min="1" max="8" step="0.5" value="${+t.lr||3}" style="width:4em">マス</label>`:''}`:''}`:''}${forMap?'':`<label>かける時間<input type="number" ${a('sec')} min="0" max="10" step="0.5" value="${p_sec(t)}" style="width:4.5em">秒</label>`}</div>`}
 const p_sec=t=>t.sec==null?1:+t.sec;
+function readFields(a,p){return`<div class="row" style="gap:6px;flex-wrap:wrap"><select ${a('style')} aria-label="見た目">${READ_STYLES.map(([k,n])=>`<option value="${k}"${(p.style||'letter')===k?' selected':''}>${n}</option>`).join('')}</select><input ${a('title')} value="${esc(p.title||'')}" placeholder="題（なしでもよい）" style="flex:1;min-width:8em"></div>
+  <textarea ${a('text')} rows="6" placeholder="本文。ページを分けるときは「---」だけの行を入れる">${esc(p.text||'')}</textarea>`}
 function todFields(a,p){return`<div class="row" style="gap:6px;flex-wrap:wrap"><select ${a('tod')} aria-label="時間帯">${TODS.map(([k,n])=>`<option value="${k}"${(p.tod||'morning')===k?' selected':''}>${n}にする</option>`).join('')}</select><label>かける時間<input type="number" ${a('sec')} min="0" max="10" step="0.5" value="${p.sec==null?2:+p.sec}" style="width:4.5em">秒</label></div>${dayOn()?'':'<p class="note" style="margin:0">「全般」で昼と夜の巡りをオンにすると働きます。</p>'}`}
 function draw(){drawField();drawTint()}
 function drawField(){if(!TC.length)return;const S=G.S,m=RM().map,VW=11,VH=7,[px,py]=pos(S);
