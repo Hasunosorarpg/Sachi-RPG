@@ -1160,7 +1160,7 @@ function fillMapUI(){if($('#mapTint')){const t=edm().tint||{};$('#mapTint').inne
 function setED(id){ED=id;undo=[];selNpc=null;showNpcForm();syncSize();fillMapUI();drawMap()}
 $('#mapSel').onchange=()=>{pickWarp=null;selWarp=null;setED($('#mapSel').value);showWarpForm()};
 $('#mapBgm').onchange=()=>{edm().bgm=$('#mapBgm').value;save()};
-$('#mapTint').addEventListener('change',e=>{const k=e.target.dataset.mt;if(!k)return;const m=edm(),t=m.tint||{};t[k]=k==='s'?Math.max(0,Math.min(100,+e.target.value||0)):e.target.value;if(t.k&&t.k!=='none')m.tint=t;else delete m.tint;save();fillMapUI()});
+$('#mapTint').addEventListener('change',e=>{const k=e.target.dataset.mt;if(!k)return;const m=edm(),t=m.tint||{};t[k]=k==='s'?Math.max(0,Math.min(100,+e.target.value||0)):k==='lr'?Math.max(1,Math.min(8,+e.target.value||3)):e.target.value;if(t.k&&t.k!=='none')m.tint=t;else delete m.tint;save();fillMapUI()});
 $('#mapBbg').onchange=()=>{edm().bbg=$('#mapBbg').value;save();renderBbg()};
 $('#mapName').oninput=()=>{edm().name=$('#mapName').value;$('#mapSel').selectedOptions[0].textContent=edm().name;save()};
 // 画像からマップ：色ごとにタイルを割り当てる
@@ -2709,12 +2709,20 @@ function tintRGB(t){if(!t||!t.k||t.k==='none')return[255,255,255];const base=t.k
 function tintNow(){const S=G.S;if(!S)return[255,255,255];const want=tintRGB(S.tint||((mapById(S.map)||{}).tint)),f=G.tintFade;
   if(f){const k=Math.min(1,(performance.now()-f.t0)/f.dur);if(k>=1){G.tintFade=null;return want}return f.from.map((v,i)=>Math.round(v+(want[i]-v)*k))}return want}
 function setTint(t,sec){G.tintFade={from:tintNow(),t0:performance.now(),dur:Math.max(1,(+sec||0)*1000)};G.S.tint=t}
-function drawTint(){const c=tintNow();if(c[0]===255&&c[1]===255&&c[2]===255)return;gg.save();gg.globalCompositeOperation='multiply';gg.fillStyle=`rgb(${c})`;gg.fillRect(0,0,gc.width,gc.height);gg.restore()}
-function tintFields(a,t,forMap){return`<div class="row" style="gap:6px;flex-wrap:wrap"><select ${a('k')} aria-label="色調">${Object.entries(TINTS).map(([k,[n]])=>`<option value="${k}"${(t.k||'none')===k?' selected':''}>${forMap||k!=='none'?n:'元に戻す（マップの色調）'}</option>`).join('')}</select>${t.k==='custom'?`<input type="color" ${a('c')} value="${esc(t.c||'#ff4040')}" aria-label="色">`:''}${t.k&&t.k!=='none'?`<label>強さ<input type="number" ${a('s')} min="0" max="100" value="${t.s==null?100:+t.s}" style="width:4.5em">%</label>`:''}${forMap?'':`<label>かける時間<input type="number" ${a('sec')} min="0" max="10" step="0.5" value="${p_sec(t)}" style="width:4.5em">秒</label>`}</div>`}
+// 明かり：マップの色調に「明かりの道具」を決めておくと、それを持っている間は
+//   clear … 色調が消える ／ circle … 主人公のまわり（半径 r マス）だけ明るくなる（ゆらぐ）
+const TOV=document.createElement('canvas'),tov=TOV.getContext('2d');
+function mapLight(){const S=G.S,mt=S&&!S.tint&&(mapById(S.map)||{}).tint;if(!mt||!mt.light)return null;return hasItem(mt.light)?{mode:mt.lmode||'circle',r:+mt.lr||3}:null}
+function drawTint(){let c=tintNow();if(c[0]===255&&c[1]===255&&c[2]===255)return;const L=mapLight();if(L&&L.mode==='clear')return;
+  if(L&&G.view){if(TOV.width!==gc.width||TOV.height!==gc.height){TOV.width=gc.width;TOV.height=gc.height}tov.globalCompositeOperation='source-over';tov.clearRect(0,0,TOV.width,TOV.height);tov.fillStyle=`rgb(${c})`;tov.fillRect(0,0,TOV.width,TOV.height);
+    const t=performance.now()/1000,R=Math.max(.5,L.r)*T*(1+.035*Math.sin(t*7.3)+.02*Math.sin(t*13.1)),gr=tov.createRadialGradient(G.view.x,G.view.y,R*.35,G.view.x,G.view.y,R);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');
+    tov.globalCompositeOperation='destination-out';tov.fillStyle=gr;tov.fillRect(0,0,TOV.width,TOV.height);gg.save();gg.globalCompositeOperation='multiply';gg.drawImage(TOV,0,0);gg.restore();return}
+  gg.save();gg.globalCompositeOperation='multiply';gg.fillStyle=`rgb(${c})`;gg.fillRect(0,0,gc.width,gc.height);gg.restore()}
+function tintFields(a,t,forMap){return`<div class="row" style="gap:6px;flex-wrap:wrap"><select ${a('k')} aria-label="色調">${Object.entries(TINTS).map(([k,[n]])=>`<option value="${k}"${(t.k||'none')===k?' selected':''}>${forMap||k!=='none'?n:'元に戻す（マップの色調）'}</option>`).join('')}</select>${t.k==='custom'?`<input type="color" ${a('c')} value="${esc(t.c||'#ff4040')}" aria-label="色">`:''}${t.k&&t.k!=='none'?`<label>強さ<input type="number" ${a('s')} min="0" max="100" value="${t.s==null?100:+t.s}" style="width:4.5em">%</label>`:''}${forMap&&t.k&&t.k!=='none'?`<label>明かりの道具<select ${a('light')}><option value="">なし</option>${P.items.map((it,i)=>`<option value="i${i}"${t.light==='i'+i?' selected':''}>${esc(it.name)}</option>`).join('')}</select></label>${t.light?`<select ${a('lmode')} aria-label="明かりの効き方"><option value="circle"${(t.lmode||'circle')==='circle'?' selected':''}>持っていると、まわりだけ明るい</option><option value="clear"${t.lmode==='clear'?' selected':''}>持っていると、色調が消える</option></select>${(t.lmode||'circle')==='circle'?`<label>半径<input type="number" ${a('lr')} min="1" max="8" step="0.5" value="${+t.lr||3}" style="width:4em">マス</label>`:''}`:''}`:''}${forMap?'':`<label>かける時間<input type="number" ${a('sec')} min="0" max="10" step="0.5" value="${p_sec(t)}" style="width:4.5em">秒</label>`}</div>`}
 const p_sec=t=>t.sec==null?1:+t.sec;
 function draw(){drawField();drawTint()}
 function drawField(){if(!TC.length)return;const S=G.S,m=RM().map,VW=11,VH=7,[px,py]=pos(S);
-  let cx=px-(VW-1)/2,cy=py-(VH-1)/2;cx=Math.max(0,Math.min(m.w-VW,cx));cy=Math.max(0,Math.min(m.h-VH,cy));
+  let cx=px-(VW-1)/2,cy=py-(VH-1)/2;cx=Math.max(0,Math.min(m.w-VW,cx));cy=Math.max(0,Math.min(m.h-VH,cy));G.view={x:(px-cx)*T+T/2,y:(py-cy)*T+T/2};
   gg.fillStyle='#000';gg.fillRect(0,0,gc.width,gc.height);
   const x0=Math.floor(cx),y0=Math.floor(cy);
   for(let y=y0;y<=y0+VH;y++)for(let x=x0;x<=x0+VW;x++){const t=tileAt(x,y);if(t>=0)gg.drawImage(TC[t]||TC[0],Math.round((x-cx)*T),Math.round((y-cy)*T))}

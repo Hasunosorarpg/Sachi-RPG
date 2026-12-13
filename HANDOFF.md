@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 112）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 113）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -42,7 +42,7 @@
 - NPCの発動 n.trig：talk（話しかけ）／touch（となり）／near（n.range マス以内）。npcAuto() が範囲に入った瞬間に talkTo(n) を呼ぶ（_in で入り直しまで再発動しない）。動き n.move='chase' は n.see マス以内なら近づく（速さ n.spd）。
 - キャラ画像：自分で足した絵は P.sprites（cat でカテゴリー）。標準の絵（girl と NPC_STYLES）は SHEET0 が元で、P.spriteOver[id] に name/cat/asset（差し替え）/hide を持つ。カテゴリー名は P.spriteCats。
 - 画像の読み込み（キャラ画像・顔・全身絵・敵）では、背景を抜いたあと dropCornerMarks() で四隅の小さな離れた塊（AIの透かし等）を消す。
-- 画面の色調：マップの tint {k,c,s} が基本、命令で G.S.tint が上書き（null でマップの色調へ）。draw() は drawField() のあと drawTint() で multiply を掛ける（キャンバスだけ）。
+- 画面の色調：マップの tint {k,c,s} が基本、命令で G.S.tint が上書き（null でマップの色調へ）。draw() は drawField() のあと drawTint() で multiply を掛ける（キャンバスだけ）。マップの tint.light（道具）を持っていれば mapLight() で clear か circle（半径 lr マス、G.view が主人公の画面位置）。
 - 先頭の見た目 leaderSprite() は、並び順で最初の気絶していない人。
 - 書き出したゲームは、最初に「画面のボタン／キーボード」を聞き、キーボードなら画面を最大に（body.kb）。
 
