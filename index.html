@@ -62,7 +62,7 @@ main{max-width:1240px;margin:auto;padding:0 max(4vw,14px) 48px}
 #dlNew{position:fixed;inset:0;z-index:90;background:rgba(4,3,12,.75);display:flex;align-items:center;justify-content:center;padding:16px}#dlNew[hidden]{display:none}#dlNew .panel{max-width:520px;width:100%;max-height:80vh;overflow:auto;display:grid;gap:10px}
 </style>
 <header class="top">
-  <h1>汎用RPGメーカー<small>試作版 111</small></h1>
+  <h1>汎用RPGメーカー<small>試作版 112</small></h1>
   <nav class="tabs" aria-label="画面の切り替え">
     <button data-tab="map" class="on">マップ</button>
     <button data-tab="data">データベース</button>
@@ -114,6 +114,7 @@ main{max-width:1240px;margin:auto;padding:0 max(4vw,14px) 48px}
           <div id="imCols" style="display:grid;gap:4px"></div>
           <button id="imMake" hidden>この内容でマップを作る</button><span class="note" id="imMsg" style="margin:0"></span></div></details>
         <label style="margin-top:6px;display:grid;gap:2px;font-size:14px;color:var(--dim)">このマップのBGM<select id="mapBgm"></select></label>
+        <div style="margin-top:6px;display:grid;gap:2px;font-size:14px;color:var(--dim)">このマップの色調（洞窟を暗く、夜の町など）<div id="mapTint"></div></div>
         <label style="margin-top:6px;display:grid;gap:2px;font-size:14px;color:var(--dim)">このマップの戦闘の背景（タイルで決めていないとき）<select id="mapBbg"></select></label></div>
       <div><h2>描くもの</h2>
         <div class="row" style="margin-top:8px">
@@ -910,7 +911,7 @@ let editVer=0;const save=()=>{editVer++;if(PLAYER)return;clearTimeout(saveT);sav
 
 // ---- タブ
 // 開発ログ：更新の記録と目標（組み立て時に src/changelog.json から埋め込む）
-const DEVLOG={"goals": ["見た目だけのドット絵（高解像度の偽ドット絵）を、読み込むときに本当のドット絵に直して背景を抜く", "作品データも大きな保存領域（IndexedDB）に移して、容量の上限を気にしなくてよくする", "短いゲームを1本作ってみて、足りない命令を見つける"], "log": [{"ver": "111", "date": "2026-12-13", "items": ["画像を読み込むとき、四隅にある小さな離れた点（AIの透かしマークなど）を自動で消すようにした（キャラ画像・顔・全身絵・敵の絵）", "これにより、全身絵や敵の絵の余白の切り詰めが、透かしマークに引っぱられてずれることもなくなった"]}, {"ver": "110", "date": "2026-12-13", "items": ["マップでNPCをつまんで動かせるようにした（NPCを押したまま指を動かし、離した所に置く。「元に戻す」も効く）"]}, {"ver": "109", "date": "2026-12-13", "items": ["止まっているNPCも足踏みするようにした（約0.45秒ごとに2つの絵を交互に）", "「全般」で足踏みのオン・オフ（NPC／主人公）を選べるようにした", "NPCごとに「足踏みしない」を選べるようにした（像や座っている人など）"]}, {"ver": "108", "date": "2026-12-13", "items": ["アプリを開いたとき、ブラウザに残った古い本体を使わず、必ずサーバーに新しい版がないか確かめるようにした（更新が届くまでの待ち時間を短く）"]}, {"ver": "107", "date": "2026-12-13", "items": ["最初から入っているキャラ画像（標準）も、名前とカテゴリーを変えられるようにした", "どのキャラ画像も「絵を差し替え」できるようにした（使っている所すべてが新しい絵になる。標準の絵は「元の絵」で戻せる）", "標準の絵を「隠す」ボタンを追加（使っている所ではそのまま表示。「全部戻す」で元に戻る）"]}, {"ver": "106", "date": "2026-12-13", "items": ["キャラ画像にカテゴリーを追加（標準／町の人／仲間／敵・怪物、名前は自由に変えられる）", "キャラ画像の一覧をカテゴリーで絞り込めるようにした", "主人公・仲間・NPCの「歩く絵」の選択肢を、カテゴリーごとにまとめて表示"]}, {"ver": "105", "date": "2026-12-13", "items": ["「開発ログ」の画面を追加（更新の記録と、これからの目標）", "新しい版になって初めて開いたとき、何が変わったかを知らせるようにした"]}, {"ver": "104", "date": "2026-12-13", "items": ["NPCの「発動」を追加：話しかけたとき／触れたとき／近づいたとき（距離を指定）", "NPCの動きに「主人公を追いかける」を追加（見つける距離と速さを指定）"]}, {"ver": "103", "date": "2026-12-13", "items": ["単体アプリとして独立（GitHub Pagesで公開、ホーム画面に追加できる）", "一度開けばネットなしでも起動できるようにした", "作品データが勝手に消されにくくなるよう、ブラウザに頼むようにした", "引き継ぎ用に、ソースと組み立て道具と引き継ぎメモをGitHubに置いた"]}, {"ver": "102", "date": "2026-12-12", "items": ["仲間がいるときの左上の欄を小さな文字にした（戦闘とフィールド）。長い名前は最初の3文字", "状態画面の全身絵：透明な余白を自動で切り、背の高さで大きさをそろえる", "キャラの絵（歩く絵）の名前を変えられるようにした", "命令「NPCを消す／出す」と、NPCの「最初は出さない」を追加", "先頭が気絶したら、フィールドでは次の人の姿で歩く", "書き出したゲーム：大きな画面、横持ち対応、全画面ボタン、最初に「画面のボタン／キーボード」を選ぶ", "「画像からマップを作る」を追加（色ごとにタイルを割り当てる。日本列島の地図画像つき）"]}, {"ver": "98〜101", "date": "2026-12", "items": ["仲間（最大4人）：加入・離脱、並び替え、仲間ごとのコマンド、気絶、全滅時のペナルティ", "敵の群れ（最大3体）と、敵が1体だけのエリアの設定", "タイルのカテゴリー、タイルの複製、タイルの拡大縮小と下敷き"]}, {"ver": "〜97", "date": "2026", "items": ["マップ・タイル・NPC・イベント・戦闘・道具・装備・特技などの基本", "状態異常（毒・麻痺・混乱・沈黙・呪い・瀕死など）と属性・耐性", "称号・名声・変数・日記", "乗り物（船）、地図アイテム、治療所・交換所・鍛冶屋", "タイトル画面、戦闘の背景、スチル、カットイン、BGMと効果音", "マップの拡大・縮小、最大1024×1024", "ゲームとして書き出す"]}]};
+const DEVLOG={"goals": ["見た目だけのドット絵（高解像度の偽ドット絵）を、読み込むときに本当のドット絵に直して背景を抜く", "作品データも大きな保存領域（IndexedDB）に移して、容量の上限を気にしなくてよくする", "短いゲームを1本作ってみて、足りない命令を見つける"], "log": [{"ver": "112", "date": "2026-12-13", "items": ["画面の色調を追加（夕方・夜・真夜中・暗く・赤く・セピア・毒々しく・好きな色。強さも調整できる）", "マップごとに色調を決められるようにした（洞窟を暗く、夜の町など）", "命令「画面の色調」を追加（かける時間を決めて、だんだん変わる。「元に戻す」でマップの色調へ）", "色調はフィールドの絵だけに掛かり、会話やHPの窓には掛からない"]}, {"ver": "111", "date": "2026-12-13", "items": ["画像を読み込むとき、四隅にある小さな離れた点（AIの透かしマークなど）を自動で消すようにした（キャラ画像・顔・全身絵・敵の絵）", "これにより、全身絵や敵の絵の余白の切り詰めが、透かしマークに引っぱられてずれることもなくなった"]}, {"ver": "110", "date": "2026-12-13", "items": ["マップでNPCをつまんで動かせるようにした（NPCを押したまま指を動かし、離した所に置く。「元に戻す」も効く）"]}, {"ver": "109", "date": "2026-12-13", "items": ["止まっているNPCも足踏みするようにした（約0.45秒ごとに2つの絵を交互に）", "「全般」で足踏みのオン・オフ（NPC／主人公）を選べるようにした", "NPCごとに「足踏みしない」を選べるようにした（像や座っている人など）"]}, {"ver": "108", "date": "2026-12-13", "items": ["アプリを開いたとき、ブラウザに残った古い本体を使わず、必ずサーバーに新しい版がないか確かめるようにした（更新が届くまでの待ち時間を短く）"]}, {"ver": "107", "date": "2026-12-13", "items": ["最初から入っているキャラ画像（標準）も、名前とカテゴリーを変えられるようにした", "どのキャラ画像も「絵を差し替え」できるようにした（使っている所すべてが新しい絵になる。標準の絵は「元の絵」で戻せる）", "標準の絵を「隠す」ボタンを追加（使っている所ではそのまま表示。「全部戻す」で元に戻る）"]}, {"ver": "106", "date": "2026-12-13", "items": ["キャラ画像にカテゴリーを追加（標準／町の人／仲間／敵・怪物、名前は自由に変えられる）", "キャラ画像の一覧をカテゴリーで絞り込めるようにした", "主人公・仲間・NPCの「歩く絵」の選択肢を、カテゴリーごとにまとめて表示"]}, {"ver": "105", "date": "2026-12-13", "items": ["「開発ログ」の画面を追加（更新の記録と、これからの目標）", "新しい版になって初めて開いたとき、何が変わったかを知らせるようにした"]}, {"ver": "104", "date": "2026-12-13", "items": ["NPCの「発動」を追加：話しかけたとき／触れたとき／近づいたとき（距離を指定）", "NPCの動きに「主人公を追いかける」を追加（見つける距離と速さを指定）"]}, {"ver": "103", "date": "2026-12-13", "items": ["単体アプリとして独立（GitHub Pagesで公開、ホーム画面に追加できる）", "一度開けばネットなしでも起動できるようにした", "作品データが勝手に消されにくくなるよう、ブラウザに頼むようにした", "引き継ぎ用に、ソースと組み立て道具と引き継ぎメモをGitHubに置いた"]}, {"ver": "102", "date": "2026-12-12", "items": ["仲間がいるときの左上の欄を小さな文字にした（戦闘とフィールド）。長い名前は最初の3文字", "状態画面の全身絵：透明な余白を自動で切り、背の高さで大きさをそろえる", "キャラの絵（歩く絵）の名前を変えられるようにした", "命令「NPCを消す／出す」と、NPCの「最初は出さない」を追加", "先頭が気絶したら、フィールドでは次の人の姿で歩く", "書き出したゲーム：大きな画面、横持ち対応、全画面ボタン、最初に「画面のボタン／キーボード」を選ぶ", "「画像からマップを作る」を追加（色ごとにタイルを割り当てる。日本列島の地図画像つき）"]}, {"ver": "98〜101", "date": "2026-12", "items": ["仲間（最大4人）：加入・離脱、並び替え、仲間ごとのコマンド、気絶、全滅時のペナルティ", "敵の群れ（最大3体）と、敵が1体だけのエリアの設定", "タイルのカテゴリー、タイルの複製、タイルの拡大縮小と下敷き"]}, {"ver": "〜97", "date": "2026", "items": ["マップ・タイル・NPC・イベント・戦闘・道具・装備・特技などの基本", "状態異常（毒・麻痺・混乱・沈黙・呪い・瀕死など）と属性・耐性", "称号・名声・変数・日記", "乗り物（船）、地図アイテム、治療所・交換所・鍛冶屋", "タイトル画面、戦闘の背景、スチル、カットイン、BGMと効果音", "マップの拡大・縮小、最大1024×1024", "ゲームとして書き出す"]}]};
 function renderDevlog(){$('#dlGoals').innerHTML=(DEVLOG.goals||[]).map(g=>`<li>${esc(g)}</li>`).join('')||'<li>（なし）</li>';
   $('#dlLog').innerHTML=(DEVLOG.log||[]).map(v=>`<div class="dlv"><h3>試作版 ${esc(v.ver)}<small>${esc(v.date||'')}</small></h3><ul class="dl">${(v.items||[]).map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')}
 if(!PLAYER){renderDevlog();const cur=(DEVLOG.log||[])[0];if(cur){let seen='';try{seen=localStorage.getItem('rpgmaker-seen-ver')||(localStorage.getItem(KEY)?'old':'')}catch(e){}
@@ -1022,6 +1023,7 @@ function cmdBoxHTML(f,p,i,len){const a=k=>`data-cf="${f}" data-ci="${i}" data-ck
   else if(p.kind==='vset')body=vsetFields(a,p);
   else if(p.kind==='diary')body=diaryFields(a,p);
   else if(p.kind==='party')body=partyFields(a,p);
+  else if(p.kind==='tint')body=tintFields(a,p,false);
   else if(p.kind==='npc')body=npcCmdFields(a,p,true);
   else if(p.kind==='title')body=titleFields(a,p);
   else if(p.kind==='flag')body=`<div class="row"><select ${a('flag')} aria-label="フラグ" style="flex:1">${flagOpts(p.flag||'')}</select><select ${a('on')} aria-label="ON/OFF"><option value="1"${p.on?' selected':''}>ONにする</option><option value="0"${p.on?'':' selected'}>OFFにする</option></select></div>`;
@@ -1118,7 +1120,7 @@ function showNpcForm(){const n=selNpc;$('#npcForm').hidden=!n;if(!n)return;
   renderTypePanel()}
 $('#npcForm').addEventListener('input',e=>{const n=selNpc;if(!n)return;const t=e.target,d=t.dataset;
   if(d.bf){boxArr(n,d.bf)[+d.bi][d.bk]=t.value;save();return}
-  if(d.cf){const p=boxArr(n,d.cf)[+d.ci],k=d.ck;p[k]=t.type==='checkbox'?t.checked:k==='on'?t.value==='1':['skill','n','x','y'].includes(k)?+t.value:t.value;save();return}
+  if(d.cf){const p=boxArr(n,d.cf)[+d.ci],k=d.ck;p[k]=t.type==='checkbox'?t.checked:k==='on'?t.value==='1':['skill','n','x','y'].includes(k)?+t.value:t.value;save();if(p.kind==='tint'&&k==='k')showNpcForm();return}
   if(d.addcmd!=null){const k=t.value;if(!k)return;const def={bgm:{track:''},give:{key:'i0',n:1},take:{key:'i0',n:1},state:{state:'poison',on:false},skill:{skill:0},flag:{flag:(P.flags[0]||{}).id||'',on:true},warp:{map:P.maps[0].id,x:1,y:1},fame:{n:10},vset:{var:((P.vars||[]).find(v=>!v.auto)||{}).id||'',op:'add',n:1},title:{title:((P.titles||[])[0]||{}).id||'',on:true},diary:{text:''},party:{ally:((P.allies||[])[0]||{}).id||'',on:true}}[k];boxArr(n,d.addcmd).push({kind:k,...def});t.value='';renderBoxes();save();return}
   if(d.vcond!=null){const v=n.variants[+d.vcond],was=needN(v.cond);v.cond=condParse(t.value,v.cond);save();if(was!==needN(v.cond))renderVariants();return}
   if(d.vcondn!=null){const v=n.variants[+d.vcondn];if(v.cond)v.cond.n=+t.value||0;save();return}
@@ -1164,10 +1166,11 @@ $('#wPick').onclick=()=>{if(!selWarp)return;pickWarp={w:selWarp,from:ED};setED(s
 $('#wDel').onclick=()=>{if(!selWarp)return;snap();P.warps=P.warps.filter(w=>w!==selWarp);selWarp=null;showWarpForm();save();drawMap()};
 $('#wDone').onclick=()=>{selWarp=null;showWarpForm();drawMap()};
 // ---- マップの切り替え・追加・削除
-function fillMapUI(){if($('#mapBgm')){const v=edm().bgm||'';$('#mapBgm').innerHTML='<option value="">なし</option>'+(P.bgms||[]).map(b=>`<option value="${esc(b.id)}"${v===b.id?' selected':''}>${esc(b.name)}</option>`).join('')}if($('#mapBbg')){const v=edm().bbg||'';$('#mapBbg').innerHTML=bbgOpts(v,'標準の草原')}$('#mapSel').innerHTML=P.maps.map(m=>`<option value="${esc(m.id)}"${m.id===ED?' selected':''}>${esc(m.name)}</option>`).join('');$('#mapName').value=edm().name;$('#mapDel').disabled=P.maps.length<2}
+function fillMapUI(){if($('#mapTint')){const t=edm().tint||{};$('#mapTint').innerHTML=tintFields(k=>`data-mt="${k}"`,t,true)}if($('#mapBgm')){const v=edm().bgm||'';$('#mapBgm').innerHTML='<option value="">なし</option>'+(P.bgms||[]).map(b=>`<option value="${esc(b.id)}"${v===b.id?' selected':''}>${esc(b.name)}</option>`).join('')}if($('#mapBbg')){const v=edm().bbg||'';$('#mapBbg').innerHTML=bbgOpts(v,'標準の草原')}$('#mapSel').innerHTML=P.maps.map(m=>`<option value="${esc(m.id)}"${m.id===ED?' selected':''}>${esc(m.name)}</option>`).join('');$('#mapName').value=edm().name;$('#mapDel').disabled=P.maps.length<2}
 function setED(id){ED=id;undo=[];selNpc=null;showNpcForm();syncSize();fillMapUI();drawMap()}
 $('#mapSel').onchange=()=>{pickWarp=null;selWarp=null;setED($('#mapSel').value);showWarpForm()};
 $('#mapBgm').onchange=()=>{edm().bgm=$('#mapBgm').value;save()};
+$('#mapTint').addEventListener('change',e=>{const k=e.target.dataset.mt;if(!k)return;const m=edm(),t=m.tint||{};t[k]=k==='s'?Math.max(0,Math.min(100,+e.target.value||0)):e.target.value;if(t.k&&t.k!=='none')m.tint=t;else delete m.tint;save();fillMapUI()});
 $('#mapBbg').onchange=()=>{edm().bbg=$('#mapBbg').value;save();renderBbg()};
 $('#mapName').oninput=()=>{edm().name=$('#mapName').value;$('#mapSel').selectedOptions[0].textContent=edm().name;save()};
 // 画像からマップ：色ごとにタイルを割り当てる
@@ -1618,7 +1621,7 @@ $('#tileFile').onchange=async e=>{const fs=[...e.target.files];e.target.value=''
   tileSel=P.tiles.length-1;save();renderTiles();buildPalette()};
 // ---- イベントの編集
 function stillOpts(v,first){return first.map(([k,l])=>`<option value="${k}"${v===k?' selected':''}>${l}</option>`).join('')+(P.stills||[]).map(s=>`<option value="${esc(s.id)}"${v===s.id?' selected':''}>${esc(s.name)}</option>`).join('')}
-const EVK={npc:'NPCを消す／出す',msg:'会話',choice:'選択肢',end:'イベントを終える',bgm:'BGM',move:'動かす',fx:'画面の効果',fame:'名声',diary:'日記',party:'仲間',vset:'変数',title:'称号',cutin:'カットイン',battle:'戦闘',give:'渡す',take:'受け取る',state:'状態異常',skill:'特技を覚える',flag:'フラグ',warp:'場所移動'};
+const EVK={tint:'画面の色調',npc:'NPCを消す／出す',msg:'会話',choice:'選択肢',end:'イベントを終える',bgm:'BGM',move:'動かす',fx:'画面の効果',fame:'名声',diary:'日記',party:'仲間',vset:'変数',title:'称号',cutin:'カットイン',battle:'戦闘',give:'渡す',take:'受け取る',state:'状態異常',skill:'特技を覚える',flag:'フラグ',warp:'場所移動'};
 const warpFields=(a,p,pick)=>`<select ${a('map')} aria-label="行き先のマップ">${P.maps.map(m=>`<option value="${esc(m.id)}"${p.map===m.id?' selected':''}>${esc(m.name)}</option>`).join('')}</select><div class="row"><label class="chk">X<input type="number" min="0" ${a('x')} value="${+p.x||0}" style="width:5em"></label><label class="chk">Y<input type="number" min="0" ${a('y')} value="${+p.y||0}" style="width:5em"></label><button type="button" ${pick}>マップで選ぶ</button></div>`;
 const bgmFields=(a,p)=>`<select ${a('track')} aria-label="曲"><option value=""${!p.track?' selected':''}>止める</option><option value="map"${p.track==='map'?' selected':''}>マップの曲に戻す</option>${(P.bgms||[]).map(b=>`<option value="${esc(b.id)}"${p.track===b.id?' selected':''}>${esc(b.name)}</option>`).join('')}</select><p class="note" style="margin:0">変えた曲は、別のマップへ移るか「マップの曲に戻す」まで流れます。</p>`;
 const stateFields=(a,p)=>`<div class="row"><select ${a('state')} aria-label="状態異常" style="flex:1"><option value="">（治すとき：すべて）</option>${(P.states||[]).map(x=>`<option value="${esc(x.id)}"${p.state===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select><select ${a('on')} aria-label="する/治す"><option value="1"${p.on?' selected':''}>にする</option><option value="0"${p.on?'':' selected'}>を治す</option></select></div>`;
@@ -1661,6 +1664,7 @@ function evEntryHTML(ei,lp,p,pi,len){const k=p.kind||'msg',ref=`${ei}|${lp}|${pi
   else if(k==='vset')body=vsetFields(a,p);
   else if(k==='diary')body=diaryFields(a,p);
   else if(k==='party')body=partyFields(a,p);
+  else if(k==='tint')body=tintFields(a,p,false);
   else if(k==='npc')body=npcCmdFields(a,p,false);
   else if(k==='title')body=titleFields(a,p);
   else if(k==='flag')body=`<div class="row"><select ${a('flag')} aria-label="フラグ" style="flex:1">${flagOpts(p.flag||'')}</select><select ${a('on')} aria-label="ON/OFF"><option value="1"${p.on?' selected':''}>ONにする</option><option value="0"${p.on?'':' selected'}>OFFにする</option></select></div>`;
@@ -1762,7 +1766,7 @@ function renderEvents(){const L=$('#evList');if(!L)return;
 $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.evf){const ev=P.events[+d.ei];ev[d.evf]=t.type==='checkbox'?t.checked:t.value;save()}
   else if(d.ef){const[ei,lp,pi]=d.ef.split('|'),p=evList(+ei,lp)[+pi],k=d.ek;p[k]=t.type==='checkbox'?t.checked:k==='on'?t.value==='1':['enemy','skill','n','x','y','sec'].includes(k)?+t.value:t.value;
-    if((p.kind==='move'&&k==='mode')||(p.kind==='fx'&&k==='fx'))renderEvents();
+    if((p.kind==='move'&&k==='mode')||(p.kind==='fx'&&k==='fx')||(p.kind==='tint'&&k==='k'))renderEvents();
     if(p.kind==='warp'&&k==='map'){const dd=mapById(p.map);if(dd){p.x=Math.min(+p.x||0,dd.map.w-1);p.y=Math.min(+p.y||0,dd.map.h-1)}renderEvents()}save()}
   else if(d.evcond!=null){const e=P.events[+d.evcond],was=needN(e.cond);e.cond=condParse(t.value,e.cond);save();if(was!==needN(e.cond))renderEvents()}
   else if(d.evcondn!=null){const e=P.events[+d.evcondn];if(e.cond)e.cond.n=+t.value||0;save()}
@@ -2645,8 +2649,9 @@ function npcShown(n){const S=G.S;const has=(a,id)=>(a||[]).some(h=>String(h)===S
 function refreshNpcs(){const S=G.S;if(!S||!G.npcs)return;
   const keep=new Map(G.npcs.map(n=>[n.id,n]));G.npcs=RM().npcs.filter(n=>npcShown(n)).map(n=>keep.get(n.id)||(o=>(o._in=o.trig&&o.trig!=='talk'?npcInRange(o):false,o))({...n,dir:+n.dir,mv:null,anim:0,wait:1+Math.random()*2}))}
 // 命令（渡す・特技を覚える・フラグ）を1つ実行して next へ。イベントとNPCの会話で共通
-const CMD_KINDS={npc:'NPCを消す／出す',party:'仲間に加える／外す',diary:'日記に書く',vset:'変数を増やす／減らす',title:'称号を与える／取り上げる',fame:'名声を増やす／減らす',bgm:'BGMを変える',give:'渡す',take:'受け取る（持ち物を減らす）',state:'状態異常にする／治す',skill:'特技を覚える',flag:'フラグ',warp:'場所移動'};
+const CMD_KINDS={tint:'画面の色調',npc:'NPCを消す／出す',party:'仲間に加える／外す',diary:'日記に書く',vset:'変数を増やす／減らす',title:'称号を与える／取り上げる',fame:'名声を増やす／減らす',bgm:'BGMを変える',give:'渡す',take:'受け取る（持ち物を減らす）',state:'状態異常にする／治す',skill:'特技を覚える',flag:'フラグ',warp:'場所移動'};
 function execCmd(p,next){const S=G.S;
+  if(p.kind==='tint'){setTint(p.k&&p.k!=='none'?{k:p.k,c:p.c,s:p.s==null?100:+p.s}:null,p.sec==null?1:+p.sec);next();return}
   if(p.kind==='npc'){const id=p.who==='self'||((p.who==null||p.who==='')&&p.__talk)?G.talkN:p.who===''?null:p.who;if(id!=null){const nf=a=>(a||[]).filter(h=>String(h)!==String(id));S.hid=nf(S.hid);S.shown=nf(S.shown);(p.on!==true?S.hid:S.shown).push(id);refreshNpcs()}next();return}
   if(p.kind==='flag'){if(p.flag)setFlag(p.flag,!!p.on);const L=checkTitles([]);if(L.length){say(L,next);return}next();return}
   if(p.kind==='party'){const d=allyDef(p.ally);if(!d){next();return}if(p.on!==false){const r2=joinAlly(p.ally);hud();if(r2==='full'){say(['これ以上、仲間を連れていけない。'],next);return}if(r2){next();return}say([{text:`${d.name}が仲間に加わった！`,se:'levelup'}],next);return}
@@ -2687,7 +2692,7 @@ function runEvent(ev){const S=G.S;let stopped=false;closeAll();cutTok++;$('#evcu
       if(p.kind==='cutin'){showBg();cutinCmd(p,next);return}
       if(p.kind==='fx'){closeAll();G.mode='menu';$('#hud').hidden=true;$('#evbg').hidden=false;fxCmd(p,next);return}
       if(p.kind==='give'||p.kind==='take'||p.kind==='skill'||p.kind==='state'){showBg();execCmd(p,next);return}
-      if(p.kind==='flag'||p.kind==='npc'){execCmd(p,next);return}
+      if(p.kind==='flag'||p.kind==='npc'||p.kind==='tint'){execCmd(p,next);return}
       if(p.kind==='fame'||p.kind==='vset'||p.kind==='title'||p.kind==='diary'||p.kind==='party'){showBg();execCmd(p,next);return}
       if(p.kind==='warp'){closeAll();$('#evbg').hidden=true;warpTo(p,()=>{showBg();next()});return}
       if(p.kind==='battle'){const e=P.enemies[+p.enemy];if(!e){next();return}closeAll();startBattle(e,null,{loseOk:!!p.loseOk,win:next,lose:next,extra:[p.enemy2,p.enemy3].filter(v=>v!==''&&v!=null).map(v=>P.enemies[+v]).filter(Boolean)});return}
@@ -2706,7 +2711,19 @@ function afterStep(){stepStates();const S=G.S,M=RM(),m=M.map,z=m.z[S.y*m.w+S.x],
   if(z&&pool.length&&!(TEST.noEnc&&!PLAYER)&&Math.random()<Math.max(0,1+fxSum('enc')/100)/12*(rv?(rv.enc==null?50:+rv.enc)/100:1)){G.held=-1;G.encZone=z;startBattle(pickFreq(pool),null,null,pool)}}
 const pos=e=>e.mv?[e.x+(e.mv.tx-e.x)*e.mv.t,e.y+(e.mv.ty-e.y)*e.mv.t]:[e.x,e.y];
 const frame=e=>e.mv?(Math.floor(e.anim*6)%2):(e===G.S?!!(P.idle||{}).player:(P.idle||{}).npc!==false&&!e.noIdle)?(Math.floor(performance.now()/450)%2):0;
-function draw(){if(!TC.length)return;const S=G.S,m=RM().map,VW=11,VH=7,[px,py]=pos(S);
+// 画面の色調：フィールドの絵（キャンバス）だけに色を掛ける。会話や数値の窓には掛からない
+const TINTS={none:['なし',[255,255,255]],dusk:['夕方',[255,170,120]],night:['夜',[95,110,190]],midnight:['真夜中',[45,50,105]],dark:['暗く',[110,110,110]],red:['赤く',[255,70,70]],sepia:['セピア（昔の記憶）',[235,200,150]],green:['毒々しく',[140,230,110]],custom:['好きな色',null]};
+const hexRGB=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||'');return m?[0,2,4].map(i=>parseInt(m[1].substr(i,2),16)):[255,255,255]};
+// 設定 {k,c,s} → 掛ける色 [r,g,b]（強さ s% で白と混ぜる）
+function tintRGB(t){if(!t||!t.k||t.k==='none')return[255,255,255];const base=t.k==='custom'?hexRGB(t.c):TINTS[t.k]?TINTS[t.k][1]:[255,255,255],s=Math.max(0,Math.min(100,t.s==null?100:+t.s))/100;return base.map(v=>Math.round(255+(v-255)*s))}
+function tintNow(){const S=G.S;if(!S)return[255,255,255];const want=tintRGB(S.tint||((mapById(S.map)||{}).tint)),f=G.tintFade;
+  if(f){const k=Math.min(1,(performance.now()-f.t0)/f.dur);if(k>=1){G.tintFade=null;return want}return f.from.map((v,i)=>Math.round(v+(want[i]-v)*k))}return want}
+function setTint(t,sec){G.tintFade={from:tintNow(),t0:performance.now(),dur:Math.max(1,(+sec||0)*1000)};G.S.tint=t}
+function drawTint(){const c=tintNow();if(c[0]===255&&c[1]===255&&c[2]===255)return;gg.save();gg.globalCompositeOperation='multiply';gg.fillStyle=`rgb(${c})`;gg.fillRect(0,0,gc.width,gc.height);gg.restore()}
+function tintFields(a,t,forMap){return`<div class="row" style="gap:6px;flex-wrap:wrap"><select ${a('k')} aria-label="色調">${Object.entries(TINTS).map(([k,[n]])=>`<option value="${k}"${(t.k||'none')===k?' selected':''}>${forMap||k!=='none'?n:'元に戻す（マップの色調）'}</option>`).join('')}</select>${t.k==='custom'?`<input type="color" ${a('c')} value="${esc(t.c||'#ff4040')}" aria-label="色">`:''}${t.k&&t.k!=='none'?`<label>強さ<input type="number" ${a('s')} min="0" max="100" value="${t.s==null?100:+t.s}" style="width:4.5em">%</label>`:''}${forMap?'':`<label>かける時間<input type="number" ${a('sec')} min="0" max="10" step="0.5" value="${p_sec(t)}" style="width:4.5em">秒</label>`}</div>`}
+const p_sec=t=>t.sec==null?1:+t.sec;
+function draw(){drawField();drawTint()}
+function drawField(){if(!TC.length)return;const S=G.S,m=RM().map,VW=11,VH=7,[px,py]=pos(S);
   let cx=px-(VW-1)/2,cy=py-(VH-1)/2;cx=Math.max(0,Math.min(m.w-VW,cx));cy=Math.max(0,Math.min(m.h-VH,cy));
   gg.fillStyle='#000';gg.fillRect(0,0,gc.width,gc.height);
   const x0=Math.floor(cx),y0=Math.floor(cy);
