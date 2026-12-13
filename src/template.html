@@ -1244,7 +1244,7 @@ const COLS={enemies:[['name','名前','text'],['atk','攻撃','num'],['def','防
   accs:[['name','名前','text'],['lock','扱い','lock'],['mag','魔力','num'],['price','値段','num'],['desc','説明（40字まで）','desc'],['plusMax','強化の上限（0で強化不可）','num'],['plusStep','強化1回で上がる魔力（空欄で自動）','num'],['evolve','上限まで強化すると変わる物','evo']],
   items:[['name','名前','text'],['lock','扱い','lock'],['kind','効果','ikind'],['val','数値（回復量・上がる量）','num'],['stat','上げる能力（能力値を上げるとき）','statk'],['map','見せるマップ（地図のとき）','mapsel'],['lsteps','照らす歩数（明かりのとき）','num'],['lr','明かりの半径マス（明かりのとき）','num'],['cure','治す状態','state','すべて'],['price','値段','num'],['desc','説明（40字まで）','desc']],
   weapons:[['name','名前','text'],['lock','扱い','lock'],['cat','種類','wcat'],['pow','攻撃力','num'],['elem','攻撃の属性','elem'],['price','値段','num'],['desc','説明（40字まで）','desc'],['plusMax','強化の上限（0で強化不可）','num'],['plusStep','強化1回で上がる攻撃力（空欄で自動）','num'],['evolve','上限まで強化すると変わる武器','evo']],
-  skills:[['name','名前','text'],['mp','MP','num'],['base','基本','num'],['rnd','乱数','num'],['mag','魔力倍率','dec'],['atkr','攻撃力倍率','dec'],['elem','属性','elem'],['cats','合う種類','cats'],['heal','効果','kind'],['all','狙う範囲（攻撃のとき）','allk'],['cure','治す状態（効果が「状態異常を治す」のとき）','state','すべて'],['cut','カットイン','cut']]};
+  skills:[['name','名前','text'],['mp','MP','num'],['base','基本','num'],['rnd','乱数','num'],['mag','魔力倍率','dec'],['atkr','攻撃力倍率','dec'],['elem','属性','elem'],['cats','合う種類','cats'],['heal','効果','kind'],['all','狙う範囲（攻撃のとき）','allk'],['cure','治す状態（効果が「状態異常を治す」のとき）','state','すべて'],['cut','カットイン','cut'],['say','使ったときのメッセージ（空なら「特技名！」。{名前}＝使った人の名前。改行もできる）','longtext']]};
 function cellHTML(k,i,c,v){const a=`data-k="${k}" data-i="${i}" data-f="${c[0]}" aria-label="${c[1]}"`;
   if(c[2]==='weapon')return`<select ${a}><option value="-1">指定なし</option>${P.weapons.map((w,j)=>`<option value="${j}"${+v===j?' selected':''}>${esc(w.name)}</option>`).join('')}</select>`;
   if(c[2]==='img'){const src=asset(v);return`<div class="eimg">${src?`<img alt="" src="${src}">`:''}<button data-eimg="${i}">${src?'変更':'読込'}</button>${src?`<button data-eimgdel="${i}" aria-label="絵を外す">✕</button>`:''}</div>`}
@@ -1258,6 +1258,7 @@ function cellHTML(k,i,c,v){const a=`data-k="${k}" data-i="${i}" data-f="${c[0]}"
   if(c[2]==='desc')return`<textarea ${a} class="dsc" maxlength="40" rows="2">${esc(v||'')}</textarea>`;
   if(c[2]==='wcat'){const cs=[...new Set([...(P.wcats||[]),...(v?[v]:[])])];return`<select ${a}><option value="">なし</option>${cs.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}</select>`}
   if(c[2]==='cats'){const cs=[...new Set([...(P.wcats||[]),...(v||[])])];return`<div class="skc">${cs.map(x=>`<label><input type="checkbox" data-skcat="${i}" value="${esc(x)}"${(v||[]).includes(x)?' checked':''}>${esc(x)}</label>`).join('')}</div>`}
+  if(c[2]==='longtext')return`<textarea ${a} rows="2" placeholder="例：{名前}は剣を高く掲げた！\n「天地一閃！」" style="min-width:12em">${esc(v||'')}</textarea>`;
   if(c[2]==='dec')return`<input ${a} type="number" step="0.1" min="0" value="${esc(v??0)}">`;
   if(c[2]==='allk')return`<select ${a}><option value="0"${+v?'':' selected'}>敵1体</option><option value="1"${+v?' selected':''}>敵全体</option></select>`;
   if(c[2]==='chk')return`<input type="checkbox" ${a}${v?' checked':''}>`;
@@ -2547,13 +2548,15 @@ function battleMenu(){if(!G.E)return;restoreHero();const L=partyActors().filter(
   menu($('#sub'),['戦闘','特技','道具','逃走','装備'].map(t=>({t})),i=>{
     if(i===0)chooseFoe(()=>act(pAttack));
     else if(i===1)bSkills();else if(i===2)items(true);else if(i===3)flee();else if(i===4)equip(true)},()=>{if(G.ci>0){G.ci--;G.bq.pop();battleMenu()}})}
+// 特技を使ったときの1行目：設定があればそれ、なければ「特技名！」（敵なら「敵の特技名！」）
+function skHead(k,who,foe){const t=String(k.say||'').trim();if(t)return fill(t.replace(/\{名前\}/g,who))+'\n';return foe?`${who}の${k.name}！\n`:`${k.name}！\n`}
 function bSkills(){const S=G.S,sk=learned();const sl=stFlag('noskill');if(sl){say([{text:`${S.name}は${sl.name}で特技が使えない！`,se:'buzzer'}],battleMenu);return}if(!sk.length){say(['特技をまだ覚えていない。'],battleMenu);return}$('#msg').hidden=true;
   menu($('#sub'),sk.map(s=>({t:`${s.name}（${mpCost(s)}）`})),i=>{const s=sk[i];
     if(S.mp<mpCost(s)){say([{text:'MPが足りない。',se:'buzzer'}],battleMenu);return}
-    const atkSk=!+s.heal;if(atkSk&&+s.all){act(()=>{S.mp-=mpCost(s);const out=[];let first=true;for(const e of aliveFoes()){G.E=e;const h=hitEnemy(skillPow(s),s.elem||'',false);out.push({text:(first?`${s.name}！\n`:'')+`${e.name}に${h.d}の傷。${h.note}`,fx:'hit',tgt:e,se:'hit',...(first?{cut:s.cut,cside:'l'}:{})});first=false}return out});return}
+    const atkSk=!+s.heal;if(atkSk&&+s.all){act(()=>{S.mp-=mpCost(s);const out=[];let first=true;for(const e of aliveFoes()){G.E=e;const h=hitEnemy(skillPow(s),s.elem||'',false);out.push({text:(first?skHead(s,S.name):'')+`${e.name}に${h.d}の傷。${h.note}`,fx:'hit',tgt:e,se:'hit',...(first?{cut:s.cut,cside:'l'}:{})});first=false}return out});return}
     const fnSk=()=>{S.mp-=mpCost(s);let v=skillPow(s);
-      const Tg=G.T||S;if(+s.heal===2){const ok=withActor(Tg,()=>cureState(s.cure||''));return{text:`${s.name}！\n${Tg!==S?Tg.name+'の':''}${ok?(s.cure?(stateOf(s.cure)||{}).name+'が治った。':'体が元に戻った。'):'しかし、何も起こらなかった。'}`,se:ok?'heal':'',cut:s.cut,cside:'l'}}
-      if(+s.heal){if(Tg.hp<=0)return{text:`${s.name}！\nしかし、${Tg.name}は気絶していて効かない。`,se:'miss'};const b=Tg.hp;Tg.hp=Math.min(Tg.maxhp,Tg.hp+v);return{text:`${s.name}！\n${Tg!==S?Tg.name+'の':''}HPが${Tg.hp-b}回復した。`,se:'heal',cut:s.cut,cside:'l'}}const h=hitEnemy(v,s.elem||'',false);return{text:`${s.name}！\n${G.E.name}に${h.d}の傷。${h.note}`,fx:'hit',se:'hit',cut:s.cut,cside:'l'}};const doIt=()=>act(fnSk);
+      const Tg=G.T||S;if(+s.heal===2){const ok=withActor(Tg,()=>cureState(s.cure||''));return{text:`${skHead(s,S.name)}${Tg!==S?Tg.name+'の':''}${ok?(s.cure?(stateOf(s.cure)||{}).name+'が治った。':'体が元に戻った。'):'しかし、何も起こらなかった。'}`,se:ok?'heal':'',cut:s.cut,cside:'l'}}
+      if(+s.heal){if(Tg.hp<=0)return{text:`${skHead(s,S.name)}しかし、${Tg.name}は気絶していて効かない。`,se:'miss'};const b=Tg.hp;Tg.hp=Math.min(Tg.maxhp,Tg.hp+v);return{text:`${skHead(s,S.name)}${Tg!==S?Tg.name+'の':''}HPが${Tg.hp-b}回復した。`,se:'heal',cut:s.cut,cside:'l'}}const h=hitEnemy(v,s.elem||'',false);return{text:`${skHead(s,S.name)}${G.E.name}に${h.d}の傷。${h.note}`,fx:'hit',se:'hit',cut:s.cut,cside:'l'}};const doIt=()=>act(fnSk);
     if(atkSk)chooseFoe(doIt,bSkills);else if(partyActors().length>1){const me=G.S;pickActor(ta=>{G.S=me;G.bq=G.bq||[];G.bq.push({a:me,fn:fnSk,tg:G.E,ta});G.ci=(G.ci||0)+1;battleMenu()},()=>{G.S=me;bSkills()},{alive:false})}else doIt()},()=>{pop();battleMenu()})}
 function playerRes(elem){if(!elem)return 100;let m=null;for(const g of [W(),AR(),AC()]){const v=(g.res||{})[elem];if(v!=null)m=m==null?+v:Math.min(m,+v)}return m==null?100:m}
 function hurtPlayer(v,elem){const S=G.S,pc=playerRes(elem);v=Math.max(0,Math.floor(v*pc/100));if(godOn()){return{d:v,note:'\n（テスト：HPは減らない）'}}let note=!elem||pc===100?'':pc===0?'\nまったく効かない！':pc<100?'\n装備が守ってくれた！':'\nひどく効いた！';
@@ -2569,10 +2572,10 @@ function enemyTurn(){const E=G.E,S=G.S;
   {const ec=eFlag('confuse');if(ec){const k=r(3);if(k===1)return{text:`${E.name}は${ec.name}している……`,se:'miss'};if(k===2){const d=Math.max(1,dmg(eAtk(),+E.def));E.hp-=d;return{text:`${E.name}は${ec.name}して自分を攻撃した！\n${E.name}に${d}の傷。`,fx:'hit',se:'hit'}}}}
   // 特技：上から順に確率を調べ、当たったものを使う（回復はHPが減っているときだけ）
   for(const k of eFlag('noskill')?[]:E.skills||[]){if(k.kind==='heal'&&E.hp>=E.maxhp)continue;if(!(r(100)<(+k.rate||0)))continue;const v=(+k.base||0)+r(+k.rnd||0);
-    if(k.kind==='heal'){const b=E.hp;E.hp=Math.min(E.maxhp,E.hp+v);return{text:`${E.name}の${k.name}！\n${E.name}のHPが${E.hp-b}回復した。`,se:'heal',cut:k.cut,cside:'r'}}
-    if(r(100)<fxSum('evade'))return{text:`${E.name}の${k.name}！\n${S.name}は身をかわした！`,se:'miss',cut:k.cut,cside:'r'};
+    if(k.kind==='heal'){const b=E.hp;E.hp=Math.min(E.maxhp,E.hp+v);return{text:`${skHead(k,E.name,1)}${E.name}のHPが${E.hp-b}回復した。`,se:'heal',cut:k.cut,cside:'r'}}
+    if(r(100)<fxSum('evade'))return{text:`${skHead(k,E.name,1)}${S.name}は身をかわした！`,se:'miss',cut:k.cut,cside:'r'};
     const hp_=hurtPlayer(v,k.elem||'');let ex='';if(S.hp>0&&hp_.d>0&&k.state&&r(100)<(+k.srate||0)&&!blockState(k.state,m=>ex+=m)&&addState(k.state))ex=`\n${S.name}は${stateOf(k.state).name}におかされた！`;
-    return{text:`${E.name}の${k.name}！\n${S.name}は${hp_.d}の傷を受けた。${hp_.note}${ex}`,se:'crit',cut:k.cut,cside:'r'}}
+    return{text:`${skHead(k,E.name,1)}${S.name}は${hp_.d}の傷を受けた。${hp_.note}${ex}`,se:'crit',cut:k.cut,cside:'r'}}
   if(chance(+E.miss))return{text:`${E.name}の攻撃はそれた。`,se:'miss'};
   if(r(100)<fxSum('evade'))return{text:`${S.name}は身をかわした！`,se:'miss'};
   let d,pre='';if(chance(+E.crit)){pre=`${E.name}の痛恨の一撃！\n`;d=eAtk()}else d=dmg(eAtk(),def());const hp_=hurtPlayer(d,E.elem||'');d=hp_.d;pre+='';let ex=hp_.note;if(S.hp>0&&d>0&&E.inflict&&r(100)<(+E.irate||0)&&!blockState(E.inflict,m=>ex+=m)&&addState(E.inflict))ex+=`\n${S.name}は${stateOf(E.inflict).name}におかされた！`;return{text:`${pre}${S.name}は${d}の傷を受けた。${ex}`,se:pre?'crit':'damage'}}
