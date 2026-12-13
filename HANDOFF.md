@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 110）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 111）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -41,11 +41,12 @@
 - NPC の表示は npcShown(n)：倒した／命令で消した(S.hid)／「最初は出さない」(n.hide0 と S.shown)／出てくる条件 condOK(n.cond)。
 - NPCの発動 n.trig：talk（話しかけ）／touch（となり）／near（n.range マス以内）。npcAuto() が範囲に入った瞬間に talkTo(n) を呼ぶ（_in で入り直しまで再発動しない）。動き n.move='chase' は n.see マス以内なら近づく（速さ n.spd）。
 - キャラ画像：自分で足した絵は P.sprites（cat でカテゴリー）。標準の絵（girl と NPC_STYLES）は SHEET0 が元で、P.spriteOver[id] に name/cat/asset（差し替え）/hide を持つ。カテゴリー名は P.spriteCats。
+- 画像の読み込み（キャラ画像・顔・全身絵・敵）では、背景を抜いたあと dropCornerMarks() で四隅の小さな離れた塊（AIの透かし等）を消す。
 - 先頭の見た目 leaderSprite() は、並び順で最初の気絶していない人。
 - 書き出したゲームは、最初に「画面のボタン／キーボード」を聞き、キーボードなら画面を最大に（body.kb）。
 
 ## テスト（Playwright, Python）
-- `build/test.html` には window.__frame（歩きの絵の番号）, __cam / __mc（マップ編集のカメラとキャンバス。座標→画面位置の計算に使う）, __leader（先頭の歩く絵）, window.__G（ゲームの状態）, __getP（作品データ）, __sb（戦闘開始）, __put（素材登録）, __run（イベント実行）, __status, __cond, __startAt, __sync, __pf がある。
+- `build/test.html` には window.__frame（歩きの絵の番号）, __asset（素材の中身）, __cam / __mc（マップ編集のカメラとキャンバス。座標→画面位置の計算に使う）, __leader（先頭の歩く絵）, window.__G（ゲームの状態）, __getP（作品データ）, __sb（戦闘開始）, __put（素材登録）, __run（イベント実行）, __status, __cond, __startAt, __sync, __pf がある。
 - 画面幅 412 と 360 で確かめるのが基本。fonts.googleapis.com に届かないエラーは環境のせいなので無視してよい。
 
 ## 直すときの注意（過去につまずいた所）

@@ -1783,6 +1783,16 @@ $('#stillFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';i
   let src=c.toDataURL('image/webp',.88);if(!src.startsWith('data:image/webp'))src=c.toDataURL('image/jpeg',.88);
   P.stills.push({id:'st'+Date.now().toString(36),name:f.name.replace(/\.[^.]+$/,'').slice(0,20)||'スチル',asset:putAsset(src)});stillsChanged();save()};
 // 8コマのシートを読み込み、白い背景を透明にして 512x64 に揃える
+// 角の小さな離れた点（AIの透かしマークなど）を消す。背景を抜いたあとに使う。
+// 範囲 [rx, rx+rw) の中で、つながった不透明な塊を調べ、四隅（幅・高さの22%）に収まる小さな塊（一番大きい塊の3%未満）を透明にする。
+function dropCornerMarks(p,W,H,rx=0,rw=W){const lab=new Int32Array(rw*H),comps=[];let big=0;
+  for(let y=0;y<H;y++)for(let x=0;x<rw;x++){const li=y*rw+x;if(lab[li]||p[(y*W+rx+x)*4+3]<=20)continue;const id=comps.length+1,st=[li];lab[li]=id;let n=0,x0=x,x1=x,y0=y,y1=y;
+    while(st.length){const k=st.pop(),kx=k%rw,ky=k/rw|0;n++;if(kx<x0)x0=kx;if(kx>x1)x1=kx;if(ky<y0)y0=ky;if(ky>y1)y1=ky;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=kx+dx,ny=ky+dy;if(nx<0||ny<0||nx>=rw||ny>=H)continue;const nk=ny*rw+nx;if(lab[nk]||p[(ny*W+rx+nx)*4+3]<=20)continue;lab[nk]=id;st.push(nk)}}
+    comps.push({n,x0,x1,y0,y1});if(n>big)big=n}
+  const cw=rw*.22,ch=H*.22,kill=new Set();let cut=0;
+  comps.forEach((c,i)=>{if(c.n>=big*.03||c.n===big)return;const L=c.x1<cw,R=c.x0>=rw-cw,T=c.y1<ch,B=c.y0>=H-ch;if((L||R)&&(T||B)){kill.add(i+1);cut++}});
+  if(cut)for(let k=0;k<lab.length;k++)if(kill.has(lab[k]))p[((k/rw|0)*W+rx+k%rw)*4+3]=0;return cut}
 $('#faceFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const url=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
   const im=await load(url);if(!im)return;const S=192,sq=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');
   g.drawImage(im,(im.width-sq)/2,(im.height-sq)/2,sq,sq,0,0,S,S);
@@ -1790,6 +1800,7 @@ $('#faceFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const u
   if(p[3]>250&&p[0]>230&&p[1]>230&&p[2]>230){const seen=new Uint8Array(S*S),q=[];for(let k=0;k<S;k++)q.push(k,(S-1)*S+k,k*S,k*S+S-1);
     while(q.length){const i=q.pop();if(seen[i])continue;seen[i]=1;if(p[i*4]<215||p[i*4+1]<215||p[i*4+2]<215||p[i*4+3]<250)continue;p[i*4+3]=0;
       const x=i%S,y=i/S|0;if(x)q.push(i-1);if(x<S-1)q.push(i+1);if(y)q.push(i-S);if(y<S-1)q.push(i+S)}g.putImageData(d,0,0)}
+  if(dropCornerMarks(p,S,S))g.putImageData(d,0,0);
   let src=c.toDataURL('image/webp',0.9);if(!src.startsWith('data:image/webp'))src=c.toDataURL('image/png');
   const name=f.name.replace(/\.[^.]+$/,'').slice(0,20)||'顔';P.faces=P.faces||[];P.faces.push({id:'fc'+Date.now(),name,asset:putAsset(src)});e.target.value='';renderDB();save()};
 // 全身絵：白か透明の背景を抜いて、余白を切り詰め、高さ480にそろえる
@@ -1799,6 +1810,7 @@ $('#portraitFile').onchange=async e=>{const f=e.target.files[0];e.target.value='
   const d=g.getImageData(0,0,W,H),p=d.data,cs=[0,W-1,(H-1)*W,(H-1)*W+W-1];
   if(cs.every(i=>p[i*4+3]>250&&p[i*4]>230&&p[i*4+1]>230&&p[i*4+2]>230)){const seen=new Uint8Array(W*H),q=[];for(let x=0;x<W;x++)q.push(x,(H-1)*W+x);for(let y=0;y<H;y++)q.push(y*W,y*W+W-1);
     while(q.length){const i=q.pop();if(seen[i])continue;seen[i]=1;if(p[i*4]<215||p[i*4+1]<215||p[i*4+2]<215)continue;p[i*4+3]=0;const x=i%W,y=i/W|0;if(x)q.push(i-1);if(x<W-1)q.push(i+1);if(y)q.push(i-W);if(y<H-1)q.push(i+W)}}
+  dropCornerMarks(p,W,H);
   let x0=W,y0=H,x1=-1,y1=-1;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(p[(y*W+x)*4+3]>20){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
   if(x1<0)return;g.putImageData(d,0,0);const cw=x1-x0+1,ch=y1-y0+1,s=480/ch,o=document.createElement('canvas');o.width=Math.round(cw*s);o.height=480;o.getContext('2d').drawImage(c,x0,y0,cw,ch,0,0,o.width,480);
   let src=o.toDataURL('image/webp',.88);if(!src.startsWith('data:image/webp'))src=o.toDataURL('image/png');
@@ -1818,6 +1830,7 @@ $('#enemyFile').onchange=async e=>{const f=e.target.files[0],idx=pendingEnemy;e.
   else{if(opaque&&white){const seen=new Uint8Array(W*H),q=[];for(let x=0;x<W;x++)q.push(x,(H-1)*W+x);for(let y=0;y<H;y++)q.push(y*W,y*W+W-1);
       while(q.length){const i=q.pop();if(seen[i])continue;seen[i]=1;if(p[i*4]<215||p[i*4+1]<215||p[i*4+2]<215)continue;p[i*4+3]=0;
         const x=i%W,y=i/W|0;if(x)q.push(i-1);if(x<W-1)q.push(i+1);if(y)q.push(i-W);if(y<H-1)q.push(i+W)}}
+    dropCornerMarks(p,W,H);
     let x0=W,y0=H,x1=-1,y1=-1;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(p[(y*W+x)*4+3]>20){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
     if(x1<0)return;g.putImageData(d,0,0);const cw=x1-x0+1,ch=y1-y0+1,s=Math.min(400/ch,600/cw);
     out=document.createElement('canvas');out.width=Math.round(cw*s);out.height=Math.round(ch*s);out.getContext('2d').drawImage(c,x0,y0,cw,ch,0,0,out.width,out.height)}
@@ -1834,6 +1847,7 @@ async function spriteIn(e){const f=e.target.files[0];if(!f)return;const url=awai
     for(let fi=0;fi<8;fi++)for(let x=fi*64;x<fi*64+64;x++)q.push(x,(h-1)*512+x);for(let y=0;y<h;y++)for(let fi=0;fi<8;fi++)q.push(y*512+fi*64,y*512+fi*64+63);
     while(q.length){const i=q.pop();if(seen[i])continue;seen[i]=1;const r=p[i*4],gg=p[i*4+1],b=p[i*4+2];if(Math.abs(r-bg[0])+Math.abs(gg-bg[1])+Math.abs(b-bg[2])>70)continue;p[i*4+3]=0;
       const x=i%512,y=i/512|0;if(x%64)q.push(i-1);if(x%64<63)q.push(i+1);if(y)q.push(i-512);if(y<h-1)q.push(i+512)}g.putImageData(d,0,0)}
+  {let cut=0;for(let fi=0;fi<8;fi++)cut+=dropCornerMarks(p,512,h,fi*64,64);if(cut)g.putImageData(d,0,0)}
   const src=c.toDataURL('image/png');e.target.value='';
   if(spReplace){const rid=spReplace;spReplace=null;const sp=spEntry(rid);if(sp){dropAsset(sp.asset);sp.asset=putAsset(src);SHEETS[rid].img=await load(src)}else if(SHEET0[rid]){const o=spOver(rid);if(o.asset)dropAsset(o.asset);o.asset=putAsset(src);await applySpriteOver()}renderDB();drawMap();save();return}
   const id='sp'+Date.now(),name=f.name.replace(/\.[^.]+$/,'').slice(0,20)||'キャラ';
