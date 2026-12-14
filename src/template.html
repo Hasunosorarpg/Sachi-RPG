@@ -2751,7 +2751,7 @@ function curBbg(){const S=G.S;if(!S)return null;const m=RM();if(!m)return null;c
   if(!bbgById(id))id=(nt&&bbgById(md.bbgN)?md.bbgN:'')||md.bbg||'';const b=bbgById(id);if(!b)return null;
   if(!BBGC[id]){const im=new Image();im.onload=()=>{if(G.E)drawBattle()};im.src=asset(b.asset)||'';BBGC[id]=im}return BBGC[id]}
 function enemyImg(ref){const src=asset(ref);if(!src)return null;if(!ECACHE[ref]){const im=new Image();im.onload=()=>{if(G.E&&(G.EN||[G.E]).some(e=>e.img===ref))drawBattle();drawEnPv()};im.src=src;ECACHE[ref]=im}return ECACHE[ref]}
-function drawBattle(ov){const L=G.EN||(G.E?[G.E]:[]);if(!L.length)return;const aOf=e=>ov&&ov.e===e?ov.a:(e.gone?0:1);
+function drawBattle(ov){const L=G.EN||(G.E?[G.E]:[]);if(!L.length)return;const aOf=e=>ov&&ov.e===e?ov.a:e._cr!=null?1:(e.gone?0:1);
   if(L.length===1){drawEnemy(L[0],aOf(L[0]));return}
   const g=ECNV.getContext('2d');drawEnemy({name:'',img:'',gone:1},0,ECNV,G.bbgImg,true);const n=L.length,sc=n===2?.82:.68;
   L.forEach((e,i)=>{const cx=480*(i+1)/(n+1)+480*(+e.ox||0)/100/n;drawFoe(g,e,aOf(e),cx,480*.92/n,sc);if(e.base&&aOf(e)>0){g.setTransform(2,0,0,2,0,0);g.font='bold 13px sans-serif';g.textAlign='center';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.7)';const tx=e.name.slice(-1);g.strokeText(tx,cx,234);g.fillStyle='#fff';g.fillText(tx,cx,234);g.textAlign='start'}})}
@@ -2768,7 +2768,7 @@ function drawEnemy(e,alpha=e.gone?0:1,cnv=ECNV,bgi=G.bbgImg,bgOnly){const g=cnv.
 function drawFoe(g,e,alpha,cx,maxW,k0){const W2=480,H2=240,R=seeded(String(e.name).split('').reduce((a,c)=>a*31+c.charCodeAt(0),7)&0xffff);
   const im=enemyImg(e.img),ready=im&&im.complete&&im.naturalWidth;g.setTransform(2,0,0,2,0,0);
   if(ready){const h=H2*.9*k0,w=im.naturalWidth*h/im.naturalHeight,k=(+e.size||100)/100,sc=Math.min(1,maxW/w),dw=w*sc*k,dh=h*sc*k,by=H2*(.97-(+e.oy||0)/100);
-    g.globalAlpha=alpha;if(!e.noShadow){g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(cx,by-3,dw*.42,8,0,0,7);g.fill()}g.drawImage(im,cx-dw/2,by-dh,dw,dh);g.globalAlpha=1;return}
+    if(e._cr!=null){crumbleDraw(g,e,im,cx,by,dw,dh);g.globalAlpha=1;return}g.globalAlpha=alpha;if(!e.noShadow){g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(cx,by-3,dw*.42,8,0,0,7);g.fill()}g.drawImage(im,cx-dw/2,by-dh,dw,dh);g.globalAlpha=1;return}
   if(im||alpha<=0)return;g.globalAlpha=alpha;
   g.save();g.translate(cx,128+(1-k0)*40);g.scale(3*k0,3*k0);g.translate(-32,-36);
   if(!e.noShadow){g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(32,62,20,4,0,0,7);g.fill()}
@@ -2783,7 +2783,16 @@ const FX={
   hit(E){E=E||G.E;if(!E)return;clearInterval(fxTimer);let n=0;if(calm){drawBattle();return}
     fxTimer=setInterval(()=>{n++;drawBattle({e:E,a:n%2?0:1});if(n>=6){clearInterval(fxTimer);drawBattle()}},70)},
   vanish(E){E=E||G.E;if(!E)return;clearInterval(fxTimer);E.gone=true;if(calm){drawBattle();return}
-    const t0=performance.now(),go=t=>{const a=Math.max(0,1-(t-t0)/450);drawBattle({e:E,a});if(a>0&&(G.EN||[]).includes(E))requestAnimationFrame(go)};requestAnimationFrame(go)}};
+    const t0=performance.now(),go=t=>{const a=Math.max(0,1-(t-t0)/450);drawBattle({e:E,a});if(a>0&&(G.EN||[]).includes(E))requestAnimationFrame(go)};requestAnimationFrame(go)},
+  crumble(E){E=E||G.E;if(!E)return;clearInterval(fxTimer);E.gone=true;const im=enemyImg(E.img);if(calm||!(im&&im.complete&&im.naturalWidth)||E.imgMode==='scene'){FX.vanish(E);return}
+    let n=0;fxTimer=setInterval(()=>{n++;drawBattle({e:E,a:n%2?0:1});if(n>=8){clearInterval(fxTimer);sfx('explode');const sc=$('#screen');sc.classList.remove('bshake');void sc.offsetWidth;sc.classList.add('bshake');setTimeout(()=>sc.classList.remove('bshake'),760);
+      const t0=performance.now(),go=t=>{E._cr=Math.min(1,(t-t0)/1500);drawBattle();if(E._cr<1&&(G.EN||[]).includes(E))requestAnimationFrame(go);else{delete E._cr;drawBattle()}};requestAnimationFrame(go)}},70)}};
+// 試作版159：ボスを倒すと、白く点滅してから上から少しずつ崩れ落ちる（e._cr＝崩れの進み 0〜1）
+function crumbleDraw(g,e,im,cx,by,dw,dh){const p=e._cr,cols=24,rows=Math.max(8,Math.round(24*dh/dw)),bw=dw/cols,bh=dh/rows,iw=im.naturalWidth/cols,ih=im.naturalHeight/rows,x0=cx-dw/2,y0=by-dh;
+  if(!e.noShadow&&p<1){g.globalAlpha=Math.max(0,1-p*1.4);g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(cx,by-3,dw*.42,8,0,0,7);g.fill()}
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const h=((i*73856093)^(j*19349663))>>>0,rn=(h%1000)/1000,th=.05+.6*(j/rows)+rn*.25,t=(p-th)/.32;if(t>=1)continue;
+    if(t<=0){g.globalAlpha=1;g.drawImage(im,i*iw,j*ih,iw,ih,x0+i*bw,y0+j*bh,bw+.6,bh+.6);continue}
+    g.globalAlpha=1-t;g.drawImage(im,i*iw,j*ih,iw,ih,x0+i*bw+(rn-.5)*t*36,y0+j*bh+t*t*60,bw*(1-t*.4),bh*(1-t*.4))}}
 function mkFoe(e){return{...e,hp:+e.hp,maxhp:+e.hp,st:[],_i:P.enemies.indexOf(e),gone:false,dead:false,fled:false}}
 function buildGroup(e,npc,cb,pool){const L=[e];if(e.imgMode!=='scene'){if(cb&&cb.extra)for(const x of cb.extra){if(x&&L.length<3&&x.imgMode!=='scene')L.push(x)}
     else if(!npc&&!cb){const cap=+((P.zoneMax||{})[G.encZone])||3,lo=Math.min(cap,Math.max(1,+e.gmin||1)),hi=Math.min(3,cap,Math.max(lo,+e.gmax||1)),n=lo+r(hi-lo+1);const mates=(pool||[]).filter(x=>x.imgMode!=='scene');
@@ -2817,7 +2826,7 @@ function bLines(when){const out=[];G.bfired=G.bfired||new Set();(G.EN||[]).forEa
     if(!ok)return;G.bfired.add(key);const nm=e.name;if(String(x.text||'').trim()){const sub=t=>fill(String(t).replace(/\{名前\}/g,nm).replace(/\{主人公\}/g,'{名前}')),dw=sub(x.who||'')||nm;
       // 試作版150：空行でページを分ける。ページの頭が「名前：」なら、そのページだけ話す人が変わる（主人公との掛け合いなど）
       for(const pg of String(x.text).split(/\n[ \t　]*\n/)){const t=pg.replace(/^\n+|\n+$/g,'');if(!t.trim())continue;const m=t.match(/^([^\n：:]{1,16})[：:][ 　]*/);out.push(m?{who:sub(m[1]),text:sub(t.slice(m[0].length))}:{who:dw,text:sub(t)})}}{const r2=lineFx(x,e);if(r2)out.push(r2)}})});return out}
-function deaths(out){for(const e of G.EN||[])if(e.hp<=0&&!e.dead&&!e.fled){e.dead=1;if((G.EN||[]).length>1)out.push({text:`${e.name}を倒した！`,fx:'vanish',tgt:e,se:'defeat'})}}
+function deaths(out){for(const e of G.EN||[])if(e.hp<=0&&!e.dead&&!e.fled){e.dead=1;if((G.EN||[]).length>1)out.push({text:`${e.name}を倒した！`,fx:e.boss?'crumble':'vanish',tgt:e,se:'defeat'})}}
 function foesAct(out){for(const e of G.EN||[]){if(e.hp<=0||e.fled)continue;const al=partyActors().filter(a=>a.hp>0);if(!al.length)break;const tg=al[r(al.length)];G.S=tg;G.E=e;const p=enemyTurn();if(p&&typeof p==='object'){if(!p.tgt)p.tgt=e;if(G.EN.length>1&&!String(p.text).startsWith(e.name))p.text=`${e.name}の攻撃！\n`+p.text}out.push(p);if(tg.hp<=0){tg.st=[...(tg.st||[]).filter(x=>x!=='faint'),'faint'];if(partyActors().length>1)out.push({text:`${tg.name}は気絶した！`,se:'defeat'})}deaths(out)}restoreHero()}
 const partyUp=()=>partyActors().some(a=>a.hp>0);
 function turnEnd(out){restoreHero();G.bq=[];G.ci=0;if(aliveFoes().length&&partyUp()){stateTick(out);deaths(out)}restoreHero();hud();G.bturn=(+G.bturn||0)+1;if(partyUp())out.push(...bLines('end'));const al=aliveFoes();if(al.length)G.E=al[0];
@@ -2898,7 +2907,7 @@ function win(){restoreHero();if((P.bgm||{}).win)playBgm(P.bgm.win,true);const S=
   for(const A of PA)while(A.lv-1<need.length&&A.exp>=need[A.lv-1]){const{a,b,c,q,h,m}=levelUpOnce(A);
     ups.push({text:`${PA.length>1||A!==S?A.name+'は':''}レベル${A.lv}に上がった！\n力+${a}　耐久+${b}\n速さ+${c}　魔力+${q}`,se:'levelup'},`最大HP+${h}　最大MP+${m}`)}
   const npc=G.bnpc;
-  const pg=(G.EN||[]).length>1?[{text:`${foesName(D)}をやっつけた！`,se:'defeat'}]:[{text:`${E.name}を倒した。`,fx:'vanish',tgt:E,se:'defeat'}];for(let k=0;k<lines.length;k+=3)pg.push(lines.slice(k,k+3).join('\n'));pg.push(...ups);checkTitles(tl);pg.push(...tl);
+  const pg=(G.EN||[]).length>1?[{text:`${foesName(D)}をやっつけた！`,se:'defeat'}]:[{text:`${E.name}を倒した。`,fx:E.boss?'crumble':'vanish',tgt:E,se:'defeat'}];for(let k=0;k<lines.length;k+=3)pg.push(lines.slice(k,k+3).join('\n'));pg.push(...ups);checkTitles(tl);pg.push(...tl);
   // 落とす物：確率で手に入る。持てないときは置いていく、同じ武器ならお金に換える
   for(const E of D)if(E.drop&&keyObj(E.drop)&&r(100)<(+E.rate||0)*(1+fxSum('drop')/100)){const k=E.drop,nm=keyName(k),why=canGet(k),d=[`${E.name}は${nm}を落としていった。`];
     if(!why){give(k);d.push(`${nm}を手に入れた！`);d.se='get'}else if(why==='have'){const p=Math.floor(keyPrice(k)/2);S.gold+=p;d.push(`同じ物を持っているので、お金${p}に換えた。`)}
