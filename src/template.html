@@ -649,6 +649,9 @@ if(!P){try{const o=JSON.parse(localStorage.getItem('wuxia-maker-v1'));if(o&&o.v=
 if(!P||P.v!==2)P=sample();
 // ---- マップは複数（P.maps）。P.map・P.npcs・P.evspots・P.warps は「編集中のマップ」を指す（保存には含めない）
 let ED=null;// 編集中のマップのid
+// 試作版141：マップごとの見ていた場所・拡大率と、最後に開いていたマップを覚える（この端末だけ）
+let VIEWS={};try{VIEWS=JSON.parse(localStorage.getItem('rpgmaker-view')||'{}')||{}}catch(e){VIEWS={}}let viewT=0;
+function keepView(){clearTimeout(viewT);viewT=setTimeout(()=>{if(!ED||!camFit)return;VIEWS[ED]={x:+cam.x.toFixed(2),y:+cam.y.toFixed(2),z:+(cam.s/camFit).toFixed(3)};VIEWS._ed=ED;try{localStorage.setItem('rpgmaker-view',JSON.stringify(VIEWS))}catch(e){}},400)}
 const edm=()=>P.maps.find(m=>m.id===ED)||P.maps[0];
 const mapById=id=>P.maps.find(m=>m.id===id);
 const rleE=a=>{const L=[];for(let i=0;i<a.length;){const v=a[i];let n=1;while(i+n<a.length&&a[i+n]===v)n++;L.push(v,n);i+=n}return{L}};
@@ -659,7 +662,7 @@ function bindMaps(){
   if(!Array.isArray(P.maps)){const m0={id:'m1',name:'はじまりの町',map:P.map,npcs:P.npcs||[],evspots:P.evspots||[],warps:[]};delete P.map;delete P.npcs;delete P.evspots;delete P.warps;P.maps=[m0]}
   for(const m of P.maps){m.npcs=m.npcs||[];m.evspots=m.evspots||[];m.warps=m.warps||[];const mm=m.map;for(const k of ['t','z','r'])mm[k]=rleD(mm[k]);if(!Array.isArray(mm.r)||mm.r.length!==mm.w*mm.h)mm.r=Array(mm.w*mm.h).fill(-1)}
   P.start=P.start||{x:0,y:0};if(!mapById(P.start.map))P.start.map=P.maps[0].id;
-  if(!mapById(ED))ED=P.start.map;
+  if(!mapById(ED))ED=(!PLAYER&&VIEWS._ed&&mapById(VIEWS._ed))?VIEWS._ed:P.start.map;
   for(const k of ['map','npcs','evspots','warps'])Object.defineProperty(P,k,{get:()=>edm()[k],set:v=>{edm()[k]=v},enumerable:false,configurable:true})}
 bindMaps();mig14();
 if(P.player.name==='翠蘭')P.player.name='沙知';for(const n of P.npcs)n.type=n.type||'talk';if(P.player.gold==null)P.player.gold=20;
@@ -669,6 +672,7 @@ function toBoxes(str){return String(str||'').split(/\n\s*\n/).map(p=>p.trim()).f
   return m?{who:m[1].trim(),text:[m[2].trim(),...ls.slice(1)].join('\n')}:{who:'',text:p}})}
 function normalize(){bindMaps();mig14();mig6();mig7();mig8();mig9();mig10();mig11();mig12();mig13();mig15();mig16();mig17();mig18();mig19();mig20();mig21();mig22();mig23();mig24();mig25();mig26();mig27();mig28();mig29();mig30();mig31();mig32();mig33();mig34();mig35();mig36();for(const n of P.maps.flatMap(m=>m.npcs)){n.type=n.type||'talk';if(!Array.isArray(n.msgs)){n.msgs=toBoxes(n.text);delete n.text}if(!Array.isArray(n.afterMsgs)){n.afterMsgs=toBoxes(n.after);delete n.after}}}
 normalize();if(!P.faces)P.faces=[];if(!P.mig4){P.mig4=1;for(const e of P.enemies)if(e.name==='野盗'&&!e.img){e.img='builtin:bandit';e.imgMode='cut'}}if(P.player.face==null)P.player.face='沙知';if(P.player.portrait==null)P.player.portrait='builtin:sachi_full';
+if(!PLAYER&&VIEWS._ed&&VIEWS._ed!==ED&&mapById(VIEWS._ed))ED=VIEWS._ed;// 最後に作業していたマップから始める（移行処理で足されるマップにも効くよう、ここでも見る）
 for(const w of P.weapons)if(w.price==null)w.price=Math.max(0,(+w.pow||0)*8);
 if(!P.mig5){P.mig5=1;const m=P.map;if(m.w>4&&m.h>4&&m.t[4*m.w+4]===8&&!P.npcs.some(n=>n.x===4&&n.y===4))P.npcs.push({id:7,x:4,y:4,name:'よろず屋',sprite:'woman',dir:0,move:'fixed',type:'shop',goods:['i0','w2','w3'],msgs:[{who:'よろず屋',text:'いらっしゃいませ！\n武器も薬も、なんでもそろってますよ。'}],afterMsgs:[]})}
 // 道具の一覧・敵の落とす物・持ち物の上限・倉庫番（試作版16）
@@ -992,8 +996,8 @@ function clampCam(W,H){const m=P.map,vw=W/cam.s,vh=H/cam.s;cam.x=vw>=m.w?(m.w-vw
 function zoomAt(f,cx,cy){const{W,H}=camView(),wx=cam.x+cx/cam.s,wy=cam.y+cy/cam.s;cam.s=Math.max(camFit,Math.min(96,cam.s*f));cam.x=wx-cx/cam.s;cam.y=wy-cy/cam.s;clampCam(W,H);drawMap()}
 function drawMap(){if(!TC.length)return;const m=P.map,{W,H}=camView(),dpr=Math.min(3,devicePixelRatio||1);
   if(mc.style.height!==H+'px')mc.style.height=H+'px';if(mc.width!==Math.round(W*dpr)||mc.height!==Math.round(H*dpr)){mc.width=Math.round(W*dpr);mc.height=Math.round(H*dpr)}
-  camFit=Math.min(W/m.w,H/m.h);const key=ED+':'+m.w+'x'+m.h;if(cam.key!==key||!cam.s){cam.key=key;cam.s=camFit;cam.x=0;cam.y=0}cam.s=Math.max(camFit,cam.s);clampCam(W,H);
-  $('#zLbl').textContent=Math.round(cam.s/camFit*100)+'%';
+  camFit=Math.min(W/m.w,H/m.h);const key=ED+':'+m.w+'x'+m.h;if(cam.key!==key||!cam.s){cam.key=key;const v=VIEWS[ED];if(v&&v.z>=1){cam.s=camFit*v.z;cam.x=v.x;cam.y=v.y}else{cam.s=camFit;cam.x=0;cam.y=0}}cam.s=Math.max(camFit,cam.s);clampCam(W,H);
+  $('#zLbl').textContent=Math.round(cam.s/camFit*100)+'%';keepView();
   mg.setTransform(1,0,0,1,0,0);mg.fillStyle='#0b0a1e';mg.fillRect(0,0,mc.width,mc.height);const k=cam.s*dpr/T;mg.setTransform(k,0,0,k,-cam.x*cam.s*dpr,-cam.y*cam.s*dpr);
   const x0=Math.max(0,Math.floor(cam.x)),y0=Math.max(0,Math.floor(cam.y)),x1=Math.min(m.w,Math.ceil(cam.x+W/cam.s)),y1=Math.min(m.h,Math.ceil(cam.y+H/cam.s));
   for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=y*m.w+x;mg.drawImage(TC[m.t[i]]||TC[0],x*T,y*T);

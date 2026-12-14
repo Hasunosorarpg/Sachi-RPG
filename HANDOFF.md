@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 140）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 141）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -78,3 +78,4 @@
 - 試作版138：効果音の合成を作り直し（synth：[波形,高さ,高さ,長さ,音量,開始,lowpass始,終]、seOutでコンプレッサー経由、arpで1オクターブ下を重ねる）。イベント用SE追加（thunder等）。P.seEx=[{id:'sx..',n,asset}] 自作効果音。命令 'se'{se,wait}。fx 'blink'{col,n,spd}。EVCMD_OPTS に tint/tod/npc/read/town が抜けていたのを追加
 - 試作版139：マップの範囲コピー（#zCopy、copyMode 1=なぞって選ぶ/2=タップで貼る、clip={w,h,t,r,z}、clipPasteはundoのstroke形式。capture側のpointerdownで先に受けてcopyGrabで本来の処理を止める）
 - 試作版140：マップ上のボタン列に #zUndo（#undo を押すだけ）
+- 試作版141：localStorage 'rpgmaker-view' = {マップid:{x,y,z(=cam.s/camFit)}, _ed:最後のマップ}。drawMap で keepView()（400ms遅らせて保存）、cam.key が変わった時に復元。bindMaps で ED の初期値に _ed
