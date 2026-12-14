@@ -950,7 +950,7 @@ function catRow(el,cur,pick){if(!el)return;el.innerHTML=[['','すべて'],...til
 function buildPalette(){
   if(brush>=TILES.length)brush=0;const nm=()=>{const t=TILES[brush]||{};$('#palName').textContent=`選択中：${brush}　${t.n||''}${t.w?'':'（通れない）'}`};
   catRow($('#palCats'),palCat,v=>{palCat=v;buildPalette()});
-  $('#pal').innerHTML=TILES.map((t,i)=>`<button data-t="${i}"${inCat(t,palCat)?'':' hidden'} aria-pressed="${i===brush}" title="${esc(t.n)}" aria-label="${i} ${esc(t.n)}"><img alt="" src="${tcUrl(TC[i])}"><span>${i}</span></button>`).join('');nm();
+  $('#pal').innerHTML=tileOrder().map(i=>[TILES[i],i]).map(([t,i])=>`<button data-t="${i}"${inCat(t,palCat)?'':' hidden'} aria-pressed="${i===brush}" title="${esc(t.n)}" aria-label="${i} ${esc(t.n)}"><img alt="" src="${tcUrl(TC[i])}"><span>${i}</span></button>`).join('');nm();
   $$('[data-t]').forEach(b=>b.onclick=()=>{brush=+b.dataset.t;$$('[data-t]').forEach(x=>x.setAttribute('aria-pressed',x===b));nm()});
   $('#zones').innerHTML=ZCOL.map((c,i)=>`<button data-z="${i}" aria-pressed="${i===zoneBrush}"><b style="background:${i?c:'transparent'}"></b>${i}</button>`).join('');
   const zo=()=>{const el=$('#zoneOpt');if(!el)return;if(!zoneBrush){el.innerHTML='';return}const v=((P.zoneMax||{})[zoneBrush])||'';
@@ -1594,13 +1594,16 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&cpState){$('#cellPick').hidd
 let tileSel=0;
 // タイルの使用数：全マップの全マスを数えるのは重い（1024×1024なら100万マス）ので、一度に全タイル分を数えて覚えておく。
 // マップを描けるのは「マップ」タブだけなので、タブを切り替えたとき・タイルを消したときに数え直す。
+// タイルの並び順：番号（マップなどが使う）は変えず、一覧とパレットで見せる順だけを P.tileOrder に持つ
+function tileOrder(){const n=P.tiles.length,seen=new Set(),o=[];for(const i of P.tileOrder||[])if(Number.isInteger(i)&&i>=0&&i<n&&!seen.has(i)){seen.add(i);o.push(i)}for(let i=0;i<n;i++)if(!seen.has(i))o.push(i);return o}
+function tileMove(i,to){const o=tileOrder().filter(x=>x!==i);let k=to==null?o.length:Math.max(0,Math.min(o.length,to));o.splice(k,0,i);P.tileOrder=o}
 let TU=null;
 function tileUses(i){if(!TU){TU=new Map();const add=v=>TU.set(v,(TU.get(v)||0)+1);for(const m of P.maps){for(const v of m.map.t)add(v);for(const v of m.map.r||[])if(v>=0)add(v)}}return TU.get(i)||0}
 // タイルの小さな絵：同じ絵を毎回PNGにし直すと重いので、絵（キャンバス）ごとに覚えておく
 const TCURL=new WeakMap();const tcUrl=c=>{if(!c)return'';let u=TCURL.get(c);if(!u){u=c.toDataURL();TCURL.set(c,u)}return u};
 function renderTiles(){const G2=$('#tileGrid');if(!G2)return;if(tileSel>=P.tiles.length)tileSel=0;
   catRow($('#tgCats'),tgCat,v=>{tgCat=v;renderTiles()});if($('#tileCats')&&document.activeElement!==$('#tileCats'))$('#tileCats').value=(P.tileCats||[]).join('、');
-  G2.innerHTML=P.tiles.map((t,i)=>`<button data-tsel="${i}"${inCat(t,tgCat)?'':' hidden'} class="${t.w?'':'nw'}" aria-pressed="${i===tileSel}" title="${esc(t.n)}" aria-label="${i} ${esc(t.n)}"><img alt="" src="${tcUrl(TC[i])}"><span>${i}</span></button>`).join('');
+  G2.innerHTML=tileOrder().map(i=>[P.tiles[i],i]).map(([t,i])=>`<button data-tsel="${i}"${inCat(t,tgCat)?'':' hidden'} class="${t.w?'':'nw'}" aria-pressed="${i===tileSel}" title="${esc(t.n)}" aria-label="${i} ${esc(t.n)}"><img alt="" src="${tcUrl(TC[i])}"><span>${i}</span></button>`).join('');
   const t=P.tiles[tileSel];if(!t){$('#tileDetail').innerHTML='';return}const s2=t.search||null,u=tileUses(tileSel);
   $('#tileDetail').innerHTML=`<h2>${tileSel}：${esc(t.n)}</h2><div class="tdet"><div style="display:grid;gap:6px"><img alt="" src="${tcUrl(TC[tileSel])}"><button data-timg="1">画像を読込</button>${t.img?`<button data-timgdel="1">${t.base>=0?'標準の絵に戻す':'画像を外す'}</button>`:''}</div>
     <div class="f"><label>名前<input data-tf="n" value="${esc(t.n)}"></label>
@@ -1624,6 +1627,8 @@ function renderTiles(){const G2=$('#tileGrid');if(!G2)return;if(tileSel>=P.tiles
       ${dayOn()?`<label>夜の戦闘の背景（昼と夜が巡るマップで、夜のとき）<select data-tf="bbgN">${bbgOpts(t.bbgN||'','昼と同じ')}</select></label>`:''}
       ${t.bbg&&bbgById(t.bbg)?`<img alt="" src="${asset(bbgById(t.bbg).asset)}" style="width:100%;max-width:240px;aspect-ratio:2/1;object-fit:cover;border:2px solid var(--edge)">`:''}
       ${t.img&&+t.scale>100?'<p class="note" style="margin:0">100%を超えた分は、上や横のマスにはみ出して描かれます（背の高い家具など）。</p>':''}<p class="note" style="margin:0">マップで使われている数：${u}マス</p>
+      <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><span>並び順</span><button data-tmv="-1" aria-label="前へ">◀ 前へ</button><button data-tmv="1" aria-label="後ろへ">後ろへ ▶</button><select data-tmvafter="1" aria-label="このタイルの後ろへ移す"><option value="">…の後ろへ移す</option><option value="top">いちばん前へ</option>${tileOrder().filter(j=>j!==tileSel).map(j=>`<option value="${j}">${j}：${esc(P.tiles[j].n)} の後ろ</option>`).join('')}</select></div>
+      <p class="note" style="margin:0">並び順は、一覧とマップのパレットでの見え方だけです。タイルの番号は変わりません。</p>
       <div class="row"><button data-tdup="1">このタイルを複製</button><button data-tdel="1">このタイルを消す</button></div></div></div>`}
 function renderVehicles(){const el=$('#vehList');if(!el)return;P.vehicles=P.vehicles||[];
   el.innerHTML=P.vehicles.length?P.vehicles.map((v,i)=>{const m=mapById(v.map),a=f=>`data-vh="${i}|${f}"`;return`<div class="stc"><div style="display:grid;gap:4px;justify-items:center"><canvas data-vpv="${i}" width="64" height="64" style="width:64px;height:64px;image-rendering:pixelated;background:#2a6fb0;border:2px solid var(--edge)"></canvas><button data-vimg="${i}">絵を読込</button>${v.img?`<button data-vimgdel="${i}">標準の船に戻す</button>`:''}</div>
@@ -1660,15 +1665,17 @@ $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   if(d.tsel!=null){tileSel=+d.tsel;renderTiles()}
   else if(d.timg){$('#tileImgFile').click()}
   else if(d.timgdel){const t=P.tiles[tileSel];if(t.img)dropAsset(t.img);t.img='';save();refreshTile(tileSel)}
-  else if(d.tdup){const x=P.tiles[tileSel];if(!x)return;const c=JSON.parse(JSON.stringify(x));c.n=(x.n+'（複製）').slice(0,20);if(x.img&&ASSETS[x.img])c.img=putAsset(ASSETS[x.img]);P.tiles.push(c);TILES=P.tiles;tileSel=P.tiles.length-1;save();buildTC().then(()=>{buildPalette();renderTiles();drawMap()});return}
+  else if(d.tmv){const o=tileOrder(),k=o.indexOf(tileSel);tileMove(tileSel,k+(+d.tmv));save();renderTiles();buildPalette();return}
+  else if(d.tdup){const x=P.tiles[tileSel];if(!x)return;const c=JSON.parse(JSON.stringify(x));c.n=(x.n+'（複製）').slice(0,20);if(x.img&&ASSETS[x.img])c.img=putAsset(ASSETS[x.img]);P.tiles.push(c);TILES=P.tiles;{const o=tileOrder();tileMove(P.tiles.length-1,o.indexOf(tileSel)+1)}tileSel=P.tiles.length-1;save();buildTC().then(()=>{buildPalette();renderTiles();drawMap()});return}
   else if(d.tdel){if(P.tiles.length<=1)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent=tileUses(tileSel)?`使われている${tileUses(tileSel)}マスは0番になります。消す？`:'本当に消す？（もう一度押す）';return}
-    const i=tileSel,t=P.tiles[i];if(t.img)dropAsset(t.img);TU=null;P.tiles.splice(i,1);
+    const i=tileSel,t=P.tiles[i];if(t.img)dropAsset(t.img);TU=null;P.tileOrder=tileOrder().filter(x=>x!==i).map(x=>x>i?x-1:x);P.tiles.splice(i,1);
     for(const m of P.maps){m.map.t=m.map.t.map(v=>v===i?0:v>i?v-1:v);if(m.map.r)m.map.r=m.map.r.map(v=>v===i?-1:v>i?v-1:v)}
     for(const x of P.tiles)if(x.search){if(+x.search.to===i)delete x.search;else if(+x.search.to>i)x.search.to--}
     for(const x of P.tiles)if(x.grow){if(+x.grow.to===i)delete x.grow;else if(+x.grow.to>i)x.grow.to--}
     for(const x of P.tiles)if(x.anim){if(+x.anim.to===i)delete x.anim;else if(+x.anim.to>i)x.anim.to--}
     for(const m of P.maps)if(m.ctiles){m.ctiles=m.ctiles.filter(o=>+o.t!==i);m.ctiles.forEach(o=>{if(+o.t>i)o.t--});if(!m.ctiles.length)delete m.ctiles}
     tileSel=Math.max(0,i-1);save();buildTC().then(()=>{renderTiles();buildPalette();drawMap();G.ver=-1})}});
+$('#data').addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.tmvafter||t.value==='')return;const o=tileOrder().filter(x=>x!==tileSel);tileMove(tileSel,t.value==='top'?0:o.indexOf(+t.value)+1);save();renderTiles();buildPalette()});
 $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!d.tf)return;const x=P.tiles[tileSel];if(!x)return;
   if(d.tf==='n'){x.n=t.value;$('#tileDetail h2').textContent=`${tileSel}：${t.value}`}
   else if(d.tf==='w'){x.w=t.checked?1:0;renderTiles()}
