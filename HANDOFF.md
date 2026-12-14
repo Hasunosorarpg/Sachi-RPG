@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 152）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 153）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -91,3 +91,4 @@
 - 試作版150：bLines のセリフを空行でページ分け。各ページ頭の「名前：」で話者を上書き。{主人公}→fill の {名前}（主人公名）
 - 試作版151：n.rEvery（秒、既定5）・n.rLen（秒、既定0.9）。roarOn の idle が使う
 - 試作版152：P.bIntro（open/flash/both/fade/none、既定 open）。battleIntro() が startBattle で #bpic に CSS アニメ（clip-path）、flash は #fade を2回点滅
+- 試作版153：敵の e.boss。startBattle の isBoss＝npc.noFlee か e.boss（ボス曲にも効く）。P.bIntroBoss（red/shake/slow/same、既定 red）。battleIntro(boss)
