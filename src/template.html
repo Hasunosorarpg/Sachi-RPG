@@ -436,7 +436,7 @@ td input[type=color]{min-width:48px;padding:2px}
 #bpic{left:26%;right:2%;top:3%;height:58%;padding:0;overflow:hidden;display:grid;place-items:center}
 #sub.bt{left:2%!important;top:auto!important;bottom:3%;min-width:22%;width:auto;max-width:60%;max-height:74%;font-size:.8em;padding-top:.35em;padding-bottom:.35em;z-index:3;display:flex;flex-direction:column}#sub.bt .lst{flex:1;min-height:0}#sub.bt .opt{line-height:1.38}#screen.battle #msg{left:26%}#hud .psn{color:#c08aff}#hud .dng{color:#ff5a5a}#screen.battle #hud{font-size:.85em}#desc.bt{font-size:inherit}#hud.pty span:nth-child(3n+1){text-align:left}#screen.battle #hud.pty{font-size:.62em}#hud.pty span{white-space:nowrap}
 #bpic canvas{width:100%;height:100%}
-.pal button[hidden],.tgrid button[hidden]{display:none!important}.catrow{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.catrow button{min-height:30px;padding:2px 10px;font-size:13px}.catrow button[aria-pressed=true]{background:var(--acc);color:#000}
+.pal button[hidden],.tgrid button[hidden]{display:none!important}.catrow{display:flex;flex-wrap:nowrap;gap:4px;margin:6px 0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;padding-bottom:4px}.catrow.r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}.catrow.l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px);mask-image:linear-gradient(90deg,transparent,#000 24px)}.catrow.l.r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}.catrow button{min-height:30px;padding:2px 10px;font-size:13px;flex:none;white-space:nowrap}.catrow button[aria-pressed=true]{background:var(--acc);color:#000}
 .bbglist{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}.bbglist figure{margin:0;display:grid;gap:4px}.bbglist img{width:100%;aspect-ratio:2/1;object-fit:cover;border:2px solid var(--edge)}.bbglist .u{font-size:12px;color:var(--dim)}
 .stage,.ctrl,.screen{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .ctrl{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;margin-top:14px}
@@ -978,7 +978,9 @@ function fillEvPick(){const v=$('#evPick').value;$('#evPick').innerHTML=(P.event
 let palCat='',tgCat='';
 const tileCatList=()=>{const L=(P.tileCats||[]).slice();if(P.tiles.some(t=>!t.cat||!L.includes(t.cat)))L.push('未分類');return L};
 const inCat=(t,c)=>!c||(c==='未分類'?!t.cat||!(P.tileCats||[]).includes(t.cat):t.cat===c);
-function catRow(el,cur,pick){if(!el)return;el.innerHTML=[['','すべて'],...tileCatList().map(c=>[c,c])].map(([v,l])=>`<button type="button" data-catv="${esc(v)}" aria-pressed="${cur===v}">${esc(l)}</button>`).join('');el.onclick=e=>{const b=e.target.closest('[data-catv]');if(b)pick(b.dataset.catv)}}
+// 試作版142：カテゴリーは1行の横スクロール。選んでいるものが見える位置へ寄せ、右端まで来たら端のぼかしを消す
+function catFit(el){if(!el)return;const b=el.querySelector('[aria-pressed=true]');if(b){const l=b.offsetLeft-el.offsetLeft,r=l+b.offsetWidth;if(l<el.scrollLeft)el.scrollLeft=l-8;else if(r>el.scrollLeft+el.clientWidth)el.scrollLeft=r-el.clientWidth+24}const f=()=>{el.classList.toggle('r',el.scrollLeft+el.clientWidth<el.scrollWidth-2);el.classList.toggle('l',el.scrollLeft>2)};f();if(!el.dataset.cf){el.dataset.cf=1;el.addEventListener('scroll',f,{passive:true})}}
+function catRow(el,cur,pick){if(!el)return;el.innerHTML=[['','すべて'],...tileCatList().map(c=>[c,c])].map(([v,l])=>`<button type="button" data-catv="${esc(v)}" aria-pressed="${cur===v}">${esc(l)}</button>`).join('');catFit(el);el.onclick=e=>{const b=e.target.closest('[data-catv]');if(b)pick(b.dataset.catv)}}
 function buildPalette(){
   if(brush>=TILES.length)brush=0;const nm=()=>{const t=TILES[brush]||{};$('#palName').textContent=`選択中：${brush}　${t.n||''}${t.w?'':'（通れない）'}`};
   catRow($('#palCats'),palCat,v=>{palCat=v;buildPalette()});
@@ -1389,7 +1391,7 @@ const spCatList=()=>{const ids=Object.keys(SHEETS).filter(i=>!spHidden(i)),L=[];
 // 歩く絵の選択肢：カテゴリーごとにまとめる
 function spriteOpts(sel){return spCatList().map(c=>{const ids=Object.keys(SHEETS).filter(i=>spCatOf(i)===c&&(!spHidden(i)||i===sel));return ids.length?`<optgroup label="${esc(c)}">${ids.map(id=>`<option value="${esc(id)}"${id===sel?' selected':''}>${esc(SHEETS[id].name)}</option>`).join('')}</optgroup>`:''}).join('')}
 function renderSprites(){if(spCat&&!spCatList().includes(spCat))spCat='';
-  $('#spCats').innerHTML=[['','すべて'],...spCatList().map(c=>[c,c])].map(([v,l])=>`<button type="button" data-spc="${esc(v)}" aria-pressed="${spCat===v}">${esc(l)}</button>`).join('');
+  $('#spCats').innerHTML=[['','すべて'],...spCatList().map(c=>[c,c])].map(([v,l])=>`<button type="button" data-spc="${esc(v)}" aria-pressed="${spCat===v}">${esc(l)}</button>`).join('');catFit($('#spCats'));
   if(document.activeElement!==$('#spCatNames'))$('#spCatNames').value=(P.spriteCats||[]).join('、');
   const curCat=id=>SHEETS[id].custom?(spEntry(id)||{}).cat:((P.spriteOver||{})[id]||{}).cat;
   const catSel=id=>`<select data-spcat="${esc(id)}" aria-label="カテゴリー" style="width:100%;min-width:0;margin-bottom:4px"><option value="">${SHEETS[id].custom?'未分類':'標準'}</option>${(P.spriteCats||[]).map(c=>`<option${curCat(id)===c?' selected':''}>${esc(c)}</option>`).join('')}</select>`;
