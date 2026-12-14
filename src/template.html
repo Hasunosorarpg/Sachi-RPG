@@ -173,8 +173,8 @@ main{max-width:1240px;margin:auto;padding:0 max(4vw,14px) 48px}
       <div class="row size"><label>幅 <input id="mw" type="number" min="8" max="1024"></label><label>高さ <input id="mh" type="number" min="8" max="1024"></label><button id="resize">変更</button></div>
       <p class="note">タイルは64×64。草原と山は新しく描いたタイル、ほかは仮のタイルです。</p>
     </div>
-    <div class="mapwrap win"><div class="row zoomrow"><button id="zIn" aria-label="拡大">＋</button><button id="zOut" aria-label="縮小">－</button><button id="zFit">全体</button><button id="zHand" aria-pressed="false">✋ 移動</button><button id="zTest" aria-pressed="false">▶ ここからテスト</button><span id="zLbl" class="note" style="margin:0"></span></div><canvas id="mc"></canvas>
-      <p class="note" style="margin:6px 0 0">2本指で広げる・縮める・動かすこともできます。「✋ 移動」を押している間は、1本指で見る場所を動かせます（塗りません）。</p></div>
+    <div class="mapwrap win"><div class="row zoomrow"><button id="zIn" aria-label="拡大">＋</button><button id="zOut" aria-label="縮小">－</button><button id="zFit">全体</button><button id="zHand" aria-pressed="false">✋ 移動</button><button id="zCopy" aria-pressed="false">⧉ コピー</button><button id="zTest" aria-pressed="false">▶ ここからテスト</button><span id="zLbl" class="note" style="margin:0"></span></div><canvas id="mc"></canvas>
+      <p class="note" style="margin:6px 0 0">2本指で広げる・縮める・動かすこともできます。「✋ 移動」を押している間は、1本指で見る場所を動かせます（塗りません）。「⧉ コピー」を押して範囲を指でなぞると（地面・屋根・エンカウント）、ボタンが「⧉ 貼る」に変わり、タップした所（左上の角）に何度でも貼れます。別のマップにも貼れます。もう一度押すと終わります。</p></div>
   </div>
 </section>
 
@@ -1013,6 +1013,8 @@ function drawMap(){if(!TC.length)return;const m=P.map,{W,H}=camView(),dpr=Math.m
   if(pickWarp){mg.strokeStyle='rgba(255,210,87,.8)';mg.lineWidth=2;for(let x=0;x<=m.w;x++)mg.strokeRect(x*T,0,0,m.h*T);for(let y=0;y<=m.h;y++)mg.strokeRect(0,y*T,m.w*T,0)}
   if(P.start.map===ED){drawChar(mg,P.player.sprite,0,0,P.start.x*T,P.start.y*T);
     mg.fillStyle='rgba(255,210,87,.9)';mg.font='bold 16px sans-serif';mg.fillText('開始',P.start.x*T+4,P.start.y*T+16)}
+  if(copyMode===1&&selA&&selB){const x=Math.min(selA.x,selB.x),y=Math.min(selA.y,selB.y),w=Math.abs(selA.x-selB.x)+1,h=Math.abs(selA.y-selB.y)+1;mg.fillStyle='rgba(90,220,255,.18)';mg.fillRect(x*T,y*T,w*T,h*T);mg.lineWidth=Math.max(3,2*T/cam.s);mg.strokeStyle='#5adcff';mg.strokeRect(x*T,y*T,w*T,h*T)}
+  if(copyMode===2&&clip&&pasteAt&&pasteAt.map===ED){mg.lineWidth=Math.max(3,2*T/cam.s);mg.setLineDash([T/4,T/6]);mg.strokeStyle='#ffd257';mg.strokeRect(pasteAt.x*T,pasteAt.y*T,clip.w*T,clip.h*T);mg.setLineDash([])}
   if(layer!=='tile'&&cam.s>=10){mg.strokeStyle='rgba(0,0,0,.25)';mg.lineWidth=T/cam.s;for(let x=x0;x<=x1;x++)mg.strokeRect(x*T,y0*T,0,(y1-y0)*T);for(let y=y0;y<=y1;y++)mg.strokeRect(x0*T,y*T,(x1-x0)*T,0)}
   mg.setTransform(1,0,0,1,0,0)}
 function cell(ev){const r=mc.getBoundingClientRect(),x=Math.floor(cam.x+(ev.clientX-r.left)/cam.s),y=Math.floor(cam.y+(ev.clientY-r.top)/cam.s);
@@ -1253,8 +1255,22 @@ const PTR=new Map();let pinch=null,pan=null,strokeSnap=false;
 const relXY=e=>{const r=mc.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 function startPinch(){const[a,b]=[...PTR.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1])||1;pinch={d,s:cam.s,mx:(a[0]+b[0])/2,my:(a[1]+b[1])/2,cx:cam.x,cy:cam.y}}
 let testPick=false;
-mc.addEventListener('pointerdown',e=>{if(testPick&&!PTR.size){const c=cell(e);testPick=false;$('#zTest').setAttribute('aria-pressed',false);$('#zLbl').textContent='';if(c)startTestAt(ED,c.x,c.y);return}mc.setPointerCapture(e.pointerId);PTR.set(e.pointerId,relXY(e));
-  if(PTR.size===2){if(npcDrag){if(npcDrag.moved)save();npcDrag=null}if(painting){painting=false;if(strokeSnap)$('#undo').click()}pan=null;startPinch();return}if(PTR.size>2)return;
+// 範囲コピー：1＝なぞって範囲を選ぶ、2＝タップした所（左上）に貼る
+let copyMode=0,clip=null,selA=null,selB=null,copySel=false,pasteAt=null;
+function setCopyMode(v){copyMode=v;$('#zCopy').setAttribute('aria-pressed',v>0);$('#zCopy').textContent=v===1?'⧉ なぞる':v===2?'⧉ 貼る':'⧉ コピー';if(v!==2)pasteAt=null;if(v!==1){selA=selB=null}if(v&&handMode)$('#zHand').click();drawMap()}
+function clipTake(){const m=P.map,x0=Math.min(selA.x,selB.x),y0=Math.min(selA.y,selB.y),w=Math.abs(selA.x-selB.x)+1,h=Math.abs(selA.y-selB.y)+1,c={w,h,t:[],r:[],z:[]};
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y0+y)*m.w+x0+x;c.t.push(m.t[i]);c.r.push(m.r?m.r[i]:-1);c.z.push(m.z?m.z[i]:0)}clip=c}
+function clipPaste(cx,cy){const m=P.map;if(!clip)return;const st={cells:[],map:ED};if(!m.r)m.r=Array(m.w*m.h).fill(-1);if(!m.z)m.z=Array(m.w*m.h).fill(0);
+  for(let y=0;y<clip.h;y++)for(let x=0;x<clip.w;x++){const X=cx+x,Y=cy+y;if(X<0||Y<0||X>=m.w||Y>=m.h)continue;const i=Y*m.w+X,j=y*clip.w+x;
+    for(const k of['t','r','z']){const v=clip[k][j];if(m[k][i]!==v){st.cells.push([k,i,m[k][i]]);m[k][i]=v}}}
+  if(st.cells.length){undo.push(st);if(undo.length>60)undo.shift()}pasteAt={map:ED,x:cx,y:cy};if(typeof TU!=='undefined')TU=null;drawMap();save()}
+$('#zCopy').onclick=()=>{setCopyMode(copyMode?0:1)};
+let copyGrab=null,pasteTap=null;
+mc.addEventListener('pointerdown',e=>{copyGrab=null;if(copyMode&&!PTR.size&&!handMode&&e.button!==1){const c=cell(e);if(!c)return;mc.setPointerCapture(e.pointerId);PTR.set(e.pointerId,relXY(e));copyGrab=e.pointerId;
+  if(copyMode===1){selA=selB={x:c.x,y:c.y};copySel=true;drawMap();return}
+  const[x,y]=relXY(e);pan={x,y,cx:cam.x,cy:cam.y};pasteTap={id:e.pointerId,x,y,c}}},true);
+mc.addEventListener('pointerdown',e=>{if(copyGrab===e.pointerId)return;if(pasteTap)pasteTap=null;if(testPick&&!PTR.size){const c=cell(e);testPick=false;$('#zTest').setAttribute('aria-pressed',false);$('#zLbl').textContent='';if(c)startTestAt(ED,c.x,c.y);return}mc.setPointerCapture(e.pointerId);PTR.set(e.pointerId,relXY(e));
+  if(PTR.size===2){if(copySel){copySel=false;selA=selB=null}if(npcDrag){if(npcDrag.moved)save();npcDrag=null}if(painting){painting=false;if(strokeSnap)$('#undo').click()}pan=null;startPinch();return}if(PTR.size>2)return;
   if(handMode||e.button===1){const[x,y]=relXY(e);pan={x,y,cx:cam.x,cy:cam.y};return}
   if(layer==='cond'&&!pickWarp){ctTap(e);return}
   if(layer==='npc'&&!pickWarp){npcTap(e);return}if(layer==='event'&&!pickWarp){evTap(e);return}if(layer==='warp'||pickWarp){warpTap(e);return}painting=true;strokeSnap=true;if(['tile','roof','zone'].includes(layer)){stroke={cells:[],seen:new Set(),map:ED};undo.push(stroke);if(undo.length>60)undo.shift()}else{stroke=null;snap()}paint(e)});
@@ -1263,8 +1279,10 @@ mc.addEventListener('pointermove',e=>{if(!PTR.has(e.pointerId))return;PTR.set(e.
     const wx=pinch.cx+pinch.mx/pinch.s,wy=pinch.cy+pinch.my/pinch.s;cam.s=Math.max(camFit,Math.min(96,pinch.s*d/pinch.d));cam.x=wx-mx/cam.s;cam.y=wy-my/cam.s;clampCam(W,H);drawMap();return}
   if(pan){const[x,y]=relXY(e),{W,H}=camView();cam.x=pan.cx-(x-pan.x)/cam.s;cam.y=pan.cy-(y-pan.y)/cam.s;clampCam(W,H);drawMap();return}
   if(npcDrag){npcDragMove(e);return}
+  if(copySel&&PTR.size===1){const c=cell(e);if(c&&(c.x!==selB.x||c.y!==selB.y)){selB={x:c.x,y:c.y};drawMap()}return}
   if(painting)paint(e)});
-const ptrEnd=e=>{if(npcDrag&&PTR.has(e.pointerId)){if(npcDrag.moved)save();npcDrag=null}PTR.delete(e.pointerId);if(PTR.size<2)pinch=null;if(!PTR.size){pan=null;painting=false;strokeSnap=false;if(stroke){if(stroke.seen)delete stroke.seen;stroke=null}}};
+const ptrEnd=e=>{if(copySel&&PTR.has(e.pointerId)&&PTR.size===1){copySel=false;clipTake();setCopyMode(2)}
+  if(pasteTap&&pasteTap.id===e.pointerId&&e.type==='pointerup'){const[x,y]=relXY(e);if(Math.hypot(x-pasteTap.x,y-pasteTap.y)<12)clipPaste(pasteTap.c.x,pasteTap.c.y)}if(pasteTap&&pasteTap.id===e.pointerId)pasteTap=null;if(npcDrag&&PTR.has(e.pointerId)){if(npcDrag.moved)save();npcDrag=null}PTR.delete(e.pointerId);if(PTR.size<2)pinch=null;if(!PTR.size){pan=null;painting=false;strokeSnap=false;if(stroke){if(stroke.seen)delete stroke.seen;stroke=null}}};
 mc.addEventListener('pointerup',ptrEnd);mc.addEventListener('pointercancel',ptrEnd);
 mc.addEventListener('wheel',e=>{e.preventDefault();const[x,y]=relXY(e);zoomAt(e.deltaY<0?1.15:1/1.15,x,y)},{passive:false});
 $('#zIn').onclick=()=>{const{W,H}=camView();zoomAt(1.5,W/2,H/2)};$('#zOut').onclick=()=>{const{W,H}=camView();zoomAt(1/1.5,W/2,H/2)};
