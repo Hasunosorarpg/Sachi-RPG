@@ -932,7 +932,7 @@ if(!PLAYER){renderDevlog();const cur=(DEVLOG.log||[])[0];if(cur){let seen='';try
   if(seen&&seen!==cur.ver){$('#dlNewH').textContent=`試作版 ${cur.ver} になりました`;$('#dlNewL').innerHTML=cur.items.map(i=>`<li>${esc(i)}</li>`).join('');$('#dlNew').hidden=false}
   try{localStorage.setItem('rpgmaker-seen-ver',cur.ver)}catch(e){}}
   $('#dlNewOk').onclick=()=>{$('#dlNew').hidden=true};$('#dlNewAll').onclick=()=>{$('#dlNew').hidden=true;$('[data-tab="devlog"]').click()}}
-$$('[data-tab]').forEach(b=>b.onclick=()=>{$$('[data-tab]').forEach(x=>x.classList.toggle('on',x===b));
+$$('[data-tab]').forEach(b=>b.onclick=()=>{TU=null;$$('[data-tab]').forEach(x=>x.classList.toggle('on',x===b));
   $$('.pane').forEach(p=>p.hidden=p.id!==b.dataset.tab);
   if(b.dataset.tab==='play')enterPlay();else{G.active=false;BGM_EL.pause();midiStop();BGM_NOW=''}
   if(b.dataset.tab==='data')renderDB();if(b.dataset.tab==='map')drawMap()});
@@ -950,7 +950,7 @@ function catRow(el,cur,pick){if(!el)return;el.innerHTML=[['','すべて'],...til
 function buildPalette(){
   if(brush>=TILES.length)brush=0;const nm=()=>{const t=TILES[brush]||{};$('#palName').textContent=`選択中：${brush}　${t.n||''}${t.w?'':'（通れない）'}`};
   catRow($('#palCats'),palCat,v=>{palCat=v;buildPalette()});
-  $('#pal').innerHTML=TILES.map((t,i)=>`<button data-t="${i}"${inCat(t,palCat)?'':' hidden'} aria-pressed="${i===brush}" title="${esc(t.n)}" aria-label="${i} ${esc(t.n)}"><img alt="" src="${TC[i]?TC[i].toDataURL():''}"><span>${i}</span></button>`).join('');nm();
+  $('#pal').innerHTML=TILES.map((t,i)=>`<button data-t="${i}"${inCat(t,palCat)?'':' hidden'} aria-pressed="${i===brush}" title="${esc(t.n)}" aria-label="${i} ${esc(t.n)}"><img alt="" src="${tcUrl(TC[i])}"><span>${i}</span></button>`).join('');nm();
   $$('[data-t]').forEach(b=>b.onclick=()=>{brush=+b.dataset.t;$$('[data-t]').forEach(x=>x.setAttribute('aria-pressed',x===b));nm()});
   $('#zones').innerHTML=ZCOL.map((c,i)=>`<button data-z="${i}" aria-pressed="${i===zoneBrush}"><b style="background:${i?c:'transparent'}"></b>${i}</button>`).join('');
   const zo=()=>{const el=$('#zoneOpt');if(!el)return;if(!zoneBrush){el.innerHTML='';return}const v=((P.zoneMax||{})[zoneBrush])||'';
@@ -1592,12 +1592,17 @@ $('#cellPick').addEventListener('click',e=>{if(e.target.id==='cellPick'){$('#cel
 addEventListener('keydown',e=>{if(e.key==='Escape'&&cpState){$('#cellPick').hidden=true;cpState=null}});
 // ---- タイルの編集
 let tileSel=0;
-function tileUses(i){let n=0;for(const m of P.maps){for(const v of m.map.t)if(v===i)n++;for(const v of m.map.r||[])if(v===i)n++}return n}
+// タイルの使用数：全マップの全マスを数えるのは重い（1024×1024なら100万マス）ので、一度に全タイル分を数えて覚えておく。
+// マップを描けるのは「マップ」タブだけなので、タブを切り替えたとき・タイルを消したときに数え直す。
+let TU=null;
+function tileUses(i){if(!TU){TU=new Map();const add=v=>TU.set(v,(TU.get(v)||0)+1);for(const m of P.maps){for(const v of m.map.t)add(v);for(const v of m.map.r||[])if(v>=0)add(v)}}return TU.get(i)||0}
+// タイルの小さな絵：同じ絵を毎回PNGにし直すと重いので、絵（キャンバス）ごとに覚えておく
+const TCURL=new WeakMap();const tcUrl=c=>{if(!c)return'';let u=TCURL.get(c);if(!u){u=c.toDataURL();TCURL.set(c,u)}return u};
 function renderTiles(){const G2=$('#tileGrid');if(!G2)return;if(tileSel>=P.tiles.length)tileSel=0;
   catRow($('#tgCats'),tgCat,v=>{tgCat=v;renderTiles()});if($('#tileCats')&&document.activeElement!==$('#tileCats'))$('#tileCats').value=(P.tileCats||[]).join('、');
-  G2.innerHTML=P.tiles.map((t,i)=>`<button data-tsel="${i}"${inCat(t,tgCat)?'':' hidden'} class="${t.w?'':'nw'}" aria-pressed="${i===tileSel}" title="${esc(t.n)}" aria-label="${i} ${esc(t.n)}"><img alt="" src="${TC[i]?TC[i].toDataURL():''}"><span>${i}</span></button>`).join('');
+  G2.innerHTML=P.tiles.map((t,i)=>`<button data-tsel="${i}"${inCat(t,tgCat)?'':' hidden'} class="${t.w?'':'nw'}" aria-pressed="${i===tileSel}" title="${esc(t.n)}" aria-label="${i} ${esc(t.n)}"><img alt="" src="${tcUrl(TC[i])}"><span>${i}</span></button>`).join('');
   const t=P.tiles[tileSel];if(!t){$('#tileDetail').innerHTML='';return}const s2=t.search||null,u=tileUses(tileSel);
-  $('#tileDetail').innerHTML=`<h2>${tileSel}：${esc(t.n)}</h2><div class="tdet"><div style="display:grid;gap:6px"><img alt="" src="${TC[tileSel]?TC[tileSel].toDataURL():''}"><button data-timg="1">画像を読込</button>${t.img?`<button data-timgdel="1">${t.base>=0?'標準の絵に戻す':'画像を外す'}</button>`:''}</div>
+  $('#tileDetail').innerHTML=`<h2>${tileSel}：${esc(t.n)}</h2><div class="tdet"><div style="display:grid;gap:6px"><img alt="" src="${tcUrl(TC[tileSel])}"><button data-timg="1">画像を読込</button>${t.img?`<button data-timgdel="1">${t.base>=0?'標準の絵に戻す':'画像を外す'}</button>`:''}</div>
     <div class="f"><label>名前<input data-tf="n" value="${esc(t.n)}"></label>
       <label class="chk"><input type="checkbox" data-tf="w"${t.w?' checked':''}>上を歩ける</label>
       <label>動き（2枚以上の絵を交互に出す）<select data-tf="ato"><option value="">動かない</option>${P.tiles.map((x,j)=>j===tileSel?'':`<option value="${j}"${t.anim&&+t.anim.to===j?' selected':''}>${j}：${esc(x.n)} と交互</option>`).join('')}</select></label>
@@ -1657,7 +1662,7 @@ $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else if(d.timgdel){const t=P.tiles[tileSel];if(t.img)dropAsset(t.img);t.img='';save();refreshTile(tileSel)}
   else if(d.tdup){const x=P.tiles[tileSel];if(!x)return;const c=JSON.parse(JSON.stringify(x));c.n=(x.n+'（複製）').slice(0,20);if(x.img&&ASSETS[x.img])c.img=putAsset(ASSETS[x.img]);P.tiles.push(c);TILES=P.tiles;tileSel=P.tiles.length-1;save();buildTC().then(()=>{buildPalette();renderTiles();drawMap()});return}
   else if(d.tdel){if(P.tiles.length<=1)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent=tileUses(tileSel)?`使われている${tileUses(tileSel)}マスは0番になります。消す？`:'本当に消す？（もう一度押す）';return}
-    const i=tileSel,t=P.tiles[i];if(t.img)dropAsset(t.img);P.tiles.splice(i,1);
+    const i=tileSel,t=P.tiles[i];if(t.img)dropAsset(t.img);TU=null;P.tiles.splice(i,1);
     for(const m of P.maps){m.map.t=m.map.t.map(v=>v===i?0:v>i?v-1:v);if(m.map.r)m.map.r=m.map.r.map(v=>v===i?-1:v>i?v-1:v)}
     for(const x of P.tiles)if(x.search){if(+x.search.to===i)delete x.search;else if(+x.search.to>i)x.search.to--}
     for(const x of P.tiles)if(x.grow){if(+x.grow.to===i)delete x.grow;else if(+x.grow.to>i)x.grow.to--}
