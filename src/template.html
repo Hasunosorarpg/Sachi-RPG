@@ -1460,9 +1460,10 @@ $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset,en=P.enemie
   else if(d.ecapc){en.capCrit=t.checked;save()}
   else if(d.eln){const[j,f]=d.eln.split('|'),x=(en.lines||[])[+j];if(!x)return;x[f]=f==='n'||f==='fv'?Math.max(1,+t.value||1):t.value;save();if(f==='on'||f==='fx')renderEnemy()}});
 $('#data').addEventListener('input',e=>{const t=e.target;if(!t.dataset.esz)return;const en=P.enemies[enSel];if(!en)return;en[t.dataset.esz]=+t.value;
-  $(t.dataset.esz==='size'?'#enSzV':'#enOyV').textContent=t.value+(t.dataset.esz==='size'?'%':'');drawEnPv();save()});
+  const k=t.dataset.esz;$(k==='size'?'#enSzV':k==='ox'?'#enOxV':'#enOyV').textContent=k==='ox'?oxTxt(+t.value):t.value+(k==='size'?'%':'');drawEnPv();save()});
+function oxTxt(v){return v===0?'真ん中':v<0?'左へ '+(-v):'右へ '+v}
 $('#data').addEventListener('change',e=>{if(e.target.id==='enPvBg'){enPvBg=e.target.value;drawEnPv()}});
-$('#data').addEventListener('click',e=>{if(!e.target.closest('[data-eszreset]'))return;const en=P.enemies[enSel];if(!en)return;delete en.size;delete en.oy;save();renderEnemy()});
+$('#data').addEventListener('click',e=>{if(!e.target.closest('[data-eszreset]'))return;const en=P.enemies[enSel];if(!en)return;delete en.size;delete en.oy;delete en.ox;save();renderEnemy()});
 function renderEnemy(){const L=$('#tEnemies');if(!L)return;const E=P.enemies;if(enSel>=E.length)enSel=Math.max(0,E.length-1);
   $('#enSel').innerHTML=E.map((e,i)=>`<option value="${i}"${i===enSel?' selected':''}>${esc(e.name)}</option>`).join('')||'<option>（敵がいません）</option>';
   const e=E[enSel];if(!e){L.innerHTML='';return}const col=f=>COLS.enemies.find(c=>c[0]===f);
@@ -1473,9 +1474,10 @@ function renderEnemy(){const L=$('#tEnemies');if(!L)return;const E=P.enemies;if(
       <canvas id="enPv" width="960" height="480" style="width:100%;aspect-ratio:2/1;border:2px solid var(--edge);background:#000"></canvas>
       <label>大きさ <b id="enSzV">${+e.size||100}%</b><input type="range" min="30" max="200" step="5" data-esz="size" value="${+e.size||100}"></label>
       <label>立つ高さ <b id="enOyV">${+e.oy||0}</b><input type="range" min="-20" max="50" step="1" data-esz="oy" value="${+e.oy||0}"></label>
+      <label>横の位置 <b id="enOxV">${oxTxt(+e.ox||0)}</b><input type="range" min="-40" max="40" step="1" data-esz="ox" value="${+e.ox||0}"></label>
       <label>見本の背景（確認用）<select id="enPvBg">${bbgOpts(enPvBg,'標準の草原')}</select></label>
-      <div class="row"><button data-eszreset="1">大きさと高さを元に戻す</button></div>
-      <p class="note" style="margin:0">「立つ高さ」を上げると敵が奥（上）に立ちます。空を飛ぶ敵などに。</p></fieldset>`:''}
+      <div class="row"><button data-eszreset="1">大きさ・高さ・位置を元に戻す</button></div>
+      <p class="note" style="margin:0">「立つ高さ」を上げると敵が奥（上）に立ちます。空を飛ぶ敵などに。「横の位置」で左右にずらせます（何体か出る時は、それぞれの立ち位置からずれます）。</p></fieldset>`:''}
     ${EN_GROUPS.slice(1).map(g=>fs(g)).join('')}
     <fieldset><legend>耐性</legend>${(P.elems||[]).map(x=>{const v=(e.res||{})[x];return`<label>${esc(x)}の効き%<input type="number" min="0" step="10" data-eres="${esc(x)}" value="${v==null?100:+v}"></label>`}).join('')}
       <label>受ける傷の上限<input type="number" min="0" data-ecap="1" value="${+e.cap||''}" placeholder="なし"></label>
@@ -2640,7 +2642,7 @@ function enemyImg(ref){const src=asset(ref);if(!src)return null;if(!ECACHE[ref])
 function drawBattle(ov){const L=G.EN||(G.E?[G.E]:[]);if(!L.length)return;const aOf=e=>ov&&ov.e===e?ov.a:(e.gone?0:1);
   if(L.length===1){drawEnemy(L[0],aOf(L[0]));return}
   const g=ECNV.getContext('2d');drawEnemy({name:'',img:'',gone:1},0,ECNV,G.bbgImg,true);const n=L.length,sc=n===2?.82:.68;
-  L.forEach((e,i)=>{const cx=480*(i+1)/(n+1);drawFoe(g,e,aOf(e),cx,480*.92/n,sc);if(e.base&&aOf(e)>0){g.setTransform(2,0,0,2,0,0);g.font='bold 13px sans-serif';g.textAlign='center';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.7)';const tx=e.name.slice(-1);g.strokeText(tx,cx,234);g.fillStyle='#fff';g.fillText(tx,cx,234);g.textAlign='start'}})}
+  L.forEach((e,i)=>{const cx=480*(i+1)/(n+1)+480*(+e.ox||0)/100/n;drawFoe(g,e,aOf(e),cx,480*.92/n,sc);if(e.base&&aOf(e)>0){g.setTransform(2,0,0,2,0,0);g.font='bold 13px sans-serif';g.textAlign='center';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.7)';const tx=e.name.slice(-1);g.strokeText(tx,cx,234);g.fillStyle='#fff';g.fillText(tx,cx,234);g.textAlign='start'}})}
 function drawEnemy(e,alpha=e.gone?0:1,cnv=ECNV,bgi=G.bbgImg,bgOnly){const g=cnv.getContext('2d'),W2=480,H2=240;
   const im=enemyImg(e.img),ready=im&&im.complete&&im.naturalWidth;
   g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;if(!bgOnly&&ready&&e.imgMode==='scene'&&alpha>=1){g.drawImage(im,0,0,960,480);return}
@@ -2650,7 +2652,7 @@ function drawEnemy(e,alpha=e.gone?0:1,cnv=ECNV,bgi=G.bbgImg,bgOnly){const g=cnv.
   g.fillStyle='#8a6a4a';g.beginPath();g.moveTo(0,150);g.lineTo(90,80);g.lineTo(170,148);g.lineTo(260,96);g.lineTo(360,150);g.lineTo(480,110);g.lineTo(480,150);g.fill()}
   if(bgOnly)return;
   if(ready&&e.imgMode==='scene'){g.setTransform(1,0,0,1,0,0);g.globalAlpha=alpha;g.drawImage(im,0,0,960,480);g.globalAlpha=1;return}
-  drawFoe(g,e,alpha,W2/2,W2*.92,1)}
+  drawFoe(g,e,alpha,W2/2+W2*(+e.ox||0)/100,W2*.92,1)}
 function drawFoe(g,e,alpha,cx,maxW,k0){const W2=480,H2=240,R=seeded(String(e.name).split('').reduce((a,c)=>a*31+c.charCodeAt(0),7)&0xffff);
   const im=enemyImg(e.img),ready=im&&im.complete&&im.naturalWidth;g.setTransform(2,0,0,2,0,0);
   if(ready){const h=H2*.9*k0,w=im.naturalWidth*h/im.naturalHeight,k=(+e.size||100)/100,sc=Math.min(1,maxW/w),dw=w*sc*k,dh=h*sc*k,by=H2*(.97-(+e.oy||0)/100);
