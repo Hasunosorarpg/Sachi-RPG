@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 148）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 149）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -87,3 +87,4 @@
 - 試作版146：n.bimg2・n.roar('idle'|'talk')・n.roarSe。n.bb1/bb2＝元の絵の中での切り抜き位置[x0,y0,x1,y1(割合),縦横比]で2枚を重ねる（bb が無い古いデータは各自の下端合わせ）。G.talkN は talkTo で入り、歩きに戻ると消える。bigImport(f,k2) が読み込み共通
 - 試作版147：標準の顔の改名。P.faces に {id,name,builtin:'沙知'}（絵は BUILTIN_FACES から）。bOver(n) で標準を隠す。faceRename(old,new) が player.face・allies[].face を追従。faceSrc は改名済みの元の名前に null を返す
 - 試作版148：敵の e.noShadow（drawFoe の影を描かない）。チェックは data-enshadow、change で保存
+- 試作版149：「戦闘の背景」の窓（#bbgList・#bbgFile）を data-g="tile" から data-g="art" の最後へ移動。id はそのまま

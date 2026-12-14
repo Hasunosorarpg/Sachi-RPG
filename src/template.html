@@ -302,10 +302,6 @@ td input[type=color]{min-width:48px;padding:2px}
         <p class="note">一覧からタイルを選ぶと、下で詳しく設定できます。画像は真ん中を正方形に切り取って64×64にします。</p></div>
       <div class="win" id="tileDetail"></div>
       <input type="file" id="tileImgFile" accept="image/*" hidden>
-      <div class="win"><h2>戦闘の背景</h2>
-        <div class="bbglist" id="bbgList"></div>
-        <div class="row" style="margin-top:10px"><label class="row" style="gap:6px"><span class="note" style="margin:0">背景の画像を追加（複数選べます）</span><input type="file" id="bbgFile" accept="image/*" multiple></label></div>
-        <p class="note">おすすめは<b>横960×縦480</b>（横2：縦1）。違う比率でも真ん中を切り取って合わせます。敵が立つ地面は下のほうに来るので、下3割くらいは地面にしておくと自然です。<br>使う背景はタイルごとに上の詳細で選びます。タイルで「なし」ならマップの設定、それも無ければ標準の草原です。</p></div>
       <div class="win"><h2>乗り物</h2><div id="vehList" style="display:grid;gap:12px"></div>
         <div class="row" style="margin-top:10px"><button id="vehAdd">乗り物を追加</button></div><input type="file" id="vehFile" accept="image/*" hidden>
         <p class="note">乗り物のマスに歩いて入ると乗り、「通れるタイル」以外の通れるマスへ進むと降ります（乗り物はその場に残ります）。乗っている間は場所移動（ワープ）のマスは働きません。イベントの「場所移動」では自動で降ります。</p></div>
@@ -361,7 +357,7 @@ td input[type=color]{min-width:48px;padding:2px}
     <div class="dbg" data-g="art" hidden>
       <div class="win"><h2>スチル</h2><div class="stills" id="stillList"></div>
         <div class="row" style="margin-top:10px"><label class="row" style="gap:6px"><span class="note" style="margin:0">スチルの画像を追加</span><input type="file" id="stillFile" accept="image/*"></label><button id="stillEnemy">敵の絵からスチルを作る</button></div>
-        <p class="note">スチルは、イベントの会話とカットイン、戦闘での特技のカットインに使います。<br>「絵」を「敵：〇〇」にすると、その敵の今の絵をそのまま使います（敵の絵を替えればスチルも変わります。大きさ・高さの調整も同じ）。<br>「背景」を選ぶと、戦闘の背景（タイルタブで追加）の上に絵を重ねます。背景つきのスチルは横2：縦1で表示します。背景なしの画像スチルは今まで通りです。</p></div>
+        <p class="note">スチルは、イベントの会話とカットイン、戦闘での特技のカットインに使います。<br>「絵」を「敵：〇〇」にすると、その敵の今の絵をそのまま使います（敵の絵を替えればスチルも変わります。大きさ・高さの調整も同じ）。<br>「背景」を選ぶと、戦闘の背景（このページの下の「戦闘の背景」で追加）の上に絵を重ねます。背景つきのスチルは横2：縦1で表示します。背景なしの画像スチルは今まで通りです。</p></div>
       <div class="win"><h2>顔グラフィック</h2>
       <div class="faces" id="faceList"></div>
       <div class="row" style="margin-top:10px">
@@ -378,6 +374,10 @@ td input[type=color]{min-width:48px;padding:2px}
       </div>
       <p class="note">横に8コマ（正面2・左2・右2・後ろ2）並んだ画像を読み込みます。白い背景は自動で透明にします。</p>
     </div>
+      <div class="win"><h2>戦闘の背景</h2>
+        <div class="bbglist" id="bbgList"></div>
+        <div class="row" style="margin-top:10px"><label class="row" style="gap:6px"><span class="note" style="margin:0">背景の画像を追加（複数選べます）</span><input type="file" id="bbgFile" accept="image/*" multiple></label></div>
+        <p class="note">おすすめは<b>横960×縦480</b>（横2：縦1）。違う比率でも真ん中を切り取って合わせます。敵が立つ地面は下のほうに来るので、下3割くらいは地面にしておくと自然です。<br>使う背景は、データベースの「タイル」でタイルごとに選びます。タイルで「なし」ならマップの設定（マップ画面）、それも無ければ標準の草原です。</p></div>
     </div>
   </div>
 </section>
