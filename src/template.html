@@ -540,8 +540,13 @@ function seeded(s){return()=>(s=(s*1103515245+12345)&0x7fffffff)/0x7fffffff}
 // ---- タイル（草原と山は画像、ほかは仮にコードで描く）
 let TC=[],GR=null,MT=null;
 // 1枚分の絵を作る：読み込んだ画像があればそれ、なければ標準の描き方
-async function tileCanvas(t,depth=0){if(t&&t.img&&asset(t.img)){const im=await load(asset(t.img));if(im){const c=document.createElement('canvas');c.width=c.height=T;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
-  const u=t.under!=null&&t.under!==''?P.tiles[+t.under]:null;if(u&&u!==t&&depth<2)g.drawImage(await tileCanvas(u,depth+1),0,0);const k=Math.max(.2,Math.min(2,(+t.scale||100)/100)),w=T*k,ly=(+t.lift||0)*T/100;g.drawImage(im,Math.round((T-w)/2),Math.round(T-w-ly),Math.round(w),Math.round(w));if(k>1)c.ov={im,w:Math.round(w),dx:Math.round((T-w)/2),dy:Math.round(T-w-ly)};return c}}return paintTile(t?+t.base:-1)}
+async function tileCanvas(t,depth=0){if(t&&t.img&&asset(t.img)){let im=await load(asset(t.img));if(im){const c=document.createElement('canvas');c.width=c.height=T;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
+  if(t.flip){const f=document.createElement('canvas');f.width=im.naturalWidth||im.width;f.height=im.naturalHeight||im.height;const fg=f.getContext('2d');fg.translate(f.width,0);fg.scale(-1,1);fg.drawImage(im,0,0);im=f}
+  const u=t.under!=null&&t.under!==''?P.tiles[+t.under]:null;if(u&&u!==t&&depth<2)g.drawImage(await tileCanvas(u,depth+1),0,0);
+  if(t.top&&depth===0){const b=document.createElement('canvas');b.width=b.height=T;b.getContext('2d').drawImage(c,0,0);c.base=b}
+  const k=Math.max(.2,Math.min(2,(+t.scale||100)/100)),w=T*k,ly=(+t.lift||0)*T/100;g.drawImage(im,Math.round((T-w)/2),Math.round(T-w-ly),Math.round(w),Math.round(w));if(k>1)c.ov={im,w:Math.round(w),dx:Math.round((T-w)/2),dy:Math.round(T-w-ly)};
+  if(c.base){const tp=document.createElement('canvas');tp.width=tp.height=T;const tg=tp.getContext('2d');tg.imageSmoothingEnabled=false;tg.drawImage(im,Math.round((T-w)/2),Math.round(T-w-ly),Math.round(w),Math.round(w));c.top=tp}
+  return c}}return paintTile(t?+t.base:-1)}
 async function buildTC(){TC=await Promise.all(P.tiles.map(t=>tileCanvas(t)))}
 function paintTile(id){
   const c=document.createElement('canvas');c.width=T;c.height=T;const g=c.getContext('2d'),R=seeded(id*97+13);
@@ -1624,7 +1629,9 @@ function renderTiles(){const G2=$('#tileGrid');if(!G2)return;if(tileSel>=P.tiles
       <label>一緒に手に入る物<div class="row" style="gap:6px"><select data-tf="sget" style="flex:1"><option value="">なし</option><option value="gold"${s2.get==='gold'?' selected':''}>お金</option>${goodsList().map(g=>`<option value="${g.key}"${s2.get===g.key?' selected':''}>${esc(g.name)}</option>`).join('')}</select>${s2.get?`<input type="number" data-tf="sn" min="1" max="9999" value="${+s2.n||1}" style="width:5em" aria-label="数">`:''}</div></label>`:''}
       ${t.img?`<label>絵の大きさ <b id="tscV">${+t.scale||100}%</b><input type="range" min="30" max="200" step="5" data-tsc="scale" value="${+t.scale||100}"></label>
       <label>絵の高さ（下から持ち上げる） <b id="tlfV">${+t.lift||0}</b><input type="range" min="0" max="70" step="5" data-tsc="lift" value="${+t.lift||0}"></label>`:''}
-      ${t.img?`<label>下地（絵の透明な所に見えるタイル）<select data-tf="under"><option value="">なし（黒）</option>${P.tiles.map((u,j)=>j!==tileSel?`<option value="${j}"${String(t.under??'')===String(j)?' selected':''}>${j}：${esc(u.n)}</option>`:'').join('')}</select></label>`:''}
+      ${t.img?`<label>下地（絵の透明な所に見えるタイル）<select data-tf="under"><option value="">なし（黒）</option>${P.tiles.map((u,j)=>j!==tileSel?`<option value="${j}"${String(t.under??'')===String(j)?' selected':''}>${j}：${esc(u.n)}</option>`:'').join('')}</select></label>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-tf="flip"${t.flip?' checked':''} style="width:auto;flex:none">絵を左右反転</label>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-tf="top"${t.top?' checked':''} style="width:auto;flex:none">絵をキャラより上に描く（看板・枝など）</label>`:''}
       <label>カテゴリー<select data-tf="cat"><option value="">未分類</option>${(P.tileCats||[]).map(c=>`<option${t.cat===c?' selected':''}>${esc(c)}</option>`).join('')}</select></label>
       <label>このタイルの上での戦闘の背景<select data-tf="bbg">${bbgOpts(t.bbg||'','なし（マップの設定に従う）')}</select></label>
       ${dayOn()?`<label>夜の戦闘の背景（昼と夜が巡るマップで、夜のとき）<select data-tf="bbgN">${bbgOpts(t.bbgN||'','昼と同じ')}</select></label>`:''}
@@ -1685,6 +1692,7 @@ $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!d.tf)re
   if(d.tf==='n'){x.n=t.value;$('#tileDetail h2').textContent=`${tileSel}：${t.value}`}
   else if(d.tf==='w'){x.w=t.checked?1:0;renderTiles()}
   else if(d.tf==='cat'){x.cat=t.value;save();renderTiles();buildPalette();return}
+  else if(d.tf==='flip'||d.tf==='top'){if(t.checked)x[d.tf]=true;else delete x[d.tf];save();buildTC().then(()=>{buildPalette();renderTiles();drawMap()});G.ver=-1;return}
   else if(d.tf==='under'){x.under=t.value===''?null:+t.value;save();buildTC().then(()=>{buildPalette();renderTiles();drawMap()});return}
   else if(d.tf==='bbg'||d.tf==='bbgN'){x[d.tf]=t.value;save();renderTiles();renderBbg();return}
   else if(d.tf==='sk'){if(t.value)x.search={to:0,msg:'調べてみた……\n何かが変わった！'};else delete x.search;renderTiles()}
@@ -2937,8 +2945,8 @@ function drawField(){if(!TC.length)return;const NOW=performance.now();const S=G.
   let cx=px-(VW-1)/2,cy=py-(VH-1)/2;cx=Math.max(0,Math.min(m.w-VW,cx));cy=Math.max(0,Math.min(m.h-VH,cy));G.view={x:(px-cx)*T+T/2,y:(py-cy)*T+T/2};
   gg.fillStyle='#000';gg.fillRect(0,0,gc.width,gc.height);
   const x0=Math.floor(cx),y0=Math.floor(cy);
-  for(let y=y0;y<=y0+VH;y++)for(let x=x0;x<=x0+VW;x++){const t=animTile(tileAt(x,y),NOW);if(t>=0)gg.drawImage(TC[t]||TC[0],Math.round((x-cx)*T),Math.round((y-cy)*T))}
-  for(let y=y0;y<=y0+VH+1;y++)for(let x=x0-1;x<=x0+VW+1;x++){const t=animTile(tileAt(x,y),NOW),c=t>=0&&TC[t];if(c&&c.ov){gg.imageSmoothingEnabled=false;gg.drawImage(c.ov.im,Math.round((x-cx)*T)+c.ov.dx,Math.round((y-cy)*T)+c.ov.dy,c.ov.w,c.ov.w)}}
+  for(let y=y0;y<=y0+VH;y++)for(let x=x0;x<=x0+VW;x++){const t=animTile(tileAt(x,y),NOW);if(t>=0){const c=TC[t]||TC[0];gg.drawImage(c.base||c,Math.round((x-cx)*T),Math.round((y-cy)*T))}}
+  for(let y=y0;y<=y0+VH+1;y++)for(let x=x0-1;x<=x0+VW+1;x++){const t=animTile(tileAt(x,y),NOW),c=t>=0&&TC[t];if(c&&c.ov&&!c.top){gg.imageSmoothingEnabled=false;gg.drawImage(c.ov.im,Math.round((x-cx)*T)+c.ov.dx,Math.round((y-cy)*T)+c.ov.dy,c.ov.w,c.ov.w)}}
   for(const v of P.vehicles||[]){if(v.id===S.ride||!vehShown(v))continue;const p=vehPos(v);if(p.map!==S.map)continue;drawVeh(gg,v,Math.round((p.x-cx)*T),Math.round((p.y-cy)*T))}
   const rv=S.ride&&vehById(S.ride),rx=Math.round((px-cx)*T),ry=Math.round((py-cy)*T);
   const ents=[...G.npcs.map(n=>({e:n,id:n.sprite})),...(rv?[]:[{e:S,id:leaderSprite()}])].map(o=>({...o,p:pos(o.e)})).sort((a,b)=>a.p[1]-b.p[1]);
@@ -2946,6 +2954,7 @@ function drawField(){if(!TC.length)return;const NOW=performance.now();const S=G.
     else if(sh==='half'){drawVeh(gg,rv,rx,ry);gg.save();gg.beginPath();gg.rect(rx-T,ry-T,T*3,T*1.62);gg.clip();drawChar(gg,leaderSprite(),S.dir,0,rx,ry-Math.round(T*.06));gg.restore();const im=vehImg(rv),iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;if(iw)gg.drawImage(im,0,ih*.53,iw,ih*.47,rx,ry+T*.53,T,T*.47)}
     else drawVeh(gg,rv,rx,ry)}
   for(const o of ents)drawChar(gg,o.id,o.e.dir,frame(o.e),Math.round((o.p[0]-cx)*T),Math.round((o.p[1]-cy)*T));
+  for(let y=y0;y<=y0+VH+1;y++)for(let x=x0-1;x<=x0+VW+1;x++){const t=animTile(tileAt(x,y),NOW),c=t>=0&&TC[t];if(!c||!c.top)continue;const X=Math.round((x-cx)*T),Y=Math.round((y-cy)*T);gg.imageSmoothingEnabled=false;if(c.ov)gg.drawImage(c.ov.im,X+c.ov.dx,Y+c.ov.dy,c.ov.w,c.ov.w);else gg.drawImage(c.top,X,Y)}
   // 屋根：主人公が屋根の下にいれば、そこからつながる屋根は描かない（中が見える）
   const R=m.r;if(!R)return;const open=roofOpen(m,S);
   for(let y=y0;y<=y0+VH;y++)for(let x=x0;x<=x0+VW;x++){if(x<0||y<0||x>=m.w||y>=m.h)continue;const i=y*m.w+x,t=R[i];if(t>=0&&!open.has(i))gg.drawImage(TC[t]||TC[0],Math.round((x-cx)*T),Math.round((y-cy)*T))}}
