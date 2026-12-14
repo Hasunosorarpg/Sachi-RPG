@@ -1486,7 +1486,7 @@ $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset,en=P.enemie
   else if(d.ecap){const v=Math.max(0,+t.value||0);if(v)en.cap=v;else delete en.cap;save()}
   else if(d.ecapc){en.capCrit=t.checked;save()}
   else if(d.eln){const[j,f]=d.eln.split('|'),x=(en.lines||[])[+j];if(!x)return;x[f]=f==='n'||f==='fv'?Math.max(1,+t.value||1):t.value;save();if(f==='on'||f==='fx')renderEnemy()}});
-$('#data').addEventListener('change',e=>{const t=e.target;if(t.dataset.enboss){const en=P.enemies[enSel];if(en){if(t.checked)en.boss=true;else delete en.boss;save()}return}if(!t.dataset.enshadow)return;const en=P.enemies[enSel];if(!en)return;if(t.checked)delete en.noShadow;else en.noShadow=true;drawEnPv();save()});
+$('#data').addEventListener('change',e=>{const t=e.target;if(t.dataset.ennf){const en=P.enemies[enSel];if(en){if(t.checked)en.noFlee=true;else delete en.noFlee;save()}return}if(t.dataset.enboss){const en=P.enemies[enSel];if(en){if(t.checked)en.boss=true;else delete en.boss;save()}return}if(!t.dataset.enshadow)return;const en=P.enemies[enSel];if(!en)return;if(t.checked)delete en.noShadow;else en.noShadow=true;drawEnPv();save()});
 $('#data').addEventListener('input',e=>{const t=e.target;if(!t.dataset.esz)return;const en=P.enemies[enSel];if(!en)return;en[t.dataset.esz]=+t.value;
   const k=t.dataset.esz;$(k==='size'?'#enSzV':k==='ox'?'#enOxV':'#enOyV').textContent=k==='ox'?oxTxt(+t.value):t.value+(k==='size'?'%':'');drawEnPv();save()});
 // 試作版144：見本の絵を指（マウス）でつまんで、横の位置と立つ高さを動かす
@@ -1505,7 +1505,8 @@ function renderEnemy(){const L=$('#tEnemies');if(!L)return;const E=P.enemies;if(
   const src=asset(e.img);
   L.innerHTML=`<div class="enf"><div class="top"><div style="display:grid;gap:6px"><div class="pv">${src?`<img alt="" src="${src}">`:'<span class="note" style="margin:0">絵なし（仮の姿）</span>'}</div>${cellHTML('enemies',enSel,col('img'),e.img)}</div>
     <div style="display:grid;gap:8px">${EN_GROUPS.slice(0,1).map(g=>fs(g)).join('')}</div></div>
-    <label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" data-enboss="1"${e.boss?' checked':''} style="width:auto;flex:none">ボス（戦闘の始まり方と曲がボス用になる）</label>
+    <div class="row" style="gap:4px 16px;margin:4px 0"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-enboss="1"${e.boss?' checked':''} style="width:auto;flex:none">ボス（始まり方と曲がボス用）</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-ennf="1"${e.noFlee?' checked':''} style="width:auto;flex:none">逃げられない</label></div>
     ${src&&e.imgMode!=='scene'?`<fieldset style="grid-template-columns:1fr"><legend>戦闘での見え方</legend>
       <canvas id="enPv" width="960" height="480" style="width:100%;aspect-ratio:2/1;border:2px solid var(--edge);background:#000;touch-action:none;cursor:grab"></canvas>
       <label>大きさ <b id="enSzV">${+e.size||100}%</b><input type="range" min="30" max="200" step="5" data-esz="size" value="${+e.size||100}"></label>
@@ -2823,7 +2824,7 @@ function stateTick(out){for(const a of partyActors()){if(a.hp<=0)continue;G.S=a;
   for(const E of (G.EN||[]).filter(e=>e.hp>0&&!e.fled))for(const id of [...(E.st||[])]){const x=stateOf(id);if(!x)continue;if(+x.battlePct>0&&E.hp>0){const d=Math.max(1,Math.floor(E.maxhp*(+x.battlePct)/100));E.hp-=d;out.push({text:`${E.name}は${x.name}で${d}の傷を受けた。`,se:'hit',fx:'hit',tgt:E})}
     if(E.hp>0&&+x.turnCure>0&&r(100)<+x.turnCure){E.st=E.st.filter(v=>v!==id);out.push(`${E.name}の${x.name}が治った。`)}}for(const a of partyActors()){if(a.hp<=0)continue;G.S=a;const S=a;for(const id of [...(S.st||[])]){const x=stateOf(id);if(x&&+x.turnCure>0&&r(100)<+x.turnCure){S.st=S.st.filter(v=>v!==id);out.push(`${S.name}の${x.name}が治った。`)}}for(const id of S.st||[]){const x=stateOf(id);if(!x||!(+x.battlePct>0))continue;const d=Math.max(1,Math.floor(S.maxhp*(+x.battlePct)/100));if(!godOn())S.hp=Math.max(0,S.hp-d);
   out.push({text:`${S.name}は${x.name}で${d}の傷を受けた。`,se:'damage'});if(S.hp<=0){S.st=[...S.st.filter(x=>x!=='faint'),'faint'];if(partyActors().length>1)out.push({text:`${S.name}は気絶した！`,se:'defeat'});break}}}restoreHero()}
-function flee(){if((G.bnpc&&G.bnpc.noFlee)||G.bcb){say(['この相手からは逃げられない！'],battleMenu);return}G.bq=[];G.ci=0;const S=G.S,d=spdT()-Math.max(...aliveFoes().map(e=>+e.spd||0)),pre=G.bfirst==='pre';G.bfirst=null;const ok=pre||r(100)<fxSum('flee')||(d<=0?r(3)===0:d<=20?r(2)===0:true);closeAll();$('#bpic').hidden=false;
+function flee(){if((G.bnpc&&G.bnpc.noFlee)||G.bcb||(G.EN||[]).some(x=>x&&x.noFlee&&!x.dead&&!x.fled&&x.hp>0)){say(['この相手からは逃げられない！'],battleMenu);return}G.bq=[];G.ci=0;const S=G.S,d=spdT()-Math.max(...aliveFoes().map(e=>+e.spd||0)),pre=G.bfirst==='pre';G.bfirst=null;const ok=pre||r(100)<fxSum('flee')||(d<=0?r(3)===0:d<=20?r(2)===0:true);closeAll();$('#bpic').hidden=false;
   restoreHero();if(ok){const c=cntOf();c.flees=(+c.flees||0)+1;say([{text:'うまく逃げ出した。',se:'flee'}],endBattle)}else{const out=['逃げられなかった！'];foesAct(out);turnEnd(out)}}
 function endBattle(){battleCut();restoreHero();G.bq=[];G.ci=0;G.bfirst=null;if(G.S)G.S.st=(G.S.st||[]).filter(id=>{const x=stateOf(id);return !(x&&x.endCure)});$('#screen').classList.remove('battle');G.E=null;G.EN=null;G.bnpc=null;G.bcb=null;closeAll();hud();if(G.S)playBgm(sceneBgm())}
 // 成長の幅：「4」なら 1〜4、「2-5」なら 2〜5、「0-2」なら 0〜2（上がらないこともある）
