@@ -341,6 +341,9 @@ td input[type=color]{min-width:48px;padding:2px}
       <div class="win"><h2>効果音</h2>
         <label style="display:grid;gap:2px;font-size:14px;color:var(--dim);max-width:340px">音量<input type="range" min="0" max="100" id="seVol"></label>
         <div id="seList" class="selist"></div><input type="file" id="seFile" accept="audio/*" hidden>
+        <h3 style="margin:14px 0 6px;font-size:15px">自分で足した効果音</h3><div id="seExList" class="selist"></div>
+        <div class="row" style="margin-top:6px"><button id="seExAdd">効果音を追加（音声ファイル）</button></div><input type="file" id="seExFile" accept="audio/*" hidden>
+        <p class="note">「イベント用」の音や、自分で足した音は、イベントや会話の命令「効果音を鳴らす」で好きな所で鳴らせます。</p>
         <p class="note">標準の音は、昔のPCゲーム風の電子音をその場で合成しています。「読込」で音声ファイル（mp3・wav・oggなど）に差し替えられます。1秒くらいまでの短い音が向いています。テストプレイの「音：入／切」でまとめて消せます。</p></div>
       <div class="win"><h2>BGM</h2>
         <label style="display:grid;gap:2px;font-size:14px;color:var(--dim);max-width:340px">音量<input type="range" min="0" max="100" id="bgmVol"></label>
@@ -524,7 +527,7 @@ function migrateAssets(){let ch=false;for(const f of P.faces||[])if(f.src){f.ass
 // 書き出し：使っている画像も一緒に入れる
 // 書き出し用：IndexedDB にだけある曲も読み込んでから書き出す
 async function exportFull(){const extra={};for(const id of LAZY){const v=await assetGet(id);if(v)extra[id]=v}return exportData(extra)}
-function exportData(extra={}){const used={},add=r=>{const v=r&&(ASSETS[r]||extra[r]);if(v)used[r]=v};add(P.player.portrait);(P.allies||[]).forEach(a=>add(a.portrait));add((P.dying||{}).portrait);(P.faces||[]).forEach(f=>add(f.asset));(P.sprites||[]).forEach(x=>add(x.asset));Object.values(P.spriteOver||{}).forEach(o=>add(o&&o.asset));P.enemies.forEach(e=>add(e.img));add((P.titleScr||{}).img);(P.bgms||[]).forEach(b=>add(b.asset));(P.states||[]).forEach(x=>add(x.portrait));(P.tiles||[]).forEach(t=>add(t.img));(P.bbgs||[]).forEach(b=>add(b.asset));(P.vehicles||[]).forEach(v=>add(v.img));Object.values(P.se||{}).forEach(add);(P.stills||[]).forEach(x=>add(x.asset));
+function exportData(extra={}){const used={},add=r=>{const v=r&&(ASSETS[r]||extra[r]);if(v)used[r]=v};add(P.player.portrait);(P.allies||[]).forEach(a=>add(a.portrait));add((P.dying||{}).portrait);(P.faces||[]).forEach(f=>add(f.asset));(P.sprites||[]).forEach(x=>add(x.asset));Object.values(P.spriteOver||{}).forEach(o=>add(o&&o.asset));P.enemies.forEach(e=>add(e.img));add((P.titleScr||{}).img);(P.bgms||[]).forEach(b=>add(b.asset));(P.states||[]).forEach(x=>add(x.portrait));(P.tiles||[]).forEach(t=>add(t.img));(P.bbgs||[]).forEach(b=>add(b.asset));(P.vehicles||[]).forEach(v=>add(v.img));Object.values(P.se||{}).forEach(add);(P.seEx||[]).forEach(x=>add(x.asset));(P.stills||[]).forEach(x=>add(x.asset));
   const o={...P};delete o.assets;o.assets=used;return packJSON(o)}
 const readFile=f=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
 const BUILTIN_FACES={'沙知':'__FACE_SACHI__'};
@@ -754,30 +757,48 @@ const flagOpts=(v,none='（選ぶ）')=>`<option value="">${none}</option>`+(P.f
 // ---- 効果音：標準はブラウザで合成するレトロな電子音。音ごとに外部の音声ファイルへ差し替えられる
 const SE_LIST=[['cursor','カーソル移動'],['ok','決定'],['cancel','取り消し'],['buzzer','できない・足りない'],
   ['hit','攻撃が当たる'],['crit','会心・痛恨の一撃'],['miss','攻撃が外れる'],['damage','傷を受ける'],['defeat','敵を倒す'],['flee','逃げる'],
-  ['levelup','レベルアップ'],['heal','回復'],['get','手に入れる'],['coin','売り買い'],['gate','門が開く'],['inn','宿で休む'],['save','記録する'],['warp','場所移動']];
-// 合成の譜面：[波形, 開始の高さ, 終わりの高さ, 長さ(秒), 音量]。'n'は雑音
-const SE_SYN={cursor:[['square',880,880,.03,.12]],ok:[['square',1320,1320,.04,.13],['square',1760,1760,.05,.12]],cancel:[['square',700,700,.04,.12],['square',440,440,.06,.12]],
-  buzzer:[['square',130,120,.18,.16]],hit:[['n',0,0,.07,.35],['square',240,70,.08,.18]],crit:[['n',0,0,.05,.4],['square',1400,180,.09,.2],['n',0,0,.06,.35],['square',1000,120,.1,.2]],
-  miss:[['triangle',700,260,.14,.22]],damage:[['square',180,55,.16,.2],['n',0,0,.1,.3]],defeat:[['n',0,0,.35,.35],['square',420,60,.3,.14]],
-  flee:[['square',300,900,.07,.12],['square',300,1100,.08,.12]],
-  levelup:[['square',523,523,.08,.12],['square',659,659,.08,.12],['square',784,784,.08,.12],['square',1046,1046,.24,.13]],
-  heal:[['triangle',523,1046,.12,.25],['triangle',784,1568,.18,.22]],get:[['square',659,659,.07,.12],['square',784,784,.07,.12],['square',1046,1046,.16,.13]],
-  coin:[['square',1500,1500,.04,.11],['square',2000,2000,.08,.11]],gate:[['square',140,90,.12,.14],['n',0,0,.08,.15],['square',110,70,.16,.14]],
-  inn:[['triangle',784,784,.2,.25],['triangle',659,659,.2,.25],['triangle',523,523,.2,.25],['triangle',392,392,.4,.25]],
-  warp:[['triangle',200,700,.18,.22],['triangle',350,900,.16,.18]],
-  save:[['triangle',523,523,.1,.25],['triangle',659,659,.1,.25],['triangle',784,784,.22,.25]]};
+  ['levelup','レベルアップ'],['heal','回復'],['get','手に入れる'],['coin','売り買い'],['gate','門が開く'],['inn','宿で休む'],['save','記録する'],['warp','場所移動'],
+  ['thunder','雷（イベント用）'],['explode','爆発（イベント用）'],['knock','扉を叩く（イベント用）'],['door','扉が開く（イベント用）'],['bell','鐘（イベント用）'],['magic','不思議な力（イベント用）'],['step','足音（イベント用）'],['surprise','驚き（イベント用）']];
+// 合成の譜面：[波形, 開始の高さ, 終わりの高さ, 長さ(秒), 音量, 鳴らし始め(秒・省略で前の音の後), こもらせ始め(Hz), こもらせ終わり(Hz)]。'n'は雑音
+// 試作版138：音を重ねて厚みを出す（低い「ドン」と、こもらせた雑音）。arpは主旋律に1オクターブ下を重ねる
+const arp=(ns,d,last,v=.11,w='square')=>{const o=[];let t=0;ns.forEach((f,i)=>{const L=i===ns.length-1?last:d;o.push([w,f,f,L,v,t,5000,2500],['triangle',f/2,f/2,L,v*1.3,t]);t+=d});return o};
+const SE_SYN={cursor:[['square',880,880,.035,.1,0,4000,2500],['triangle',440,440,.035,.1,0]],
+  ok:[['square',1320,1320,.045,.11,0,5000,3000],['square',1760,1760,.07,.11,.045,5000,3000],['triangle',660,880,.11,.16,0]],
+  cancel:[['square',700,700,.045,.1,0,4000,2500],['square',440,440,.07,.1,.045,4000,2000],['triangle',350,220,.11,.18,0]],
+  buzzer:[['square',130,120,.2,.12,0,1500,900],['sawtooth',65,60,.22,.14,0,900,600],['sine',65,60,.22,.3,0]],
+  hit:[['sine',170,45,.13,.6,0],['n',0,0,.1,.45,0,4000,500],['square',260,70,.07,.1,0,2200,400]],
+  crit:[['n',0,0,.06,.5,0,7000,1800],['square',1400,180,.09,.14,0,6000,1500],['sine',190,40,.2,.65,.05],['n',0,0,.14,.5,.06,4500,400],['square',900,90,.12,.13,.06,3000,500]],
+  miss:[['n',0,0,.16,.14,0,1200,6000],['triangle',700,260,.14,.16,0]],
+  damage:[['sine',150,38,.24,.65,0],['n',0,0,.16,.45,0,3000,300],['square',190,55,.16,.12,0,1600,300]],
+  defeat:[['n',0,0,.5,.5,0,6000,200],['sine',130,32,.4,.55,0],['square',420,60,.32,.1,.02,3000,400]],
+  flee:[['n',0,0,.22,.15,0,700,5000],['square',300,900,.07,.09,0,4000,3000],['square',300,1100,.09,.09,.07,4000,3000]],
+  levelup:arp([523,659,784,1046],.08,.3),heal:[['triangle',523,1046,.14,.22,0],['triangle',784,1568,.22,.2,.12],['sine',1568,3136,.4,.07,.08],['sine',2093,4186,.3,.05,.2]],
+  get:arp([659,784,1046],.07,.22),coin:[['square',1500,1500,.04,.09,0,6000,5000],['square',2000,2000,.14,.09,.04,6000,4000],['sine',4000,4000,.12,.04,.04]],
+  gate:[['sine',90,45,.35,.5,0],['sawtooth',150,95,.16,.09,0,900,400],['n',0,0,.12,.25,.04,1400,250],['sawtooth',115,70,.2,.08,.16,800,300]],
+  inn:arp([784,659,523,392],.2,.45,.1,'triangle'),warp:[['triangle',200,700,.18,.2,0],['triangle',350,900,.16,.16,.15],['n',0,0,.34,.12,0,500,6000]],
+  save:arp([523,659,784],.1,.25,.1,'triangle'),
+  thunder:[['n',0,0,.1,.7,0,9000,3000],['n',0,0,1.8,.75,.06,1500,90],['sine',70,28,1.4,.6,.06],['n',0,0,.9,.3,.5,600,80]],
+  explode:[['n',0,0,1.1,.8,0,5000,120],['sine',110,25,.8,.8,0],['square',80,30,.4,.12,0,800,100]],
+  knock:[['sine',190,90,.07,.7,0],['n',0,0,.05,.35,0,2500,600],['sine',190,90,.07,.7,.2],['n',0,0,.05,.35,.2,2500,600]],
+  door:[['sine',110,60,.18,.5,0],['n',0,0,.06,.35,0,2500,700],['sawtooth',260,180,.35,.05,.1,1400,500],['sawtooth',300,210,.25,.04,.3,1400,500]],
+  bell:[['sine',784,784,1.8,.3,0],['sine',1976,1976,1,.08,0],['sine',1175,1175,1.4,.1,0],['sine',392,392,1.6,.18,0]],
+  magic:[['triangle',400,1600,.35,.16,0],['sine',1200,2400,.45,.08,.1],['n',0,0,.5,.07,.05,3000,9000],['sine',2400,3600,.3,.05,.3]],
+  step:[['n',0,0,.06,.4,0,900,250],['sine',90,60,.05,.3,0]],
+  surprise:[['square',1200,1200,.06,.11,0,5000,4000],['square',1600,1600,.12,.11,.07,5000,4000],['triangle',800,800,.18,.15,0]]};
 let ACTX=null,SE_BUF={},seMuted=false;try{seMuted=localStorage.getItem('wuxia-maker-mute')==='1'}catch(e){}
 function audio(){if(!ACTX){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ACTX=new C()}if(ACTX.state==='suspended')ACTX.resume();return ACTX}
 // 最初のタップ・キーで音を使えるようにする（ブラウザの決まり）
 addEventListener('pointerdown',()=>audio(),{once:true});addEventListener('keydown',()=>audio(),{once:true});
-function synth(spec,vol){const c=audio();if(!c)return;let t=c.currentTime+.01;
-  for(const[w,f0,f1,d,v]of spec){const g=c.createGain();g.gain.setValueAtTime(v*vol,t);g.gain.exponentialRampToValueAtTime(.0005,t+d);g.connect(c.destination);
-    if(w==='n'){const n=Math.ceil(c.sampleRate*d),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;const s=c.createBufferSource();s.buffer=b;s.connect(g);s.start(t)}
-    else{const o=c.createOscillator();o.type=w;o.frequency.setValueAtTime(f0,t);if(f1!==f0)o.frequency.exponentialRampToValueAtTime(f1,t+d);o.connect(g);o.start(t);o.stop(t+d+.02)}
-    t+=d}}
+let SE_OUT=null;function seOut(c){if(SE_OUT&&SE_OUT.context===c)return SE_OUT;const k=c.createDynamicsCompressor();k.threshold.value=-16;k.knee.value=8;k.ratio.value=4;k.attack.value=.002;k.release.value=.12;const g=c.createGain();g.gain.value=1.5;k.connect(g);g.connect(c.destination);SE_OUT=k;return k}
+let NOISE=null;function noiseBuf(c){if(NOISE&&NOISE.sampleRate===c.sampleRate)return NOISE;const n=c.sampleRate*2,b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;return NOISE=b}
+function synth(spec,vol){const c=audio();if(!c)return;const T0=c.currentTime+.01,out=seOut(c);let cur=0;
+  for(const[w,f0,f1,d,v,at,l0,l1]of spec){const st=T0+(at==null?cur:at);if(at==null)cur+=d;const g=c.createGain();g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(v*vol,st+.004);g.gain.exponentialRampToValueAtTime(.0005,st+d);
+    let dst=g;if(l0){const f=c.createBiquadFilter();f.type='lowpass';f.Q.value=.7;f.frequency.setValueAtTime(l0,st);if(l1&&l1!==l0)f.frequency.exponentialRampToValueAtTime(l1,st+d);f.connect(g);dst=f}g.connect(out);
+    if(w==='n'){const s=c.createBufferSource();s.buffer=noiseBuf(c);s.connect(dst);s.start(st,Math.random());s.stop(st+d+.02)}
+    else{const o=c.createOscillator();o.type=w;o.frequency.setValueAtTime(f0,st);if(f1!==f0)o.frequency.exponentialRampToValueAtTime(f1,st+d);o.connect(dst);o.start(st);o.stop(st+d+.02)}}}
 async function seBuffer(ref){if(SE_BUF[ref])return SE_BUF[ref];const c=audio(),src=asset(ref);if(!c||!src)return null;
   try{const bin=atob(src.split(',')[1]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);SE_BUF[ref]=await c.decodeAudioData(u.buffer)}catch(e){SE_BUF[ref]=null}return SE_BUF[ref]}
-function sfx(k){if(seMuted||!k)return;const vol=Math.max(0,Math.min(100,P.seVol??70))/100;if(!vol)return;const c=audio();if(!c)return;const ref=(P.se||{})[k];
+function sfx(k){if(seMuted||!k)return;const vol=Math.max(0,Math.min(100,P.seVol??70))/100;if(!vol)return;const c=audio();if(!c)return;const ex=(P.seEx||[]).find(x=>x.id===k),ref=ex?ex.asset:(P.se||{})[k];
   if(ref&&asset(ref)){seBuffer(ref).then(b=>{if(!b)return;const s=c.createBufferSource(),g=c.createGain();g.gain.value=vol;s.buffer=b;s.connect(g);g.connect(c.destination);s.start()});return}
   if(SE_SYN[k])synth(SE_SYN[k],vol)}
 // 洞窟のマップと出入口（試作版35）
@@ -1049,6 +1070,7 @@ function cmdBoxHTML(f,p,i,len){const a=k=>`data-cf="${f}" data-ci="${i}" data-ck
   else if(p.kind==='diary')body=diaryFields(a,p);
   else if(p.kind==='party')body=partyFields(a,p);
   else if(p.kind==='tint')body=tintFields(a,p,false);
+  else if(p.kind==='se')body=seFields(a,p);
   else if(p.kind==='tod')body=todFields(a,p);
   else if(p.kind==='read')body=readFields(a,p);
   else if(p.kind==='town')body=townFields(a,p);
@@ -1151,8 +1173,8 @@ function showNpcForm(){const n=selNpc;$('#npcForm').hidden=!n;if(!n)return;
   renderTypePanel()}
 $('#npcForm').addEventListener('input',e=>{const n=selNpc;if(!n)return;const t=e.target,d=t.dataset;
   if(d.bf){boxArr(n,d.bf)[+d.bi][d.bk]=t.value;save();return}
-  if(d.cf){const p=boxArr(n,d.cf)[+d.ci],k=d.ck;p[k]=t.type==='checkbox'?t.checked:k==='on'?t.value==='1':['skill','n','x','y'].includes(k)?+t.value:t.value;save();if(p.kind==='tint'&&k==='k')showNpcForm();return}
-  if(d.addcmd!=null){const k=t.value;if(!k)return;const def={bgm:{track:''},give:{key:'i0',n:1},take:{key:'i0',n:1},state:{state:'poison',on:false},skill:{skill:0},flag:{flag:(P.flags[0]||{}).id||'',on:true},warp:{map:P.maps[0].id,x:1,y:1},fame:{n:10},vset:{var:((P.vars||[]).find(v=>!v.auto)||{}).id||'',op:'add',n:1},title:{title:((P.titles||[])[0]||{}).id||'',on:true},diary:{text:''},party:{ally:((P.allies||[])[0]||{}).id||'',on:true}}[k];boxArr(n,d.addcmd).push({kind:k,...def});t.value='';renderBoxes();save();return}
+  if(d.cf){const p=boxArr(n,d.cf)[+d.ci],k=d.ck;p[k]=t.type==='checkbox'?t.checked:k==='on'?t.value==='1':['skill','n','x','y'].includes(k)?+t.value:t.value;save();if((p.kind==='tint'&&k==='k')||(p.kind==='se'&&k==='se'))showNpcForm();return}
+  if(d.addcmd!=null){const k=t.value;if(!k)return;const def={se:{se:'thunder',wait:false},bgm:{track:''},give:{key:'i0',n:1},take:{key:'i0',n:1},state:{state:'poison',on:false},skill:{skill:0},flag:{flag:(P.flags[0]||{}).id||'',on:true},warp:{map:P.maps[0].id,x:1,y:1},fame:{n:10},vset:{var:((P.vars||[]).find(v=>!v.auto)||{}).id||'',op:'add',n:1},title:{title:((P.titles||[])[0]||{}).id||'',on:true},diary:{text:''},party:{ally:((P.allies||[])[0]||{}).id||'',on:true}}[k];boxArr(n,d.addcmd).push({kind:k,...def});t.value='';renderBoxes();save();return}
   if(d.vcond!=null){const v=n.variants[+d.vcond],was=needN(v.cond);v.cond=condParse(t.value,v.cond);save();if(was!==needN(v.cond))renderVariants();return}
   if(d.vcondn!=null){const v=n.variants[+d.vcondn];if(v.cond)v.cond.n=+t.value||0;save();return}
   if(d.vonce!=null){n.variants[+d.vonce].once=t.checked;save();return}
@@ -1358,13 +1380,18 @@ function renderFaces(){const b=Object.entries(BUILTIN_FACES).filter(([n])=>!(P.f
   const u=(P.faces||[]).map(f=>`<figure><img alt="" src="${asset(f.asset)||f.src||''}"><input data-fn="${esc(f.id)}" value="${esc(f.name)}" aria-label="顔の名前"><button data-delface="${esc(f.id)}" style="min-height:36px">削除</button></figure>`);
   $('#faceList').innerHTML=b.concat(u).join('')}
 function renderSE(){if(!$('#seList'))return;P.se=P.se||{};$('#seVol').value=P.seVol??70;
+  P.seEx=P.seEx||[];const xl=$('#seExList');if(xl)xl.innerHTML=P.seEx.length?P.seEx.map((x,i)=>`<div class="ser"><input value="${esc(x.n)}" data-sexn="${i}" aria-label="名前" maxlength="20" style="flex:1;min-width:6em"><button data-seplay="${x.id}" aria-label="${esc(x.n)}を鳴らす">▶</button><button data-sexdel="${i}">消す</button></div>`).join(''):'<p class="note" style="margin:0">まだありません</p>';
   $('#seList').innerHTML=SE_LIST.map(([k,l])=>`<div class="ser"><b>${l}${P.se[k]?' <small>（読み込んだ音）</small>':''}</b><button data-seplay="${k}" aria-label="${l}を鳴らす">▶</button><button data-seload="${k}">読込</button>${P.se[k]?`<button data-sereset="${k}">標準に戻す</button>`:''}</div>`).join('')}
-let pendingSE=null;
+let pendingSE=null;document.addEventListener('click',e=>{const b=e.target.closest('[data-seplay]');if(!b||b.closest('#data'))return;audio();const m=seMuted;seMuted=false;sfx(b.dataset.seplay);seMuted=m});
 $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.seplay){audio();const m=seMuted;seMuted=false;sfx(d.seplay);seMuted=m}
   else if(d.seload){pendingSE=d.seload;$('#seFile').click()}
-  else if(d.sereset){const r=P.se[d.sereset];if(r){dropAsset(r);delete SE_BUF[r]}delete P.se[d.sereset];renderSE();save()}});
-$('#data').addEventListener('input',e=>{if(e.target.id==='seVol'){P.seVol=+e.target.value;save()}});
+  else if(d.sereset){const r=P.se[d.sereset];if(r){dropAsset(r);delete SE_BUF[r]}delete P.se[d.sereset];renderSE();save()}
+  else if(d.sexdel!=null){const x=P.seEx[+d.sexdel];if(!x)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='本当に消す？';return}dropAsset(x.asset);delete SE_BUF[x.asset];P.seEx.splice(+d.sexdel,1);renderSE();save()}
+  else if(b.id==='seExAdd')$('#seExFile').click()});
+$('#seExFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>1.5*1024*1024){alertMsg('音声ファイルが大きすぎます（1.5MBまで）');return}
+  const url=await readFile(f);P.seEx=P.seEx||[];const id='sx'+Date.now().toString(36);P.seEx.push({id,n:f.name.replace(/\.[^.]+$/,'').slice(0,20)||'効果音',asset:putAsset(url)});renderSE();save();const m=seMuted;seMuted=false;sfx(id);seMuted=m};
+$('#data').addEventListener('input',e=>{if(e.target.id==='seVol'){P.seVol=+e.target.value;save()}else if(e.target.dataset.sexn!=null){const x=(P.seEx||[])[+e.target.dataset.sexn];if(x){x.n=e.target.value;save()}}});
 $('#data').addEventListener('change',e=>{if(e.target.id==='seVol'){const m=seMuted;seMuted=false;sfx('ok');seMuted=m}});
 $('#seFile').onchange=async e=>{const f=e.target.files[0],k=pendingSE;e.target.value='';if(!f||!k)return;
   if(f.size>1.5*1024*1024){alertMsg('音声ファイルが大きすぎます（1.5MBまで）');return}
@@ -1728,13 +1755,13 @@ $('#tileFile').onchange=async e=>{const fs=[...e.target.files];e.target.value=''
   tileSel=P.tiles.length-1;save();renderTiles();buildPalette()};
 // ---- イベントの編集
 function stillOpts(v,first){return first.map(([k,l])=>`<option value="${k}"${v===k?' selected':''}>${l}</option>`).join('')+(P.stills||[]).map(s=>`<option value="${esc(s.id)}"${v===s.id?' selected':''}>${esc(s.name)}</option>`).join('')}
-const EVK={town:'町の発展',read:'手紙・本を読む',tod:'時間帯を変える',tint:'画面の色調',npc:'NPCを消す／出す',msg:'会話',choice:'選択肢',end:'イベントを終える',bgm:'BGM',move:'動かす',fx:'画面の効果',fame:'名声',diary:'日記',party:'仲間',vset:'変数',title:'称号',cutin:'カットイン',battle:'戦闘',give:'渡す',take:'受け取る',state:'状態異常',skill:'特技を覚える',flag:'フラグ',warp:'場所移動'};
+const EVK={se:'効果音',town:'町の発展',read:'手紙・本を読む',tod:'時間帯を変える',tint:'画面の色調',npc:'NPCを消す／出す',msg:'会話',choice:'選択肢',end:'イベントを終える',bgm:'BGM',move:'動かす',fx:'画面の効果',fame:'名声',diary:'日記',party:'仲間',vset:'変数',title:'称号',cutin:'カットイン',battle:'戦闘',give:'渡す',take:'受け取る',state:'状態異常',skill:'特技を覚える',flag:'フラグ',warp:'場所移動'};
 const warpFields=(a,p,pick)=>`<select ${a('map')} aria-label="行き先のマップ">${P.maps.map(m=>`<option value="${esc(m.id)}"${p.map===m.id?' selected':''}>${esc(m.name)}</option>`).join('')}</select><div class="row"><label class="chk">X<input type="number" min="0" ${a('x')} value="${+p.x||0}" style="width:5em"></label><label class="chk">Y<input type="number" min="0" ${a('y')} value="${+p.y||0}" style="width:5em"></label><button type="button" ${pick}>マップで選ぶ</button></div>`;
 const bgmFields=(a,p)=>`<select ${a('track')} aria-label="曲"><option value=""${!p.track?' selected':''}>止める</option><option value="map"${p.track==='map'?' selected':''}>マップの曲に戻す</option>${(P.bgms||[]).map(b=>`<option value="${esc(b.id)}"${p.track===b.id?' selected':''}>${esc(b.name)}</option>`).join('')}</select><p class="note" style="margin:0">変えた曲は、別のマップへ移るか「マップの曲に戻す」まで流れます。</p>`;
 const stateFields=(a,p)=>`<div class="row"><select ${a('state')} aria-label="状態異常" style="flex:1"><option value="">（治すとき：すべて）</option>${(P.states||[]).map(x=>`<option value="${esc(x.id)}"${p.state===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select><select ${a('on')} aria-label="する/治す"><option value="1"${p.on?' selected':''}>にする</option><option value="0"${p.on?'':' selected'}>を治す</option></select></div>`;
 // 入れ子の一覧：lp は一覧の道筋（''＝一番上、'3.yes'＝3番目の選択肢の「はい」）
 function evList(ei,lp){let L=P.events[ei].pages;if(!lp)return L;const t=lp.split('.');for(let k=0;k<t.length;k+=2){const e=L[+t[k]];L=e[t[k+1]]=e[t[k+1]]||[]}return L}
-const EVCMD_OPTS=`<option value="">命令を追加…</option><option value="choice">選択肢（はい／いいえ）</option><option value="move">動かす（NPC・主人公）</option><option value="fx">画面の効果（暗く・光る・揺れる・待つ）</option><option value="cutin">カットイン（スチルの上にもう1枚）</option><option value="bgm">BGMを変える／止める</option><option value="battle">戦闘</option><option value="give">渡す（道具・装備・お金）</option><option value="take">受け取る（持ち物を減らす）</option><option value="skill">特技を覚える</option><option value="state">状態異常にする／治す</option><option value="flag">フラグをON/OFF</option><option value="fame">名声を増やす／減らす</option><option value="vset">変数を増やす／減らす</option><option value="diary">日記に書く</option><option value="party">仲間に加える／外す</option><option value="title">称号を与える／取り上げる</option><option value="warp">場所移動</option><option value="end">イベントを終える</option>`;
+const EVCMD_OPTS=`<option value="">命令を追加…</option><option value="choice">選択肢（はい／いいえ）</option><option value="move">動かす（NPC・主人公）</option><option value="fx">画面の効果（暗く・光る・揺れる・待つ）</option><option value="cutin">カットイン（スチルの上にもう1枚）</option><option value="bgm">BGMを変える／止める</option><option value="battle">戦闘</option><option value="give">渡す（道具・装備・お金）</option><option value="take">受け取る（持ち物を減らす）</option><option value="skill">特技を覚える</option><option value="state">状態異常にする／治す</option><option value="flag">フラグをON/OFF</option><option value="fame">名声を増やす／減らす</option><option value="vset">変数を増やす／減らす</option><option value="diary">日記に書く</option><option value="party">仲間に加える／外す</option><option value="title">称号を与える／取り上げる</option><option value="warp">場所移動</option><option value="se">効果音を鳴らす</option><option value="tint">画面の色調</option><option value="tod">時間帯を変える</option><option value="npc">NPCを消す／出す</option><option value="read">手紙・本を読む</option><option value="town">町の発展</option><option value="end">イベントを終える</option>`;
 function evListHTML(ei,lp){const L=evList(ei,lp);return L.map((p,i)=>evEntryHTML(ei,lp,p,i,L.length)).join('')+
   `<div class="row"><button data-eadd="${ei}|${lp}">会話を追加</button><select data-ecmd="${ei}|${lp}" aria-label="命令を追加">${EVCMD_OPTS}</select></div>`}
 function evEntryHTML(ei,lp,p,pi,len){const k=p.kind||'msg',ref=`${ei}|${lp}|${pi}`,a=f=>`data-ef="${ref}" data-ek="${f}"`;let body='';
@@ -1757,7 +1784,7 @@ function evEntryHTML(ei,lp,p,pi,len){const k=p.kind||'msg',ref=`${ei}|${lp}|${pi
     body=`<div class="row">${o('mode',[['show','出す'],['hide','消す']])}${p.mode!=='hide'?`<select ${a('still')} aria-label="絵" style="flex:1">${(P.stills||[]).map(x=>`<option value="${esc(x.id)}"${p.still===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''}</div>
       ${p.mode!=='hide'?`<div class="row">${o('size',[['s','小さく'],['m','中くらい'],['l','大きく']])}${o('pos',[['l','左'],['c','真ん中'],['r','右']])}${o('anim',[['slide','横から滑り込む'],['fade','ふわっと出る'],['zoom','飛び出す'],['none','すぐ出る']])}</div>`:''}
       <p class="note" style="margin:0">${p.mode==='hide'?'出ているカットインを消します。':'今のスチルの上に、別の絵を重ねて出します。絵はスチル一覧から選びます（「敵：〇〇」や背景つきもそのまま使えます）。「消す」を置くか、イベントが終わると消えます。'}</p>`}
-  else if(k==='fx')body=`<div class="row"><select ${a('fx')} aria-label="効果" style="flex:1">${[['dark','画面を暗くする'],['light','画面を元に戻す'],['flash','白く光る'],['shake','画面が揺れる'],['wait','少し待つ']].map(([v,l])=>`<option value="${v}"${p.fx===v?' selected':''}>${l}</option>`).join('')}</select>${p.fx==='wait'?`<label class="chk"><input type="number" min="0" max="10" step="0.5" ${a('sec')} value="${+p.sec||1}" style="width:5em">秒</label>`:''}</div>
+  else if(k==='fx')body=`<div class="row"><select ${a('fx')} aria-label="効果" style="flex:1">${[['dark','画面を暗くする'],['light','画面を元に戻す'],['flash','白く光る'],['blink','チカチカ点滅'],['shake','画面が揺れる'],['wait','少し待つ']].map(([v,l])=>`<option value="${v}"${p.fx===v?' selected':''}>${l}</option>`).join('')}</select>${p.fx==='blink'?`<select ${a('col')} aria-label="色">${[['#ffffff','白'],['#ff2a2a','赤'],['#ffe14a','黄'],['#4ab0ff','青'],['#000000','黒']].map(([v,l])=>`<option value="${v}"${(p.col||'#ffffff')===v?' selected':''}>${l}</option>`).join('')}</select><label class="chk"><input type="number" min="1" max="10" ${a('n')} value="${+p.n||3}" style="width:4em">回</label><select ${a('spd')} aria-label="速さ"><option value="fast"${p.spd!=='slow'?' selected':''}>速く</option><option value="slow"${p.spd==='slow'?' selected':''}>ゆっくり</option></select>`:''}${p.fx==='wait'?`<label class="chk"><input type="number" min="0" max="10" step="0.5" ${a('sec')} value="${+p.sec||1}" style="width:5em">秒</label>`:''}</div>
       ${p.fx==='dark'?'<p class="note" style="margin:0">暗いあいだもメッセージ窓とスチルは見えます。イベントが終わると自動で明るさが戻ります。</p>':''}`;
   else if(k==='bgm')body=bgmFields(a,p);
   else if(k==='end')body=`<label class="chk"><input type="checkbox" ${a('again')}${p.again?' checked':''}>「一度だけ」でも、次にまた起きるようにする（断ったときなど）</label>`;
@@ -1772,6 +1799,7 @@ function evEntryHTML(ei,lp,p,pi,len){const k=p.kind||'msg',ref=`${ei}|${lp}|${pi
   else if(k==='diary')body=diaryFields(a,p);
   else if(k==='party')body=partyFields(a,p);
   else if(k==='tint')body=tintFields(a,p,false);
+  else if(k==='se')body=seFields(a,p);
   else if(k==='tod')body=todFields(a,p);
   else if(k==='read')body=readFields(a,p);
   else if(k==='town')body=townFields(a,p);
@@ -1895,12 +1923,12 @@ function renderEvents(){const L=$('#evList');if(!L)return;
 $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.evf){const ev=P.events[+d.ei];ev[d.evf]=t.type==='checkbox'?t.checked:t.value;save()}
   else if(d.ef){const[ei,lp,pi]=d.ef.split('|'),p=evList(+ei,lp)[+pi],k=d.ek;p[k]=t.type==='checkbox'?t.checked:k==='on'?t.value==='1':['enemy','skill','n','x','y','sec'].includes(k)?+t.value:t.value;
-    if((p.kind==='move'&&k==='mode')||(p.kind==='fx'&&k==='fx')||(p.kind==='tint'&&k==='k'))renderEvents();
+    if((p.kind==='move'&&k==='mode')||(p.kind==='fx'&&k==='fx')||(p.kind==='se'&&k==='se')||(p.kind==='tint'&&k==='k'))renderEvents();
     if(p.kind==='warp'&&k==='map'){const dd=mapById(p.map);if(dd){p.x=Math.min(+p.x||0,dd.map.w-1);p.y=Math.min(+p.y||0,dd.map.h-1)}renderEvents()}save()}
   else if(d.evcond!=null){const e=P.events[+d.evcond],was=needN(e.cond);e.cond=condParse(t.value,e.cond);save();if(was!==needN(e.cond))renderEvents()}
   else if(d.evcondn!=null){const e=P.events[+d.evcondn];if(e.cond)e.cond.n=+t.value||0;save()}
   else if(d.flagn){const f=P.flags.find(x=>x.id===d.flagn);if(f){f.name=t.value;save()}}
-  else if(d.ecmd){const k=t.value;if(!k)return;const[ei,lp]=d.ecmd.split('|');const def={bgm:{track:''},move:{who:'player',mode:'route',route:'',dir:'player'},fx:{fx:'dark',sec:1},fame:{n:10},diary:{text:''},party:{ally:((P.allies||[])[0]||{}).id||'',on:true},vset:{var:((P.vars||[]).find(v=>!v.auto)||{}).id||'',op:'add',n:1},title:{title:((P.titles||[])[0]||{}).id||'',on:true},cutin:{mode:'show',still:(P.stills[0]||{}).id||'',size:'m',pos:'r',anim:'slide'},choice:{who:'',text:'',yesL:'はい',noL:'いいえ',yes:[],no:[]},end:{again:false},battle:{enemy:0,loseOk:false},give:{key:'i0',n:1},take:{key:'i0',n:1},skill:{skill:0},state:{state:'poison',on:false},flag:{flag:(P.flags[0]||{}).id||'',on:true},warp:{map:P.maps[0].id,x:1,y:1}}[k];
+  else if(d.ecmd){const k=t.value;if(!k)return;const[ei,lp]=d.ecmd.split('|');const def={se:{se:'thunder',wait:false},bgm:{track:''},move:{who:'player',mode:'route',route:'',dir:'player'},fx:{fx:'dark',sec:1},fame:{n:10},diary:{text:''},party:{ally:((P.allies||[])[0]||{}).id||'',on:true},vset:{var:((P.vars||[]).find(v=>!v.auto)||{}).id||'',op:'add',n:1},title:{title:((P.titles||[])[0]||{}).id||'',on:true},cutin:{mode:'show',still:(P.stills[0]||{}).id||'',size:'m',pos:'r',anim:'slide'},choice:{who:'',text:'',yesL:'はい',noL:'いいえ',yes:[],no:[]},end:{again:false},battle:{enemy:0,loseOk:false},give:{key:'i0',n:1},take:{key:'i0',n:1},skill:{skill:0},state:{state:'poison',on:false},flag:{flag:(P.flags[0]||{}).id||'',on:true},warp:{map:P.maps[0].id,x:1,y:1}}[k];
     evList(+ei,lp).push({kind:k,...JSON.parse(JSON.stringify(def))});renderEvents();save()}
   else if(d.stn){const st=P.stills.find(x=>x.id===d.stn);if(st){st.name=t.value;save()}}
   else if(d.stsrc||d.stbg){const st=P.stills.find(x=>x.id===(d.stsrc||d.stbg));if(!st)return;if(d.stbg)st.bg=t.value;else if(t.value==='')delete st.enemy;else st.enemy=+t.value;save();renderEvents()}});
@@ -2795,6 +2823,8 @@ function fxCmd(p,next){const d=$('#dark');
   if(p.fx==='dark'){d.classList.add('on');setTimeout(next,650);return}
   if(p.fx==='light'){d.classList.remove('on');setTimeout(next,650);return}
   if(p.fx==='flash'){d.style.transition='none';d.style.background='#fff';d.style.opacity='.9';requestAnimationFrame(()=>{d.style.transition='opacity .4s';d.style.opacity='';setTimeout(()=>{d.style.background='';d.style.transition='';next()},420)});return}
+  if(p.fx==='blink'){const f=$('#fade'),n=Math.max(1,Math.min(10,+p.n||3)),on=p.spd==='slow'?160:60,off=p.spd==='slow'?200:70;let k=0;f.style.transition='none';f.style.background=p.col||'#fff';
+    const tick=()=>{if(k>=n){f.style.opacity='';f.style.background='';f.style.transition='';next();return}f.style.opacity='.85';setTimeout(()=>{f.style.opacity='0';k++;setTimeout(tick,off)},on)};tick();return}
   if(p.fx==='shake'){const g=$('#gc');g.classList.remove('shake');void g.offsetWidth;g.classList.add('shake');sfx('damage');setTimeout(()=>{g.classList.remove('shake');next()},470);return}
   setTimeout(next,Math.max(0,Math.min(10,+p.sec||1))*1000)}
 // ---- 場所移動：暗転してマップを切り替える
@@ -2834,8 +2864,9 @@ function npcShown(n){const S=G.S;const has=(a,id)=>(a||[]).some(h=>String(h)===S
 function refreshNpcs(){const S=G.S;if(!S||!G.npcs)return;applyCondTiles();
   const keep=new Map(G.npcs.map(n=>[n.id,n]));G.npcs=RM().npcs.filter(n=>npcShown(n)).map(n=>keep.get(n.id)||(o=>(o._in=o.trig&&o.trig!=='talk'?npcInRange(o):false,o))({...n,dir:+n.dir,mv:null,anim:0,wait:1+Math.random()*2}))}
 // 命令（渡す・特技を覚える・フラグ）を1つ実行して next へ。イベントとNPCの会話で共通
-const CMD_KINDS={town:'町の発展',read:'手紙・本を読む',tod:'時間帯を変える',tint:'画面の色調',npc:'NPCを消す／出す',party:'仲間に加える／外す',diary:'日記に書く',vset:'変数を増やす／減らす',title:'称号を与える／取り上げる',fame:'名声を増やす／減らす',bgm:'BGMを変える',give:'渡す',take:'受け取る（持ち物を減らす）',state:'状態異常にする／治す',skill:'特技を覚える',flag:'フラグ',warp:'場所移動'};
+const CMD_KINDS={se:'効果音を鳴らす',town:'町の発展',read:'手紙・本を読む',tod:'時間帯を変える',tint:'画面の色調',npc:'NPCを消す／出す',party:'仲間に加える／外す',diary:'日記に書く',vset:'変数を増やす／減らす',title:'称号を与える／取り上げる',fame:'名声を増やす／減らす',bgm:'BGMを変える',give:'渡す',take:'受け取る（持ち物を減らす）',state:'状態異常にする／治す',skill:'特技を覚える',flag:'フラグ',warp:'場所移動'};
 function execCmd(p,next){const S=G.S;
+  if(p.kind==='se'){sfx(p.se||'thunder');if(p.wait)setTimeout(next,1000);else next();return}
   if(p.kind==='town'){townDevelop(p.town||((P.towns||[])[0]||{}).id,next);return}
   if(p.kind==='read'){readDoc(p,next);return}
   if(p.kind==='tod'){if(dayOn()){setTod(p.tod||'morning',p.sec==null?2:+p.sec);refreshNpcs()}next();return}
@@ -2880,7 +2911,7 @@ function runEvent(ev){const S=G.S;let stopped=false;closeAll();cutTok++;$('#evcu
       if(p.kind==='cutin'){showBg();cutinCmd(p,next);return}
       if(p.kind==='fx'){closeAll();G.mode='menu';$('#hud').hidden=true;$('#evbg').hidden=false;fxCmd(p,next);return}
       if(p.kind==='give'||p.kind==='take'||p.kind==='skill'||p.kind==='state'){showBg();execCmd(p,next);return}
-      if(p.kind==='flag'||p.kind==='npc'||p.kind==='tint'||p.kind==='tod'||p.kind==='read'||p.kind==='town'){execCmd(p,next);return}
+      if(p.kind==='se'||p.kind==='flag'||p.kind==='npc'||p.kind==='tint'||p.kind==='tod'||p.kind==='read'||p.kind==='town'){execCmd(p,next);return}
       if(p.kind==='fame'||p.kind==='vset'||p.kind==='title'||p.kind==='diary'||p.kind==='party'){showBg();execCmd(p,next);return}
       if(p.kind==='warp'){closeAll();$('#evbg').hidden=true;warpTo(p,()=>{showBg();next()});return}
       if(p.kind==='battle'){const e=P.enemies[+p.enemy];if(!e){next();return}closeAll();startBattle(e,null,{loseOk:!!p.loseOk,win:next,lose:next,extra:[p.enemy2,p.enemy3].filter(v=>v!==''&&v!=null).map(v=>P.enemies[+v]).filter(Boolean)});return}
@@ -2931,6 +2962,7 @@ function drawTint(){let c=tintNow();if(c[0]===255&&c[1]===255&&c[2]===255)return
     const t=performance.now()/1000,R=Math.max(.5,L.r)*T*(1+.035*Math.sin(t*7.3)+.02*Math.sin(t*13.1)),gr=tov.createRadialGradient(G.view.x,G.view.y,R*.35,G.view.x,G.view.y,R);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');
     tov.globalCompositeOperation='destination-out';tov.fillStyle=gr;tov.fillRect(0,0,TOV.width,TOV.height);gg.save();gg.globalCompositeOperation='multiply';gg.drawImage(TOV,0,0);gg.restore();return}
   gg.save();gg.globalCompositeOperation='multiply';gg.fillStyle=`rgb(${c})`;gg.fillRect(0,0,gc.width,gc.height);gg.restore()}
+function seFields(a,p){const o=[...SE_LIST.map(([k,l])=>[k,l]),...(P.seEx||[]).map(x=>[x.id,'★'+x.n])];return`<div class="row" style="gap:6px"><select ${a('se')} aria-label="効果音" style="flex:1">${o.map(([k,l])=>`<option value="${esc(k)}"${p.se===k?' selected':''}>${esc(l)}</option>`).join('')}</select><button type="button" data-seplay="${esc(p.se||'thunder')}" aria-label="試しに鳴らす">▶</button></div><label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" ${a('wait')}${p.wait?' checked':''} style="width:auto">鳴り終わるまで待つ（約1秒）</label>`}
 function tintFields(a,t,forMap){return`<div class="row" style="gap:6px;flex-wrap:wrap"><select ${a('k')} aria-label="色調">${Object.entries(TINTS).map(([k,[n]])=>`<option value="${k}"${(t.k||'none')===k?' selected':''}>${forMap||k!=='none'?n:'元に戻す（マップの色調）'}</option>`).join('')}</select>${t.k==='custom'?`<input type="color" ${a('c')} value="${esc(t.c||'#ff4040')}" aria-label="色">`:''}${t.k&&t.k!=='none'?`<label>強さ<input type="number" ${a('s')} min="0" max="100" value="${t.s==null?100:+t.s}" style="width:4.5em">%</label>`:''}${forMap&&t.k&&t.k!=='none'?`<label>明かりの道具<select ${a('light')}><option value="">なし</option>${P.items.map((it,i)=>`<option value="i${i}"${t.light==='i'+i?' selected':''}>${esc(it.name)}</option>`).join('')}</select></label>${t.light?`<select ${a('lmode')} aria-label="明かりの効き方"><option value="circle"${(t.lmode||'circle')==='circle'?' selected':''}>持っていると、まわりだけ明るい</option><option value="clear"${t.lmode==='clear'?' selected':''}>持っていると、色調が消える</option></select>${(t.lmode||'circle')==='circle'?`<label>半径<input type="number" ${a('lr')} min="1" max="8" step="0.5" value="${+t.lr||3}" style="width:4em">マス</label>`:''}`:''}`:''}${forMap?'':`<label>かける時間<input type="number" ${a('sec')} min="0" max="10" step="0.5" value="${p_sec(t)}" style="width:4.5em">秒</label>`}</div>`}
 const p_sec=t=>t.sec==null?1:+t.sec;
 function townFields(a,p){return`<select ${a('town')} aria-label="町">${(P.towns||[]).map(t=>`<option value="${esc(t.id)}"${p.town===t.id?' selected':''}>${esc(t.name)}</option>`).join('')||'<option value="">（「データベース」の「町」で町を作ってください）</option>'}</select>`}
