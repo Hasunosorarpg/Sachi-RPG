@@ -173,7 +173,7 @@ main{max-width:1240px;margin:auto;padding:0 max(4vw,14px) 48px}
       <div class="row size"><label>幅 <input id="mw" type="number" min="8" max="1024"></label><label>高さ <input id="mh" type="number" min="8" max="1024"></label><button id="resize">変更</button></div>
       <p class="note">タイルは64×64。草原と山は新しく描いたタイル、ほかは仮のタイルです。</p>
     </div>
-    <div class="mapwrap win"><div class="row zoomrow"><button id="zIn" aria-label="拡大">＋</button><button id="zOut" aria-label="縮小">－</button><button id="zFit">全体</button><button id="zHand" aria-pressed="false">✋ 移動</button><button id="zCopy" aria-pressed="false">⧉ コピー</button><button id="zTest" aria-pressed="false">▶ ここからテスト</button><span id="zLbl" class="note" style="margin:0"></span></div><canvas id="mc"></canvas>
+    <div class="mapwrap win"><div class="row zoomrow"><button id="zIn" aria-label="拡大">＋</button><button id="zOut" aria-label="縮小">－</button><button id="zFit">全体</button><button id="zHand" aria-pressed="false">✋ 移動</button><button id="zCopy" aria-pressed="false">⧉ コピー</button><button id="zUndo" aria-label="元に戻す">↶ 戻す</button><button id="zTest" aria-pressed="false">▶ ここからテスト</button><span id="zLbl" class="note" style="margin:0"></span></div><canvas id="mc"></canvas>
       <p class="note" style="margin:6px 0 0">2本指で広げる・縮める・動かすこともできます。「✋ 移動」を押している間は、1本指で見る場所を動かせます（塗りません）。「⧉ コピー」を押して範囲を指でなぞると（地面・屋根・エンカウント）、ボタンが「⧉ 貼る」に変わり、タップした所（左上の角）に何度でも貼れます。別のマップにも貼れます。もう一度押すと終わります。</p></div>
   </div>
 </section>
@@ -1264,7 +1264,7 @@ function clipPaste(cx,cy){const m=P.map;if(!clip)return;const st={cells:[],map:E
   for(let y=0;y<clip.h;y++)for(let x=0;x<clip.w;x++){const X=cx+x,Y=cy+y;if(X<0||Y<0||X>=m.w||Y>=m.h)continue;const i=Y*m.w+X,j=y*clip.w+x;
     for(const k of['t','r','z']){const v=clip[k][j];if(m[k][i]!==v){st.cells.push([k,i,m[k][i]]);m[k][i]=v}}}
   if(st.cells.length){undo.push(st);if(undo.length>60)undo.shift()}pasteAt={map:ED,x:cx,y:cy};if(typeof TU!=='undefined')TU=null;drawMap();save()}
-$('#zCopy').onclick=()=>{setCopyMode(copyMode?0:1)};
+$('#zCopy').onclick=()=>{setCopyMode(copyMode?0:1)};$('#zUndo').onclick=()=>$('#undo').click();
 let copyGrab=null,pasteTap=null;
 mc.addEventListener('pointerdown',e=>{copyGrab=null;if(copyMode&&!PTR.size&&!handMode&&e.button!==1){const c=cell(e);if(!c)return;mc.setPointerCapture(e.pointerId);PTR.set(e.pointerId,relXY(e));copyGrab=e.pointerId;
   if(copyMode===1){selA=selB={x:c.x,y:c.y};copySel=true;drawMap();return}
