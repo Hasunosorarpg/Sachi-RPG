@@ -1668,7 +1668,9 @@ $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   if(d.tsel!=null){tileSel=+d.tsel;renderTiles()}
   else if(d.timg){$('#tileImgFile').click()}
   else if(d.timgdel){const t=P.tiles[tileSel];if(t.img)dropAsset(t.img);t.img='';save();refreshTile(tileSel)}
-  else if(d.tmv){const o=tileOrder(),k=o.indexOf(tileSel);tileMove(tileSel,k+(+d.tmv));save();renderTiles();buildPalette();const sb=document.querySelector(`#tileGrid [data-tsel="${tileSel}"]`);if(sb)sb.scrollIntoView({block:'nearest'});return}
+  else if(d.tmv){// 絞り込み中は、見えているタイルの中で1つ隣へ（見えないタイルを飛び越える）
+    const o=tileOrder(),vis=o.filter(j=>j===tileSel||inCat(P.tiles[j],tgCat)),k=vis.indexOf(tileSel),nb=vis[k+(+d.tmv)];if(nb==null)return;
+    const rest=o.filter(j=>j!==tileSel),at=rest.indexOf(nb);tileMove(tileSel,+d.tmv<0?at:at+1);save();renderTiles();buildPalette();const sb=document.querySelector(`#tileGrid [data-tsel="${tileSel}"]`);if(sb)sb.scrollIntoView({block:'nearest'});return}
   else if(d.tdup){const x=P.tiles[tileSel];if(!x)return;const c=JSON.parse(JSON.stringify(x));c.n=(x.n+'（複製）').slice(0,20);if(x.img&&ASSETS[x.img])c.img=putAsset(ASSETS[x.img]);P.tiles.push(c);TILES=P.tiles;{const o=tileOrder();tileMove(P.tiles.length-1,o.indexOf(tileSel)+1)}tileSel=P.tiles.length-1;save();buildTC().then(()=>{buildPalette();renderTiles();drawMap()});return}
   else if(d.tdel){if(P.tiles.length<=1)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent=tileUses(tileSel)?`使われている${tileUses(tileSel)}マスは0番になります。消す？`:'本当に消す？（もう一度押す）';return}
     const i=tileSel,t=P.tiles[i];if(t.img)dropAsset(t.img);TU=null;P.tileOrder=tileOrder().filter(x=>x!==i).map(x=>x>i?x-1:x);P.tiles.splice(i,1);
