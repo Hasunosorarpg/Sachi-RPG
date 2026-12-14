@@ -133,6 +133,8 @@ main{max-width:1240px;margin:auto;padding:0 max(4vw,14px) 48px}
           </div>
           <label>大きさ<select id="nBig"><option value="1">1マス（ふつう）</option><option value="2">2×2マス</option><option value="3">3×3マス</option><option value="4">4×4マス</option></select></label>
           <div id="nBigRow" hidden><div class="row"><button type="button" id="nBimgBtn">大きな絵を読み込む</button><button type="button" id="nBimgDel">絵を外す</button></div><input type="file" id="nBimgFile" accept="image/*" hidden>
+            <div class="row"><button type="button" id="nBimg2Btn">2枚目の絵（咆哮など）</button><button type="button" id="nBimg2Del">2枚目を外す</button></div><input type="file" id="nBimg2File" accept="image/*" hidden>
+            <div class="row"><label style="flex:1">2枚目を出す時<select id="nRoar"><option value="">出さない</option><option value="idle">ときどき（数秒おき）</option><option value="talk">話しかけた時（会話の間ずっと）</option></select></label><label style="flex:1">その時の音<select id="nRoarSe"></select></label></div>
             <p class="note" style="margin:0">大きなNPCは動きません。置いた場所が足元（いちばん下の段の真ん中）になり、体のどのマスにもぶつかり、どこから話しかけても反応します。絵がない時は「見た目」のキャラを大きく描きます。<span id="nBimgSt"></span></p></div>
           <label>出てくる条件<select id="nCond"></select></label><label id="nCondNL" hidden><span id="nCondNT"></span>値<input type="number" id="nCondN" style="width:7em"></label>
           <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="nHide0">最初は出さない（命令「NPCを出す」で登場）</label>
@@ -530,7 +532,7 @@ function migrateAssets(){let ch=false;for(const f of P.faces||[])if(f.src){f.ass
 // 書き出し：使っている画像も一緒に入れる
 // 書き出し用：IndexedDB にだけある曲も読み込んでから書き出す
 async function exportFull(){const extra={};for(const id of LAZY){const v=await assetGet(id);if(v)extra[id]=v}return exportData(extra)}
-function exportData(extra={}){const used={},add=r=>{const v=r&&(ASSETS[r]||extra[r]);if(v)used[r]=v};add(P.player.portrait);(P.allies||[]).forEach(a=>add(a.portrait));add((P.dying||{}).portrait);(P.faces||[]).forEach(f=>add(f.asset));(P.sprites||[]).forEach(x=>add(x.asset));Object.values(P.spriteOver||{}).forEach(o=>add(o&&o.asset));P.enemies.forEach(e=>add(e.img));add((P.titleScr||{}).img);(P.bgms||[]).forEach(b=>add(b.asset));(P.states||[]).forEach(x=>add(x.portrait));(P.tiles||[]).forEach(t=>add(t.img));(P.bbgs||[]).forEach(b=>add(b.asset));(P.vehicles||[]).forEach(v=>add(v.img));Object.values(P.se||{}).forEach(add);(P.seEx||[]).forEach(x=>add(x.asset));(P.maps||[]).forEach(m=>(m.npcs||[]).forEach(n=>add(n.bimg)));(P.stills||[]).forEach(x=>add(x.asset));
+function exportData(extra={}){const used={},add=r=>{const v=r&&(ASSETS[r]||extra[r]);if(v)used[r]=v};add(P.player.portrait);(P.allies||[]).forEach(a=>add(a.portrait));add((P.dying||{}).portrait);(P.faces||[]).forEach(f=>add(f.asset));(P.sprites||[]).forEach(x=>add(x.asset));Object.values(P.spriteOver||{}).forEach(o=>add(o&&o.asset));P.enemies.forEach(e=>add(e.img));add((P.titleScr||{}).img);(P.bgms||[]).forEach(b=>add(b.asset));(P.states||[]).forEach(x=>add(x.portrait));(P.tiles||[]).forEach(t=>add(t.img));(P.bbgs||[]).forEach(b=>add(b.asset));(P.vehicles||[]).forEach(v=>add(v.img));Object.values(P.se||{}).forEach(add);(P.seEx||[]).forEach(x=>add(x.asset));(P.maps||[]).forEach(m=>(m.npcs||[]).forEach(n=>{add(n.bimg);add(n.bimg2)}));(P.stills||[]).forEach(x=>add(x.asset));
   const o={...P};delete o.assets;o.assets=used;return packJSON(o)}
 const readFile=f=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
 const BUILTIN_FACES={'沙知':'__FACE_SACHI__'};
@@ -614,8 +616,13 @@ const bigN=n=>Math.max(1,Math.min(4,+(n&&n.big)||1));
 function npcCovers(n,x,y){const b=bigN(n);if(b<2)return n.x===x&&n.y===y;const l=n.x-((b-1)>>1);return x>=l&&x<l+b&&y<=n.y&&y>n.y-b}
 function npcDist(n,x,y){const b=bigN(n);if(b<2)return Math.abs(x-n.x)+Math.abs(y-n.y);const l=n.x-((b-1)>>1),dx=x<l?l-x:x>l+b-1?x-(l+b-1):0,dy=y>n.y?y-n.y:y<n.y-b+1?n.y-b+1-y:0;return dx+dy}
 const BIGIM={};function bigImg(ref){if(!ref)return null;let im=BIGIM[ref];if(!im){im=BIGIM[ref]=new Image();im.onload=()=>{try{if(!PLAYER)drawMap()}catch(e){}};im.src=asset(ref)||''}return im.complete&&im.naturalWidth?im:null}
+// 試作版146：2枚目の絵（咆哮など）。roar＝'idle'（ときどき）／'talk'（話しかけた時）。bb＝元の絵の中での切り抜き位置（割合）で、2枚の位置を合わせる
+function roarOn(n){if(!n||!n.bimg2||typeof G==='undefined'||!G.S)return false;if(n.roar==='talk')return G.talkN===n;if(n.roar==='idle'){const t=(performance.now()/1000+((+n.id||0)*1.7))%5;return t>4.1}return false}
 function drawNpc(g,n,id,dir,frame,x,y){const b=bigN(n);if(b<2){drawChar(g,id,dir,frame,x,y);return}const W=T*b,x0=x+T/2-W/2,im=bigImg(n.bimg);
-  if(im){const h=W*im.naturalHeight/im.naturalWidth;g.drawImage(im,Math.round(x0),Math.round(y+T-h),W,Math.round(h));return}
+  if(im){const h=W*im.naturalHeight/im.naturalWidth,by=y+T;const r2=roarOn(n)&&bigImg(n.bimg2);
+    if(r2){const a=n.bb1,c=n.bb2;if(a&&c){const Cw=W/(a[2]-a[0]),Ch=Cw/a[4],L=x0-a[0]*Cw,Tp=by-a[3]*Ch;g.drawImage(r2,Math.round(L+c[0]*Cw),Math.round(Tp+c[1]*Ch),Math.round((c[2]-c[0])*Cw),Math.round((c[3]-c[1])*Ch))}
+      else{const h2=W*r2.naturalHeight/r2.naturalWidth;g.drawImage(r2,Math.round(x0),Math.round(by-h2),W,Math.round(h2))}return}
+    g.drawImage(im,Math.round(x0),Math.round(by-h),W,Math.round(h));return}
   const s=sheetOf(id);if(!s)return;const si=s.img,fw=si.width/8,fh=si.height,h=W*fh/fw;g.drawImage(si,(dir*2+frame)*fw,0,fw,fh,Math.round(x0),Math.round(y+T-h),W,Math.round(h))}
 
 // ---- プロジェクト
@@ -1187,7 +1194,7 @@ function renderTypePanel(){const n=selNpc;if(!n)return;const t=NPC_TYPES[n.type]
   $('#nTypePanel').innerHTML=t.fields.map(f=>NPC_FIELDS[f].html(n)).join('');$('#nTypePanel').hidden=!t.fields.length;$('#nTextLabel').textContent=t.msgLabel;$('#nTextLabel2').textContent=t.msgLabel;$('#nMsgsAdd').innerHTML=boxAddRow('msgs');renderVariants();renderBoxes()}
 function showNpcForm(){const n=selNpc;$('#npcForm').hidden=!n;if(!n)return;
   $('#nName').value=n.name;$('#nDir').value=n.dir;$('#nMove').value=n.move;$('#nTrig').value=n.trig||'talk';$('#nNoIdle').checked=!!n.noIdle;$('#nRange').value=n.range||3;$('#nSee').value=n.see||6;$('#nSpd').value=String(n.spd||0.6);npcTrigUI(n);
-  $('#nSprite').innerHTML=spriteOpts(n.sprite);$('#nBig').value=String(bigN(n));$('#nBigRow').hidden=bigN(n)<2;$('#nBimgSt').textContent=n.bimg?'（絵：読み込み済み）':'（絵：なし）';
+  $('#nSprite').innerHTML=spriteOpts(n.sprite);$('#nBig').value=String(bigN(n));$('#nBigRow').hidden=bigN(n)<2;$('#nBimgSt').textContent=(n.bimg?'（絵：読み込み済み':'（絵：なし')+(n.bimg2?'・2枚目あり）':'）');$('#nRoar').value=n.roar||'';$('#nRoarSe').innerHTML='<option value="">なし</option>'+[...SE_LIST,...(P.seEx||[]).map(x=>[x.id,'★'+x.n])].map(([k,l])=>`<option value="${esc(k)}"${n.roarSe===k?' selected':''}>${esc(l)}</option>`).join('');
   $('#nCond').innerHTML=condOpts(condVal(n.cond));$('#nHide0').checked=!!n.hide0;$('#nCondNL').hidden=!needN(n.cond);$('#nCondNT').textContent='';$('#nCondN').value=needN(n.cond)?+n.cond.n||0:0;$('#nType').innerHTML=Object.entries(NPC_TYPES).map(([k,t])=>`<option value="${k}"${k===(n.type||'talk')?' selected':''}>${t.label}</option>`).join('');
   renderTypePanel()}
 $('#npcForm').addEventListener('input',e=>{const n=selNpc;if(!n)return;const t=e.target,d=t.dataset;
@@ -1205,11 +1212,13 @@ $('#npcForm').addEventListener('input',e=>{const n=selNpc;if(!n)return;const t=e
   if(d.good){let g=o.goods||[];g=g.filter(x=>x!==d.good);if(t.checked)g.push(d.good);o.goods=g;save();return}
   if(t.closest('[data-vi]'))return;
   if(t.id==='nType'){n.type=t.value;renderTypePanel();save();drawMap();return}
-  n.name=$('#nName').value;n.hide0=$('#nHide0').checked;n.cond=condParse($('#nCond').value,n.cond);if(needN(n.cond)){if(t.id==='nCondN')n.cond.n=+t.value||0}$('#nCondNL').hidden=!needN(n.cond);n.dir=+$('#nDir').value;n.move=$('#nMove').value;n.trig=$('#nTrig').value;n.noIdle=$('#nNoIdle').checked;n.range=Math.max(1,Math.min(30,+$('#nRange').value||3));n.see=Math.max(1,Math.min(30,+$('#nSee').value||6));n.spd=+$('#nSpd').value||0.6;npcTrigUI(n);n.sprite=$('#nSprite').value;{const b=+$('#nBig').value||1;if(b>1)n.big=b;else delete n.big;$('#nBigRow').hidden=b<2}
+  n.name=$('#nName').value;n.hide0=$('#nHide0').checked;n.cond=condParse($('#nCond').value,n.cond);if(needN(n.cond)){if(t.id==='nCondN')n.cond.n=+t.value||0}$('#nCondNL').hidden=!needN(n.cond);n.dir=+$('#nDir').value;n.move=$('#nMove').value;n.trig=$('#nTrig').value;n.noIdle=$('#nNoIdle').checked;n.range=Math.max(1,Math.min(30,+$('#nRange').value||3));n.see=Math.max(1,Math.min(30,+$('#nSee').value||6));n.spd=+$('#nSpd').value||0.6;npcTrigUI(n);n.sprite=$('#nSprite').value;{const b=+$('#nBig').value||1;if(b>1)n.big=b;else delete n.big;$('#nBigRow').hidden=b<2;const r=$('#nRoar').value;if(r)n.roar=r;else delete n.roar;const rs=$('#nRoarSe').value;if(rs)n.roarSe=rs;else delete n.roarSe;if(t.id==='nRoarSe'&&rs)sfx(rs)}
   if(t.id==='nName')$('#whoList').innerHTML=[n.name,'{名前}'].map(v=>`<option value="${esc(v)}">`).join('');save();drawMap()});
 $('#npcForm').addEventListener('click',e=>{const n=selNpc,b=e.target.closest('button');if(!n||!b)return;const d=b.dataset;
   if(b.id==='nBimgBtn'){$('#nBimgFile').click();return}
-  if(b.id==='nBimgDel'){if(n.bimg){dropAsset(n.bimg);delete BIGIM[n.bimg];delete n.bimg}$('#nBimgSt').textContent='（絵：なし）';save();drawMap();return}
+  if(b.id==='nBimg2Btn'){$('#nBimg2File').click();return}
+  if(b.id==='nBimg2Del'){if(n.bimg2){dropAsset(n.bimg2);delete BIGIM[n.bimg2];delete n.bimg2;delete n.bb2}showNpcForm();save();return}
+  if(b.id==='nBimgDel'){if(n.bimg){dropAsset(n.bimg);delete BIGIM[n.bimg];delete n.bimg;delete n.bb1}showNpcForm();save();drawMap();return}
   if(d.addbox){boxArr(n,d.addbox).push({who:n.name,text:''})}
   else if(d.bmv){const[f,i,m]=d.bmv.split(',');const a=boxArr(n,f),j=+i+ +m;if(j<0||j>=a.length)return;[a[+i],a[j]]=[a[j],a[+i]]}
   else if(d.bdel){const[f,i]=d.bdel.split(',');boxArr(n,f).splice(+i,1)}
@@ -2021,11 +2030,14 @@ $('#faceFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const u
   let src=c.toDataURL('image/webp',0.9);if(!src.startsWith('data:image/webp'))src=c.toDataURL('image/png');
   const name=f.name.replace(/\.[^.]+$/,'').slice(0,20)||'顔';P.faces=P.faces||[];P.faces.push({id:'fc'+Date.now(),name,asset:putAsset(src)});e.target.value='';renderDB();save()};
 // 大きなNPCの絵：角の小さなマークを消し、余白を切り詰め、長い辺を最大512にそろえる
-$('#nBimgFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';const n=selNpc;if(!f||!n)return;const im=await load(await readFile(f));if(!im)return;
+async function bigImport(f,k2){const n=selNpc;if(!f||!n)return;const im=await load(await readFile(f));if(!im)return;
   const k=Math.min(1,1024/Math.max(im.width,im.height)),W=Math.round(im.width*k),H=Math.round(im.height*k),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(im,0,0,W,H);
   const d=g.getImageData(0,0,W,H),p=d.data;dropCornerMarks(p,W,H);let x0=W,y0=H,x1=-1,y1=-1;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(p[(y*W+x)*4+3]>20){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
   if(x1<0)return;g.putImageData(d,0,0);const cw=x1-x0+1,ch=y1-y0+1,s=Math.min(1,512/Math.max(cw,ch)),o=document.createElement('canvas');o.width=Math.round(cw*s);o.height=Math.round(ch*s);o.getContext('2d').drawImage(c,x0,y0,cw,ch,0,0,o.width,o.height);
-  if(n.bimg){dropAsset(n.bimg);delete BIGIM[n.bimg]}n.bimg=putAsset(o.toDataURL('image/png'));if(bigN(n)<2){n.big=3;$('#nBig').value='3'}$('#nBimgSt').textContent='（絵：読み込み済み）';save();drawMap()};
+  const bb=[x0/W,y0/H,(x1+1)/W,(y1+1)/H,W/H].map(v=>+v.toFixed(5)),key=k2?'bimg2':'bimg';if(n[key]){dropAsset(n[key]);delete BIGIM[n[key]]}n[key]=putAsset(o.toDataURL('image/png'));n[k2?'bb2':'bb1']=bb;
+  if(k2&&!n.roar)n.roar='talk';if(bigN(n)<2){n.big=3}showNpcForm();save();drawMap()}
+$('#nBimgFile').onchange=e=>{const f=e.target.files[0];e.target.value='';bigImport(f,false)};
+$('#nBimg2File').onchange=e=>{const f=e.target.files[0];e.target.value='';bigImport(f,true)};
 // 全身絵：白か透明の背景を抜いて、余白を切り詰め、高さ480にそろえる
 $('#portraitFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const im=await load(await readFile(f));if(!im)return;
   const k=Math.min(1,1000/Math.max(im.width,im.height)),W=Math.round(im.width*k),H=Math.round(im.height*k);
@@ -2340,7 +2352,7 @@ function talk(){const S=G.S,[dx,dy]=DIRS[S.dir];let n=npcAt(S.x+dx,S.y+dy);
   if(!n)for(let d=0;d<4;d++){const[ax,ay]=DIRS[d];n=npcAt(S.x+ax,S.y+ay);if(n){S.dir=d;break}}
   if(!n){say(['周りには誰もいない。'],backToField);return}
   talkTo(n)}
-function talkTo(n){const S=G.S;
+function talkTo(n){const S=G.S;G.talkN=n;if(n&&n.roar==='talk'&&n.bimg2&&n.roarSe)sfx(n.roarSe);
   if(!n.mv)n.dir=[3,2,1,0][S.dir];G.talkN=n.id;
   // 条件つきの会話：上から順に調べ、合った最初のものを使う
   const doneKey=v=>`np:${n.id}:${v.id}`;
@@ -2849,6 +2861,7 @@ function loop(ts){G.raf=requestAnimationFrame(loop);if(!G.active||!G.S)return;co
   if(S.mv){S.mv.t+=dt*SPEED;S.anim+=dt;if(S.mv.t>=1){arrive(S);if(!G.script)afterStep()}}
   if(G.script)scriptTick(dt);
   if(!S.mv&&G.mode==='walk'&&!top()&&G.held>=0){if(!step(S,G.held,true))S.dir=G.held}
+  if(G.mode==='walk'&&!top()&&!G.script)G.talkN=null;
   if(G.mode==='walk'&&!top())for(const n of G.npcs){if(bigN(n)>1)continue;
     if(n.mv){n.mv.t+=dt*SPEED*(n.move==='chase'?(+n.spd||.6):.6);n.anim+=dt;if(n.mv.t>=1)arrive(n);continue}
     if(n.move==='chase'){if((n.wait-=dt)<=0){n.wait=.05;const dx=S.x-n.x,dy=S.y-n.y,d=Math.abs(dx)+Math.abs(dy);if(d>1&&d<=(+n.see||6)){const h=dx?(dx>0?2:1):-1,v=dy?(dy>0?0:3):-1,a=Math.abs(dx)>=Math.abs(dy)?[h,v]:[v,h];if(!a.some(k=>k>=0&&step(n,k)))n.wait=.4}}}
