@@ -2459,7 +2459,7 @@ function placePort(el,im,ps){const W=el.clientWidth,H=el.clientHeight,em=parseFl
 // 状態：ページに分けて表示（項目が増えたらページを足す）
 function status(){const S=G.S,el=$('#stat');el.classList.remove('dy');applyBonus();
   const pages=[
-    {title:'基本',rows:[['名前',S.name],...(!S.__view&&titleOf()?[['称号',titleOf()]]:[]),['状態',[...(dying()?[P.dying.name||'瀕死']:[]),...(S.st||[]).map(id=>(stateOf(id)||{}).name)].filter(Boolean).join('・')||'正常'],['レベル',S.lv],['HP',`${S.hp}/${S.maxhp}`],['MP',`${S.mp}/${S.maxmp}`],['経験値',S.exp],['お金',S.gold],...(!S.__view&&(P.fame||{}).show!==false?[[fameName(),+S.fame||0]]:[])]},
+    {title:'基本',rows:[['名前',S.name],...(!S.__view&&titleOf()?[['称号',titleOf()]]:[]),['状態',[...(dying()?[P.dying.name||'瀕死']:[]),...(S.st||[]).map(id=>(stateOf(id)||{}).name)].filter(Boolean).join('・')||'正常'],['レベル',S.lv],['HP',`${S.hp}/${S.maxhp}`],['MP',`${S.mp}/${S.maxmp}`],['経験値',S.exp],['お金',S.gold],...(!S.__view&&(P.fame||{}).show!==false?[[fameName(),+S.fame||0]]:[]),...(!S.__view&&CL().on?[[craftLabel(),craftLvNow()>=(+CL().max||10)?`Lv${craftLvNow()}（最大）`:`Lv${craftLvNow()}（あと${Math.max(0,craftExpNeed(craftLvNow())-(+S.craftExp||0))}）`]]:[])]},
     {title:'能力・装備',rows:[['力',Math.floor(S.str*statMul())],['耐久',Math.floor(S.vit*statMul())],['速さ',spdT()],['魔力',magT()],['攻撃力',atk()],['防御力',def()],['武器',W().name],['防具',AR().name],['装飾',AC().name]]}];
   let pg=0;
   const ps=(+P.player.portScale||100)/100;
