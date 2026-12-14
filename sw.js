@@ -1,5 +1,5 @@
-// 汎用RPGメーカー：オフラインでも開けるようにするための仕組み（試作版 134 / ff5c36d9）
-const CACHE='rpgmaker-134-ff5c36d9';
+// 汎用RPGメーカー：オフラインでも開けるようにするための仕組み（試作版 135 / 7232aac2）
+const CACHE='rpgmaker-135-7232aac2';
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k.startsWith('rpgmaker-')).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
