@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 155）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 156）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -94,3 +94,4 @@
 - 試作版153：敵の e.boss。startBattle の isBoss＝npc.noFlee か e.boss（ボス曲にも効く）。P.bIntroBoss（red/shake/slow/same、既定 red）。battleIntro(boss)
 - 試作版154：敵の e.noFlee。flee() は生き残っている敵に noFlee があれば逃げられない
 - 試作版155：調合。P.recipes=[{id,out,outN,ins:[{k,n}],place,flag}]、P.craftName。recipesAt(place)/recipeOK/craftMenu(place,done,start)。フィールドメニューは recipesAt('') がある時だけ10番目に追加（i===9）。命令 'craft'{place}。DB タブ data-db="craft"。roarOn の talk は G.talkN（NPCのid）と比べる（talkTo が id を入れるため）
+- 試作版156：レシピの r.cut/r.cside（battleCut を流用、閉じたら battleCut(null)）・r.se・r.msg
