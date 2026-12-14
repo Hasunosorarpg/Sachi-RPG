@@ -1461,6 +1461,13 @@ $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset,en=P.enemie
   else if(d.eln){const[j,f]=d.eln.split('|'),x=(en.lines||[])[+j];if(!x)return;x[f]=f==='n'||f==='fv'?Math.max(1,+t.value||1):t.value;save();if(f==='on'||f==='fx')renderEnemy()}});
 $('#data').addEventListener('input',e=>{const t=e.target;if(!t.dataset.esz)return;const en=P.enemies[enSel];if(!en)return;en[t.dataset.esz]=+t.value;
   const k=t.dataset.esz;$(k==='size'?'#enSzV':k==='ox'?'#enOxV':'#enOyV').textContent=k==='ox'?oxTxt(+t.value):t.value+(k==='size'?'%':'');drawEnPv();save()});
+// 試作版144：見本の絵を指（マウス）でつまんで、横の位置と立つ高さを動かす
+let enDrag=null;
+$('#data').addEventListener('pointerdown',e=>{const c=e.target.closest('#enPv');if(!c)return;const en=P.enemies[enSel];if(!en)return;e.preventDefault();c.setPointerCapture(e.pointerId);enDrag={id:e.pointerId,x:e.clientX,y:e.clientY,ox:+en.ox||0,oy:+en.oy||0,w:c.clientWidth,h:c.clientHeight}});
+$('#data').addEventListener('pointermove',e=>{if(!enDrag||e.pointerId!==enDrag.id)return;const en=P.enemies[enSel];if(!en)return;
+  const ox=Math.round(Math.max(-40,Math.min(40,enDrag.ox+(e.clientX-enDrag.x)/enDrag.w*100))),oy=Math.round(Math.max(-20,Math.min(50,enDrag.oy-(e.clientY-enDrag.y)/enDrag.h*100)));
+  if(ox===(+en.ox||0)&&oy===(+en.oy||0))return;en.ox=ox;en.oy=oy;const a=$('[data-esz=ox]'),b=$('[data-esz=oy]');if(a)a.value=ox;if(b)b.value=oy;$('#enOxV').textContent=oxTxt(ox);$('#enOyV').textContent=oy;drawEnPv()});
+const enDragEnd=e=>{if(enDrag&&e.pointerId===enDrag.id){enDrag=null;save()}};$('#data').addEventListener('pointerup',enDragEnd);$('#data').addEventListener('pointercancel',enDragEnd);
 function oxTxt(v){return v===0?'真ん中':v<0?'左へ '+(-v):'右へ '+v}
 $('#data').addEventListener('change',e=>{if(e.target.id==='enPvBg'){enPvBg=e.target.value;drawEnPv()}});
 $('#data').addEventListener('click',e=>{if(!e.target.closest('[data-eszreset]'))return;const en=P.enemies[enSel];if(!en)return;delete en.size;delete en.oy;delete en.ox;save();renderEnemy()});
@@ -1471,13 +1478,13 @@ function renderEnemy(){const L=$('#tEnemies');if(!L)return;const E=P.enemies;if(
   L.innerHTML=`<div class="enf"><div class="top"><div style="display:grid;gap:6px"><div class="pv">${src?`<img alt="" src="${src}">`:'<span class="note" style="margin:0">絵なし（仮の姿）</span>'}</div>${cellHTML('enemies',enSel,col('img'),e.img)}</div>
     <div style="display:grid;gap:8px">${EN_GROUPS.slice(0,1).map(g=>fs(g)).join('')}</div></div>
     ${src&&e.imgMode!=='scene'?`<fieldset style="grid-template-columns:1fr"><legend>戦闘での見え方</legend>
-      <canvas id="enPv" width="960" height="480" style="width:100%;aspect-ratio:2/1;border:2px solid var(--edge);background:#000"></canvas>
+      <canvas id="enPv" width="960" height="480" style="width:100%;aspect-ratio:2/1;border:2px solid var(--edge);background:#000;touch-action:none;cursor:grab"></canvas>
       <label>大きさ <b id="enSzV">${+e.size||100}%</b><input type="range" min="30" max="200" step="5" data-esz="size" value="${+e.size||100}"></label>
       <label>立つ高さ <b id="enOyV">${+e.oy||0}</b><input type="range" min="-20" max="50" step="1" data-esz="oy" value="${+e.oy||0}"></label>
       <label>横の位置 <b id="enOxV">${oxTxt(+e.ox||0)}</b><input type="range" min="-40" max="40" step="1" data-esz="ox" value="${+e.ox||0}"></label>
       <label>見本の背景（確認用）<select id="enPvBg">${bbgOpts(enPvBg,'標準の草原')}</select></label>
       <div class="row"><button data-eszreset="1">大きさ・高さ・位置を元に戻す</button></div>
-      <p class="note" style="margin:0">「立つ高さ」を上げると敵が奥（上）に立ちます。空を飛ぶ敵などに。「横の位置」で左右にずらせます（何体か出る時は、それぞれの立ち位置からずれます）。</p></fieldset>`:''}
+      <p class="note" style="margin:0">「立つ高さ」を上げると敵が奥（上）に立ちます。空を飛ぶ敵などに。「横の位置」で左右にずらせます（何体か出る時は、それぞれの立ち位置からずれます）。上の見本の絵を指でつまんで動かしても変えられます。</p></fieldset>`:''}
     ${EN_GROUPS.slice(1).map(g=>fs(g)).join('')}
     <fieldset><legend>耐性</legend>${(P.elems||[]).map(x=>{const v=(e.res||{})[x];return`<label>${esc(x)}の効き%<input type="number" min="0" step="10" data-eres="${esc(x)}" value="${v==null?100:+v}"></label>`}).join('')}
       <label>受ける傷の上限<input type="number" min="0" data-ecap="1" value="${+e.cap||''}" placeholder="なし"></label>
