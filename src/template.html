@@ -3143,7 +3143,7 @@ function runEvent(ev){const S=G.S;let stopped=false;closeAll();cutTok++;$('#evcu
   // 一覧を順に実行し、終わったら done。選択肢は選んだ方の一覧を実行してから続きへ
   const runList=(list,done,top)=>{let i=0;
     const next=()=>{if(stopped)return;if(i>=list.length){done();return}const p=list[i];
-      if(!p.kind||p.kind==='msg'){const pg=[];while(i<list.length&&(!list[i].kind||list[i].kind==='msg')){const q=list[i];if(hasText(q)||q.still)pg.push({who:q.who||'',text:q.text||'',still:top&&i===0&&!q.still?'none':(q.still||'')});i++}
+      if(!p.kind||p.kind==='msg'){const pg=[];while(i<list.length&&(!list[i].kind||list[i].kind==='msg')){const q=list[i];if(hasText(q)||q.still){const parts=String(q.text||'').split(/\n[ \t　]*-{3,}[ \t　]*\n/);parts.forEach((tx,k)=>pg.push({who:q.who||'',text:tx,still:k?'':(top&&i===0&&!q.still?'none':(q.still||''))}))}i++}
         showBg();if(pg.length)say(pg,next);else next();return}
       i++;
       if(p.kind==='choice'){showBg();const m=$('#msg');m.innerHTML=pageHTML({who:p.who||'',text:p.text||''});m.hidden=!hasText(p);
