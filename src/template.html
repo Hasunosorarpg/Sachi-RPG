@@ -234,7 +234,7 @@ td input[type=color]{min-width:48px;padding:2px}
 </style>
 <section class="pane" id="data" hidden>
   <input type="file" id="enemyFile" accept="image/*" hidden><input type="file" id="portraitFile" accept="image/*" hidden>
-  <nav class="dbtabs" aria-label="データベースの項目"><button data-db="sys">全般</button><button data-db="hero">主人公</button><button data-db="ally">仲間</button><button data-db="enemy">敵</button><button data-db="item">道具</button><button data-db="gear">装備品</button><button data-db="skill">特技</button><button data-db="state">状態異常</button><button data-db="tile">タイル</button><button data-db="event">イベント</button><button data-db="title">称号</button><button data-db="diary">日記</button><button data-db="town">町</button><button data-db="craft">調合</button><button data-db="art">画像</button><button data-db="sound">音</button></nav>
+  <nav class="dbtabs" aria-label="データベースの項目"><button data-db="sys">全般</button><button data-db="hero">主人公</button><button data-db="ally">仲間</button><button data-db="enemy">敵</button><button data-db="item">道具</button><button data-db="gear">装備品</button><button data-db="skill">特技</button><button data-db="state">状態異常</button><button data-db="tile">タイル</button><button data-db="event">イベント</button><button data-db="title">称号</button><button data-db="diary">日記</button><button data-db="town">町</button><button data-db="craft">調合</button><button data-db="docs">文書</button><button data-db="art">画像</button><button data-db="sound">音</button></nav>
   <div class="dbgrid">
     <div class="dbg" data-g="sys" hidden>
       <div class="win"><h2>ゲームの設定</h2><div class="kv" id="kGeneral"></div></div>
@@ -348,6 +348,18 @@ td input[type=color]{min-width:48px;padding:2px}
         <div id="craftAccBox" style="margin-top:8px;display:grid;gap:6px"></div>
         <p class="note">材料がそろっていれば、レシピを選ぶだけで物ができます。「どこでも」のレシピは、フィールドのメニューに出る「調合」から作れます（どこでも作れるレシピが1つ以上ある時だけメニューに出ます）。「決まった場所」のレシピは、イベントや会話の命令「調合の窓を開く」に同じ場所の名前を入れた時だけ作れます（例：水車小屋・鍛冶屋）。「覚える条件」のフラグがONになるまで、そのレシピは一覧に出ません。</p></div>
     </div>
+    <div class="dbg" data-g="docs" hidden>
+      <div class="win"><h2>文書（手紙・本・石碑など）</h2>
+        <div class="row evsel"><select id="docSel" aria-label="編集する文書" style="flex:1;min-width:8em"></select></div>
+        <div id="docEd" style="display:grid;gap:6px;margin-top:8px"></div>
+        <div class="row" style="margin-top:10px"><button id="docAdd">文書を追加</button><button id="docDup">この文書を複製</button></div>
+        <p class="note">ここで作った文書は、イベントや会話の命令「手紙・本を読む」で選ぶだけで読ませられます。同じ本をいくつもの本棚に置く時も、中身は1か所で直せます。</p></div>
+      <div class="win"><h2>手紙・本の見た目</h2>
+        <label>見た目<select id="rsKind">${''}</select></label>
+        <div id="rsPv" style="max-width:420px;margin-top:8px"></div>
+        <div id="rsBox" style="display:grid;gap:6px;margin-top:8px"></div>
+        <p class="note">命令「手紙・本を読む」で出る窓の見た目を変えます。紙の絵は窓いっぱいに引き伸ばされるので、縦横比16:11くらいの絵がきれいに収まります。</p></div>
+    </div>
     <div class="dbg" data-g="sound" hidden>
       <div class="win"><h2>効果音</h2>
         <label style="display:grid;gap:2px;font-size:14px;color:var(--dim);max-width:340px">音量<input type="range" min="0" max="100" id="seVol"></label>
@@ -384,11 +396,6 @@ td input[type=color]{min-width:48px;padding:2px}
       </div>
       <p class="note">横に8コマ（正面2・左2・右2・後ろ2）並んだ画像を読み込みます。白い背景は自動で透明にします。</p>
     </div>
-      <div class="win"><h2>手紙・本の見た目</h2>
-        <label>見た目<select id="rsKind">${''}</select></label>
-        <div id="rsPv" style="max-width:420px;margin-top:8px"></div>
-        <div id="rsBox" style="display:grid;gap:6px;margin-top:8px"></div>
-        <p class="note">命令「手紙・本を読む」で出る窓の見た目を変えます。紙の絵は窓いっぱいに引き伸ばされるので、縦横比16:11くらいの絵がきれいに収まります。</p></div>
       <div class="win"><h2>攻撃のエフェクト</h2>
         <div style="position:relative;max-width:420px"><canvas id="efxBg" width="960" height="480" style="width:100%;aspect-ratio:2/1;border:2px solid var(--edge);background:#203048"></canvas><canvas id="efxPv" width="960" height="480" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas></div>
         <div id="efxDefs" style="display:grid;gap:6px;margin-top:8px"></div>
@@ -1224,7 +1231,7 @@ function showNpcForm(){const n=selNpc;$('#npcForm').hidden=!n;if(!n)return;
   renderTypePanel()}
 $('#npcForm').addEventListener('input',e=>{const n=selNpc;if(!n)return;const t=e.target,d=t.dataset;
   if(d.bf){boxArr(n,d.bf)[+d.bi][d.bk]=t.value;save();return}
-  if(d.cf){const p=boxArr(n,d.cf)[+d.ci],k=d.ck;p[k]=t.type==='checkbox'?t.checked:k==='on'?t.value==='1':['skill','n','x','y'].includes(k)?+t.value:t.value;save();if((p.kind==='tint'&&k==='k')||(p.kind==='se'&&k==='se'))showNpcForm();return}
+  if(d.cf){const p=boxArr(n,d.cf)[+d.ci],k=d.ck;p[k]=t.type==='checkbox'?t.checked:k==='on'?t.value==='1':['skill','n','x','y'].includes(k)?+t.value:t.value;save();if((p.kind==='tint'&&k==='k')||(p.kind==='se'&&k==='se')||(p.kind==='read'&&k==='doc'))showNpcForm();return}
   if(d.addcmd!=null){const k=t.value;if(!k)return;const def={craft:{place:''},se:{se:'thunder',wait:false},bgm:{track:''},give:{key:'i0',n:1},take:{key:'i0',n:1},state:{state:'poison',on:false},skill:{skill:0},flag:{flag:(P.flags[0]||{}).id||'',on:true},warp:{map:P.maps[0].id,x:1,y:1},fame:{n:10},vset:{var:((P.vars||[]).find(v=>!v.auto)||{}).id||'',op:'add',n:1},title:{title:((P.titles||[])[0]||{}).id||'',on:true},diary:{text:''},party:{ally:((P.allies||[])[0]||{}).id||'',on:true}}[k];boxArr(n,d.addcmd).push({kind:k,...def});t.value='';renderBoxes();save();return}
   if(d.vcond!=null){const v=n.variants[+d.vcond],was=needN(v.cond);v.cond=condParse(t.value,v.cond);save();if(was!==needN(v.cond))renderVariants();return}
   if(d.vcondn!=null){const v=n.variants[+d.vcondn];if(v.cond)v.cond.n=+t.value||0;save();return}
@@ -1616,7 +1623,7 @@ function expGenHTML(){const v=expTable(XG.a,XG.r,XG.n),at=L=>L<=XG.n&&L>=2?v[L-2
   <div class="row" style="gap:8px;flex-wrap:wrap;align-items:end"><label>最大レベルの合計を決めて逆算<input type="number" data-xg="t" min="1" value="${XG.t}" placeholder="例：4000000" style="width:9em"></label><button type="button" data-xgsolve="1">%を逆算</button></div>
   <p class="note" id="expPrev" style="margin:0">合計：Lv10 ${at(10)}／Lv20 ${at(20)}／Lv30 ${at(30)}／Lv50 ${at(50)}／Lv${XG.n} ${at(XG.n)}（最後の1レベルだけで ${XG.n>2?(v[v.length-1]-v[v.length-2]).toLocaleString():v[0]}）</p>
   <button type="button" data-xgset="1">この式で「必要経験値」を作り直す</button></div></details>`}
-function renderDB(){renderTowns();renderRecipes();renderEffects();renderReadSkins();renderBgm();renderStates();renderTiles();renderBbg();renderVehicles();renderVars();renderTitles();renderQuests();renderAllies();renderSE();renderEvents();renderFaces();renderSprites();renderEnemy();renderRec('items',$('#tItems'));renderRec('armors',$('#tArmors'));renderRec('accs',$('#tAccs'));renderRec('weapons',$('#tWeapons'));renderRec('skills',$('#tSkills'));
+function renderDB(){renderTowns();renderRecipes();renderEffects();renderReadSkins();renderDocs();renderBgm();renderStates();renderTiles();renderBbg();renderVehicles();renderVars();renderTitles();renderQuests();renderAllies();renderSE();renderEvents();renderFaces();renderSprites();renderEnemy();renderRec('items',$('#tItems'));renderRec('armors',$('#tArmors'));renderRec('accs',$('#tAccs'));renderRec('weapons',$('#tWeapons'));renderRec('skills',$('#tSkills'));
   const pl=[['str','力'],['vit','耐久'],['spd','速さ'],['mag','魔力'],['hp','最大HP'],['mp','最大MP'],['gold','所持金']];
   $('#kPlayer').innerHTML=`<label>名前<input data-ps="name" value="${esc(P.player.name)}"></label><label>顔<select data-ps="face"><option value=""${P.player.face===''?' selected':''}>なし</option>${faceNames().map(n=>`<option value="${esc(n)}"${(P.player.face??'沙知')===n?' selected':''}>${esc(n)}</option>`).join('')}</select></label><label>見た目<select data-ps="sprite">${spriteOpts(P.player.sprite)}</select></label>`+
     pl.map(([k,l])=>`<label>${l}<input type="number" data-p="${k}" value="${esc(P.player[k])}"></label>`).join('')+`<label>会心率（%・ふつうは5）<input type="number" min="0" max="100" data-p="crit" value="${P.player.crit??5}"></label>`+
@@ -2020,7 +2027,7 @@ function renderEvents(){const L=$('#evList');if(!L)return;
 $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.evf){const ev=P.events[+d.ei];ev[d.evf]=t.type==='checkbox'?t.checked:t.value;save()}
   else if(d.ef){const[ei,lp,pi]=d.ef.split('|'),p=evList(+ei,lp)[+pi],k=d.ek;p[k]=t.type==='checkbox'?t.checked:k==='on'?t.value==='1':['enemy','skill','n','x','y','sec'].includes(k)?+t.value:t.value;
-    if((p.kind==='move'&&k==='mode')||(p.kind==='fx'&&k==='fx')||(p.kind==='se'&&k==='se')||(p.kind==='tint'&&k==='k'))renderEvents();
+    if((p.kind==='move'&&k==='mode')||(p.kind==='fx'&&k==='fx')||(p.kind==='se'&&k==='se')||(p.kind==='read'&&k==='doc')||(p.kind==='tint'&&k==='k'))renderEvents();
     if(p.kind==='warp'&&k==='map'){const dd=mapById(p.map);if(dd){p.x=Math.min(+p.x||0,dd.map.w-1);p.y=Math.min(+p.y||0,dd.map.h-1)}renderEvents()}save()}
   else if(d.evcond!=null){const e=P.events[+d.evcond],was=needN(e.cond);e.cond=condParse(t.value,e.cond);save();if(was!==needN(e.cond))renderEvents()}
   else if(d.evcondn!=null){const e=P.events[+d.evcondn];if(e.cond)e.cond.n=+t.value||0;save()}
@@ -2254,6 +2261,33 @@ function craftMenu(place,done,start=0){const L=recipesAt(place),d=$('#desc');don
   const r0=w.render.bind(w);w.render=()=>{r0();showD(w.cur)};w.render()}
 let rcpSel=0;
 const cszSel=(a,v)=>`<select ${a} aria-label="大きさ"><option value=""${!v?' selected':''}>大きさはスチルの設定どおり</option>${[['s','小'],['m','中'],['l','大']].map(([k,l])=>`<option value="${k}"${v===k?' selected':''}>${l}</option>`).join('')}</select>`;
+let docSel='',docPg=0;
+function renderDocs(){const sel=$('#docSel');if(!sel)return;P.docs=P.docs||[];const D=P.docs;if(!D.some(d=>d.id===docSel))docSel=(D[0]||{}).id||'';const d=docById(docSel);
+  sel.innerHTML=D.length?D.map(x=>`<option value="${esc(x.id)}"${x.id===docSel?' selected':''}>${esc(x.name||x.title||'（名前なし）')}（${(READ_STYLES.find(r=>r[0]===x.style)||['','手紙'])[1]}）</option>`).join(''):'<option>（まだありません）</option>';$('#docDup').hidden=!d;
+  if(!d){$('#docEd').innerHTML='<p class="note" style="margin:0">「文書を追加」で作ります。</p>';return}
+  $('#docEd').innerHTML=`<label>名前（一覧で見分けるため。ゲームには出ません）<input data-doc="name" value="${esc(d.name||'')}"></label>
+   <div class="row" style="gap:6px"><label>見た目<select data-doc="style">${READ_STYLES.map(([k,n])=>`<option value="${k}"${(d.style||'letter')===k?' selected':''}>${n}</option>`).join('')}</select></label><label style="flex:1">題<input data-doc="title" value="${esc(d.title||'')}" placeholder="なしでもよい"></label></div>
+   <div id="docPv" style="max-width:420px"></div>
+   <div class="row" style="gap:6px;align-items:center"><button type="button" data-docpg="-1" aria-label="前のページ">◀</button><span id="docPgL" class="note" style="margin:0;flex:1;text-align:center"></span><button type="button" data-docpg="1" aria-label="次のページ">▶</button></div>
+   <p id="docWarn" class="note" style="margin:0;color:#ffb347"></p>
+   <label>本文（「---」だけの行でページを分ける）<textarea data-doc="text" rows="10" style="width:100%;box-sizing:border-box">${esc(d.text||'')}</textarea></label>
+   <div><button type="button" id="docDel">この文書を消す</button></div>`;docPreview()}
+function docPreview(){const d=docById(docSel),pv=$('#docPv');if(!d||!pv)return;const kind=d.style||'letter',sk=(P.readSkin||{})[kind]||{},st=sk.spread?2:1,f=x=>String(x),pages=docPages(d,f);if(!pages.length)pages.push('');
+  docPg=Math.max(0,Math.min(docPg,pages.length-1));docPg-=docPg%st;
+  pv.innerHTML=`<div class="rdpv ${kind}">${readHTML(d,pages,docPg,kind,f)}</div>`;readSkin(pv.firstChild,kind);
+  $('#docPgL').textContent=st===2?`${docPg+1}${pages[docPg+1]!=null?'-'+(docPg+2):''} / ${pages.length} ページ`:`${docPg+1} / ${pages.length} ページ`;
+  // 入りきらないページを探す
+  const over=[],tmp=document.createElement('div');tmp.style.cssText='position:absolute;left:-9999px;top:0;width:'+pv.offsetWidth+'px';document.body.appendChild(tmp);
+  for(let i=0;i<pages.length;i+=st){tmp.innerHTML=`<div class="rdpv ${kind}">${readHTML(d,pages,i,kind,f)}</div>`;readSkin(tmp.firstChild,kind);tmp.querySelectorAll('.rb').forEach((b,j)=>{if(b.scrollHeight>b.clientHeight+2){const n=st===2?(sk.rtl?(j===0?i+2:i+1):i+1+j):i+1;if(n<=pages.length)over.push(n)}})}
+  tmp.remove();$('#docWarn').textContent=over.length?`⚠ ${[...new Set(over)].sort((a,b)=>a-b).join('・')}ページ目が入りきっていません（文字を小さくするか、「---」で分けてください）`:''}
+$('#docSel').onchange=e=>{docSel=e.target.value;docPg=0;renderDocs()};
+$('#docAdd').onclick=()=>{P.docs=P.docs||[];const id='doc'+Date.now().toString(36);P.docs.push({id,name:'新しい文書',style:'book',title:'',text:''});docSel=id;docPg=0;save();renderDocs()};
+$('#docDup').onclick=()=>{const d=docById(docSel);if(!d)return;const c={...d,id:'doc'+Date.now().toString(36),name:(d.name||'')+'（写し）'};P.docs.splice(P.docs.indexOf(d)+1,0,c);docSel=c.id;save();renderDocs()};
+$('#data').addEventListener('input',e=>{const t=e.target,k=t.dataset.doc;if(!k)return;const d=docById(docSel);if(!d)return;d[k]=t.value;save();if(k==='style'){renderDocs();return}if(k==='name'){const o=$('#docSel').selectedOptions[0];if(o)o.textContent=`${t.value||'（名前なし）'}（${(READ_STYLES.find(r=>r[0]===d.style)||['','手紙'])[1]}）`;return}
+  if(k==='text'){const before=t.value.slice(0,t.selectionStart).split(/\n\s*-{3,}\s*\n/).length-1;docPg=before}docPreview()});
+$('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.docpg){const d=docById(docSel);if(!d)return;const st=((P.readSkin||{})[d.style||'letter']||{}).spread?2:1;docPg+=(+b.dataset.docpg)*st;docPreview()}
+  else if(b.id==='docDel'){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='本当に消す？';return}P.docs=P.docs.filter(x=>x.id!==docSel);save();renderDocs()}});
 let rsKind='book';
 function renderReadSkins(){const k0=$('#rsKind');if(!k0)return;k0.innerHTML=READ_STYLES.map(([k,n])=>`<option value="${k}"${k===rsKind?' selected':''}>${n}${(P.readSkin||{})[k]?'（変更あり）':''}</option>`).join('');
   const sk=(P.readSkin||{})[rsKind]||{},pv=$('#rsPv'),t1='聴け、いまだ記憶に新しき夜の歌を。\n魔王が世を覆い、大地が絶望に凍てついた時、八人の勇者が立ち上がる。',t2='鋼と祈りの果てに魔王は討たれ、闇は晴れた。\nかくてこの世に平和は還り、いま吹く穏やかな風は、その誉れを語り継ぐ。';
@@ -2269,7 +2303,7 @@ function renderReadSkins(){const k0=$('#rsKind');if(!k0)return;k0.innerHTML=READ
    ${(P.readSkin||{})[rsKind]?'<div><button type="button" id="rsReset">この見た目を最初に戻す</button></div>':''}`}
 $('#rsKind').onchange=e=>{rsKind=e.target.value;renderReadSkins()};
 const rsGet=()=>{P.readSkin=P.readSkin||{};return P.readSkin[rsKind]=P.readSkin[rsKind]||{}};
-$('#data').addEventListener('input',e=>{const t=e.target,k=t.dataset.rs;if(!k)return;const sk=rsGet();if(k==='noBorder'||k==='spread'){if(t.checked)sk[k]=true;else delete sk[k];if(k==='spread'&&t.checked&&!sk.fs)sk.fs=80}else if(k==='rtl'){if(t.value)sk.rtl=true;else delete sk.rtl;save();renderReadSkins();return}else if(k==='pad')sk.pad=+t.value;else if(k==='fs'){if(+t.value===100)delete sk.fs;else sk.fs=+t.value;$('#rsFsV').textContent=t.value+'%'}else sk[k]=t.value;save();if(k==='noBorder'||k==='spread'){renderReadSkins();return}const pv=$('#rsPv').firstChild;if(pv)readSkin(pv,rsKind)});
+$('#data').addEventListener('input',e=>{const t=e.target,k=t.dataset.rs;if(!k)return;const sk=rsGet();if(k==='noBorder'||k==='spread'){if(t.checked)sk[k]=true;else delete sk[k];if(k==='spread'&&t.checked&&!sk.fs)sk.fs=80}else if(k==='rtl'){if(t.value)sk.rtl=true;else delete sk.rtl;save();renderReadSkins();return}else if(k==='pad')sk.pad=+t.value;else if(k==='fs'){if(+t.value===100)delete sk.fs;else sk.fs=+t.value;$('#rsFsV').textContent=t.value+'%'}else sk[k]=t.value;save();if(k==='noBorder'||k==='spread'){renderReadSkins();return}const pv=$('#rsPv').firstChild;if(pv)readSkin(pv,rsKind);docPreview()});
 $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='rsImg'){$('#rsFile').click()}
   else if(b.id==='rsImgDel'){const sk=rsGet();if(sk.asset){dropAsset(sk.asset);delete sk.asset}save();renderReadSkins()}
@@ -2483,12 +2517,17 @@ function say(pages,done){
 const READ_STYLES=[['letter','手紙'],['book','本'],['stone','石碑'],['paper','張り紙・メモ']];
 // 試作版174：見た目ごとに紙の絵・文字の色・枠を差し替える（P.readSkin[見た目]={asset,col,noBorder,pad}）
 function readSkin(el,k){const sk=(P.readSkin||{})[k]||{},u=sk.asset&&asset(sk.asset);el.style.background=u?`url("${u}") center/100% 100% no-repeat`:'';el.style.color=sk.col||'';el.style.border=sk.noBorder?'none':'';el.style.boxShadow=sk.noBorder||u?'0 6px 24px rgba(0,0,0,.6)':'';el.style.padding=sk.pad!=null?`${+sk.pad}% ${(+sk.pad)*1.5}%`:'';el.style.textShadow=sk.col&&k==='stone'?'none':'';el.style.fontSize=sk.fs?`calc(clamp(12px,2.3vw,19px)*${(+sk.fs)/100})`:'';if(el.classList.contains('rdpv')){const sw=Math.min(window.innerWidth,($('#screen')&&$('#screen').offsetWidth)||window.innerWidth*.92),gf=Math.max(12,Math.min(19,window.innerWidth*.023)),pw=el.parentNode&&el.parentNode.offsetWidth||sw*.82;el.style.fontSize=`${gf*(+sk.fs||100)/100*pw/(sw*.82)}px`}}
-function readDoc(p,done){const el=$('#readw'),pages=String(p.text||'').split(/\n\s*-{3,}\s*\n/).map(x=>fill(x).replace(/^\n+|\n+$/g,'')).filter(x=>x.length);if(!pages.length){done&&done();return}
+// 試作版178：文書（P.docs）。命令「手紙・本を読む」は doc を選ぶか、その場に書く
+const docById=id=>(P.docs||[]).find(d=>d.id===id);
+function docResolve(p){const d=p&&p.doc&&docById(p.doc);return d?{style:d.style,title:d.title,text:d.text}:p}
+const docPages=(p,f=fill)=>String(p.text||'').split(/\n\s*-{3,}\s*\n/).map(x=>f(x).replace(/^\n+|\n+$/g,'')).filter(x=>x.length);
+function readHTML(p,pages,i,kind,f=fill){const sk=(P.readSkin||{})[kind]||{},st=sk.spread?2:1,n=pages.length,last=i+st>=n;
+  const A=`<div class="rb">${p.title&&i===0?`<div class="rt">${esc(f(p.title))}</div>`:''}${esc(pages[i]||'')}</div>`,B=`<div class="rb">${esc(pages[i+1]||'')}</div>`;
+  return st===2?`<div class="rbs">${sk.rtl?B+A:A+B}</div><div class="rp">${n>1?`${i+1}${pages[i+1]!=null?'-'+(i+2):''} / ${n}　`:''}${last?'×':'▼'}</div>`
+    :`${p.title?`<div class="rt">${esc(f(p.title))}</div>`:''}<div class="rb">${esc(pages[i]||'')}</div><div class="rp">${n>1?`${i+1} / ${n}　`:''}${last?'×':'▼'}</div>`}
+function readDoc(p,done){p=docResolve(p);const el=$('#readw'),pages=docPages(p);if(!pages.length){done&&done();return}
   const kind=READ_STYLES.some(([k])=>k===p.style)?p.style:'letter',sk=(P.readSkin||{})[kind]||{},st=sk.spread?2:1;
-  let i=0;const show=()=>{el.className=kind;readSkin(el,kind);const n=pages.length,last=i+st>=n;
-    const A=`<div class="rb">${p.title&&i===0?`<div class="rt">${esc(fill(p.title))}</div>`:''}${esc(pages[i])}</div>`,B=`<div class="rb">${esc(pages[i+1]||'')}</div>`;
-    el.innerHTML=st===2?`<div class="rbs">${sk.rtl?B+A:A+B}</div><div class="rp">${n>1?`${i+1}${pages[i+1]!=null?'-'+(i+2):''} / ${n}　`:''}${last?'×':'▼'}</div>`
-      :`${p.title?`<div class="rt">${esc(fill(p.title))}</div>`:''}<div class="rb">${esc(pages[i])}</div><div class="rp">${n>1?`${i+1} / ${n}　`:''}${last?'×':'▼'}</div>`;readSkin(el,kind);el.hidden=false};
+  let i=0;const show=()=>{el.className=kind;readSkin(el,kind);el.innerHTML=readHTML(p,pages,i,kind);readSkin(el,kind);el.hidden=false};
   const w={el,key(k){if(k==='left'||k==='up'){if(i>0){i=Math.max(0,i-st);sfx('cursor');show()}return}if(k==='ok'||k==='right'||k==='down'||k==='cancel'){if(k!=='cancel'&&i+st<pages.length){i+=st;sfx('cursor');show();return}el.hidden=true;pop();done&&done()}}};
   el.onclick=()=>{if(top()===w)w.key('ok')};sfx('ok');ui.stack.push(w);show()}
 // 短いメッセージを3行ずつに分けて表示
@@ -3248,7 +3287,9 @@ function tintFields(a,t,forMap){return`<div class="row" style="gap:6px;flex-wrap
 const p_sec=t=>t.sec==null?1:+t.sec;
 function craftFields(a,p){const pl=[...new Set((P.recipes||[]).map(r=>r.place).filter(Boolean))];return`<input ${a('place')} value="${esc(p.place||'')}" placeholder="場所の名前（空ならどこでも用）" list="craftPlaces" aria-label="場所の名前"><datalist id="craftPlaces">${pl.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`}
 function townFields(a,p){return`<select ${a('town')} aria-label="町">${(P.towns||[]).map(t=>`<option value="${esc(t.id)}"${p.town===t.id?' selected':''}>${esc(t.name)}</option>`).join('')||'<option value="">（「データベース」の「町」で町を作ってください）</option>'}</select>`}
-function readFields(a,p){return`<div class="row" style="gap:6px;flex-wrap:wrap"><select ${a('style')} aria-label="見た目">${READ_STYLES.map(([k,n])=>`<option value="${k}"${(p.style||'letter')===k?' selected':''}>${n}</option>`).join('')}</select><input ${a('title')} value="${esc(p.title||'')}" placeholder="題（なしでもよい）" style="flex:1;min-width:8em"></div>
+function readFields(a,p){const ds=P.docs||[],sel=`<select ${a('doc')} aria-label="文書">${`<option value="">ここに直接書く</option>`}${ds.map(d=>`<option value="${esc(d.id)}"${p.doc===d.id?' selected':''}>文書：${esc(d.name||d.title||'（名前なし）')}</option>`).join('')}</select>`;
+  if(p.doc&&docById(p.doc))return sel+`<p class="note" style="margin:0">中身はデータベースの「文書」で編集します。</p>`;
+  return sel+`<div class="row" style="gap:6px;flex-wrap:wrap"><select ${a('style')} aria-label="見た目">${READ_STYLES.map(([k,n])=>`<option value="${k}"${(p.style||'letter')===k?' selected':''}>${n}</option>`).join('')}</select><input ${a('title')} value="${esc(p.title||'')}" placeholder="題（なしでもよい）" style="flex:1;min-width:8em"></div>
   <textarea ${a('text')} rows="6" placeholder="本文。ページを分けるときは「---」だけの行を入れる">${esc(p.text||'')}</textarea>`}
 function todFields(a,p){return`<div class="row" style="gap:6px;flex-wrap:wrap"><select ${a('tod')} aria-label="時間帯">${TODS.map(([k,n])=>`<option value="${k}"${(p.tod||'morning')===k?' selected':''}>${n}にする</option>`).join('')}</select><label>かける時間<input type="number" ${a('sec')} min="0" max="10" step="0.5" value="${p.sec==null?2:+p.sec}" style="width:4.5em">秒</label></div>${dayOn()?'':'<p class="note" style="margin:0">「全般」で昼と夜の巡りをオンにすると働きます。</p>'}`}
 function draw(){drawField();drawTint()}
