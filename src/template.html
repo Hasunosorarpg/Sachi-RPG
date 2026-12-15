@@ -1756,7 +1756,7 @@ function renderTiles(){const G2=$('#tileGrid');if(!G2)return;if(tileSel>=P.tiles
   $('#tileDetail').innerHTML=`<h2>${tileSel}：${esc(t.n)}</h2><div class="tdet"><div style="display:grid;gap:6px"><img alt="" src="${tcUrl(TC[tileSel])}"><button data-timg="1">画像を読込</button>${t.img?`<button data-timgdel="1">${t.base>=0?'標準の絵に戻す':'画像を外す'}</button>`:''}</div>
     <div class="f"><label>名前<input data-tf="n" value="${esc(t.n)}"></label>
       <label class="chk"><input type="checkbox" data-tf="w"${t.w?' checked':''}>上を歩ける</label>
-      <label class="chk"><input type="checkbox" data-tf="ctr"${t.ctr?' checked':''}>カウンター（向こう側の人と話せる）</label>
+      <label class="chk"><input type="checkbox" data-tf="ctr"${t.ctr?' checked':''}>向こう側の人と話せる（カウンター・鉄格子など）</label>
       <label>動き（2枚以上の絵を交互に出す）<select data-tf="ato"><option value="">動かない</option>${P.tiles.map((x,j)=>j===tileSel?'':`<option value="${j}"${t.anim&&+t.anim.to===j?' selected':''}>${j}：${esc(x.n)} と交互</option>`).join('')}</select></label>
       ${t.anim?`<label>切り替わる速さ<input type="number" data-tf="ams" min="80" max="3000" step="10" value="${+t.anim.ms||400}" style="width:6em">ミリ秒ごと（炎なら300前後、水なら600前後）</label>`:''}
       <label>時間が経つと<select data-tf="gto"><option value="">変わらない</option>${P.tiles.map((x,j)=>j===tileSel?'':`<option value="${j}"${t.grow&&+t.grow.to===j?' selected':''}>${j}：${esc(x.n)} に変わる</option>`).join('')}</select></label>
