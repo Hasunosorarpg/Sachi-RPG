@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 181）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 182）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -119,3 +119,4 @@
 - 試作版178：P.docs=[{id,name,style,title,text}]。DB タブ data-db="docs"（見た目の設定もここへ移動）。命令 read の p.doc（docResolve）。readHTML(p,pages,i,kind,f) を本番と見本で共用。docPreview は隠し要素で全ページの溢れを調べて警告
 - 試作版180：autoPages(p,pages,kind,box)。readHTML の A ページに class ra を付け、box に入れて溢れを測り二分探索で区切る（改行・句読点を優先）。ゲームは #readw を見えなくして測る。見本は隠した .rdpv
 - 試作版181：P.craftFail={cut,cside,csz,se,msg}（調合失敗時）。UI は #craftLvBox 内、data-cf
+- 試作版182：autoPages の高速化（readSkin は最初の1回、前ページの文字数 guess で二分探索の範囲を絞る）。文書の本文入力は 350ms 遅らせて見本を更新
