@@ -48,6 +48,7 @@ h1,h2{font-weight:400;margin:0;line-height:1.1}.note{color:var(--dim);font-size:
 .tabs{display:flex;gap:8px;flex-wrap:wrap}
 main{max-width:1240px;margin:auto;padding:0 max(4vw,14px) 48px}
 .pane[hidden]{display:none}
+.manch{border:1px solid #3a35a0;border-radius:3px;margin-bottom:10px;background:#0d0b26}.manch>summary{padding:8px 10px;color:var(--acc);font-size:18px;cursor:pointer}.manch>div{padding:0 10px 8px}.mans{margin:10px 0 14px}.mans h3{margin:0 0 4px;font-weight:400;font-size:16px;color:#fff;border-left:3px solid var(--acc);padding-left:6px}.mans p{margin:2px 0;line-height:1.6}.mannote{margin-top:6px;padding:6px 8px;background:#1a1640;border-left:3px solid #c9a24a;color:#e8dcc0;line-height:1.6}.mannote b{color:#c9a24a;font-weight:400;margin-right:4px}
 .dl{margin:0;padding-left:1.3em;display:grid;gap:4px;line-height:1.5}.dlv{border:1px solid #3a35a0;border-radius:3px;padding:8px 10px;margin-bottom:8px;background:#0d0b26}.dlv h3{margin:0 0 4px;font-weight:400;color:var(--acc);font-size:17px}.dlv h3 small{color:var(--dim);font-size:13px;margin-left:8px}
 #dlNew{position:fixed;inset:0;z-index:90;background:rgba(4,3,12,.75);display:flex;align-items:center;justify-content:center;padding:16px}#dlNew[hidden]{display:none}#dlNew .panel{max-width:520px;width:100%;max-height:80vh;overflow:auto;display:grid;gap:10px}
 </style>
@@ -57,6 +58,7 @@ main{max-width:1240px;margin:auto;padding:0 max(4vw,14px) 48px}
     <button data-tab="map" class="on">マップ</button>
     <button data-tab="data">データベース</button>
     <button data-tab="play">テストプレイ</button>
+    <button data-tab="manual">説明書</button>
     <button data-tab="devlog">開発ログ</button>
   </nav>
 </header>
@@ -182,7 +184,7 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
       <p class="note">タイルは64×64。草原と山は新しく描いたタイル、ほかは仮のタイルです。</p>
     </div>
     <div class="mapwrap win"><div class="row zoomrow"><button id="zIn" aria-label="拡大">＋</button><button id="zOut" aria-label="縮小">－</button><button id="zFit">全体</button><button id="zHand" aria-pressed="false">✋ 移動</button><button id="zCopy" aria-pressed="false">⧉ コピー</button><button id="zUndo" aria-label="元に戻す">↶ 戻す</button><button id="zPin" aria-pressed="false">📌 固定</button><button id="zTest" aria-pressed="false">▶ ここからテスト</button><span id="zLbl" class="note" style="margin:0"></span></div><canvas id="mc"></canvas>
-      <details class="mhint" style="margin:6px 0 0"><summary class="note" style="margin:0;cursor:pointer">？ 操作の説明</summary><p class="note" style="margin:4px 0 0">2本指で広げる・縮める・動かすこともできます。「✋ 移動」を押している間は、1本指で見る場所を動かせます（塗りません）。「⧉ コピー」を押して範囲を指でなぞると（地面・屋根・エンカウント）、ボタンが「⧉ 貼る」に変わり、タップした所（左上の角）に何度でも貼れます。別のマップにも貼れます。もう一度押すと終わります。</p></details></div>
+      <details class="mhint" style="margin:6px 0 0"><summary class="note" style="margin:0;cursor:pointer">？ 操作の説明</summary><p class="note" style="margin:4px 0 0"><a href="#" data-manjump="map" style="color:var(--acc)">説明書の「マップを作る」を開く</a></p><p class="note" style="margin:4px 0 0">2本指で広げる・縮める・動かすこともできます。「✋ 移動」を押している間は、1本指で見る場所を動かせます（塗りません）。「⧉ コピー」を押して範囲を指でなぞると（地面・屋根・エンカウント）、ボタンが「⧉ 貼る」に変わり、タップした所（左上の角）に何度でも貼れます。別のマップにも貼れます。もう一度押すと終わります。</p></details></div>
   </div>
 </section>
 
@@ -485,6 +487,11 @@ td input[type=color]{min-width:48px;padding:2px}
 .keys{text-align:center;color:var(--dim);font-size:14px}
 @media(max-width:600px){.ctrl{grid-template-columns:auto auto;justify-content:space-between}.keys{grid-column:1/-1;order:3}}
 </style>
+<section class="pane" id="manual" hidden>
+  <div class="panel" style="max-width:760px">
+    <h2 style="color:var(--acc);margin-bottom:6px">説明書</h2><p class="note" id="manIntro" style="margin-top:0"></p><div id="manToc" class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px"></div><div id="manBody"></div>
+  </div>
+</section>
 <section class="pane" id="devlog" hidden>
   <div class="panel" style="max-width:760px">
     <h2 style="color:var(--acc);margin-bottom:6px">これからの目標</h2><ul id="dlGoals" class="dl"></ul>
@@ -1010,9 +1017,17 @@ let editVer=0;const save=()=>{editVer++;if(PLAYER)return;clearTimeout(saveT);sav
 // ---- タブ
 // 開発ログ：更新の記録と目標（組み立て時に src/changelog.json から埋め込む）
 const DEVLOG=__CHANGELOG__;
+// 説明書：本文（機能の説明）＋注（実際に作って分かったこと）。src/manual.json から埋め込む
+const MANUAL=__MANUAL__;
+function renderManual(){$('#manIntro').textContent=MANUAL.intro||'';const ch=MANUAL.chapters||[];
+  $('#manToc').innerHTML=ch.map(c=>`<button data-manjump="${c.id}">${esc(c.title)}</button>`).join('');
+  const para=t=>String(t||'').split('\n').map(x=>`<p>${esc(x)}</p>`).join('');
+  $('#manBody').innerHTML=ch.map(c=>`<details class="manch" id="man-${c.id}"><summary>${esc(c.title)}</summary><div>${(c.secs||[]).map(s=>`<div class="mans"><h3>${esc(s.h)}</h3>${para(s.body)}${s.note?`<div class="mannote"><b>注</b>${esc(s.note).replace(/\n/g,'<br>')}</div>`:''}</div>`).join('')}</div></details>`).join('')}
+function openManual(id){$('[data-tab="manual"]').click();const d=$('#man-'+id);if(d){d.open=true;setTimeout(()=>d.scrollIntoView({block:'start'}),30)}}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-manjump]');if(!t)return;e.preventDefault();openManual(t.dataset.manjump)});
 function renderDevlog(){$('#dlGoals').innerHTML=(DEVLOG.goals||[]).map(g=>`<li>${esc(g)}</li>`).join('')||'<li>（なし）</li>';
   $('#dlLog').innerHTML=(DEVLOG.log||[]).map(v=>`<div class="dlv"><h3>試作版 ${esc(v.ver)}<small>${esc(v.date||'')}</small></h3><ul class="dl">${(v.items||[]).map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')}
-if(!PLAYER){renderDevlog();const cur=(DEVLOG.log||[])[0];if(cur){let seen='';try{seen=localStorage.getItem('rpgmaker-seen-ver')||(localStorage.getItem(KEY)?'old':'')}catch(e){}
+if(!PLAYER){renderDevlog();renderManual();const cur=(DEVLOG.log||[])[0];if(cur){let seen='';try{seen=localStorage.getItem('rpgmaker-seen-ver')||(localStorage.getItem(KEY)?'old':'')}catch(e){}
   if(seen&&seen!==cur.ver){$('#dlNewH').textContent=`試作版 ${cur.ver} になりました`;$('#dlNewL').innerHTML=cur.items.map(i=>`<li>${esc(i)}</li>`).join('');$('#dlNew').hidden=false}
   try{localStorage.setItem('rpgmaker-seen-ver',cur.ver)}catch(e){}}
   $('#dlNewOk').onclick=()=>{$('#dlNew').hidden=true};$('#dlNewAll').onclick=()=>{$('#dlNew').hidden=true;$('[data-tab="devlog"]').click()}}
