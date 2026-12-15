@@ -2019,7 +2019,8 @@ $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.evcondn!=null){const e=P.events[+d.evcondn];if(e.cond)e.cond.n=+t.value||0;save()}
   else if(d.flagn){const f=P.flags.find(x=>x.id===d.flagn);if(f){f.name=t.value;save()}}
   else if(d.ecmd){const k=t.value;if(!k)return;const[ei,lp]=d.ecmd.split('|');const def={craft:{place:''},se:{se:'thunder',wait:false},bgm:{track:''},move:{who:'player',mode:'route',route:'',dir:'player'},fx:{fx:'dark',sec:1},fame:{n:10},diary:{text:''},party:{ally:((P.allies||[])[0]||{}).id||'',on:true},vset:{var:((P.vars||[]).find(v=>!v.auto)||{}).id||'',op:'add',n:1},title:{title:((P.titles||[])[0]||{}).id||'',on:true},cutin:{mode:'show',still:(P.stills[0]||{}).id||'',size:'m',pos:'r',anim:'slide'},choice:{who:'',text:'',yesL:'はい',noL:'いいえ',yes:[],no:[]},end:{again:false},battle:{enemy:0,loseOk:false},give:{key:'i0',n:1},take:{key:'i0',n:1},skill:{skill:0},state:{state:'poison',on:false},flag:{flag:(P.flags[0]||{}).id||'',on:true},warp:{map:P.maps[0].id,x:1,y:1}}[k];
-    evList(+ei,lp).push({kind:k,...JSON.parse(JSON.stringify(def))});renderEvents();save()}
+    const d2=def||{read:{style:'book',title:'',text:''},tint:{k:'night'},tod:{tod:'night',sec:2},town:{town:((P.towns||[])[0]||{}).id||''}}[k]||{};// 試作版173：既定値のない命令でも追加できるように
+    evList(+ei,lp).push({kind:k,...JSON.parse(JSON.stringify(d2))});renderEvents();save()}
   else if(d.stn){const st=P.stills.find(x=>x.id===d.stn);if(st){st.name=t.value;save()}}
   else if(d.stcsz){const st=P.stills.find(x=>x.id===d.stcsz);if(st){if(t.value==='m')delete st.csz;else st.csz=t.value;save()}}
   else if(d.stsrc||d.stbg){const st=P.stills.find(x=>x.id===(d.stsrc||d.stbg));if(!st)return;if(d.stbg)st.bg=t.value;else if(t.value==='')delete st.enemy;else st.enemy=+t.value;save();renderEvents()}});
