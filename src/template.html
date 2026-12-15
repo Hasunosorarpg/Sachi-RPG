@@ -1756,6 +1756,7 @@ function renderTiles(){const G2=$('#tileGrid');if(!G2)return;if(tileSel>=P.tiles
   $('#tileDetail').innerHTML=`<h2>${tileSel}：${esc(t.n)}</h2><div class="tdet"><div style="display:grid;gap:6px"><img alt="" src="${tcUrl(TC[tileSel])}"><button data-timg="1">画像を読込</button>${t.img?`<button data-timgdel="1">${t.base>=0?'標準の絵に戻す':'画像を外す'}</button>`:''}</div>
     <div class="f"><label>名前<input data-tf="n" value="${esc(t.n)}"></label>
       <label class="chk"><input type="checkbox" data-tf="w"${t.w?' checked':''}>上を歩ける</label>
+      <label class="chk"><input type="checkbox" data-tf="ctr"${t.ctr?' checked':''}>カウンター（向こう側の人と話せる）</label>
       <label>動き（2枚以上の絵を交互に出す）<select data-tf="ato"><option value="">動かない</option>${P.tiles.map((x,j)=>j===tileSel?'':`<option value="${j}"${t.anim&&+t.anim.to===j?' selected':''}>${j}：${esc(x.n)} と交互</option>`).join('')}</select></label>
       ${t.anim?`<label>切り替わる速さ<input type="number" data-tf="ams" min="80" max="3000" step="10" value="${+t.anim.ms||400}" style="width:6em">ミリ秒ごと（炎なら300前後、水なら600前後）</label>`:''}
       <label>時間が経つと<select data-tf="gto"><option value="">変わらない</option>${P.tiles.map((x,j)=>j===tileSel?'':`<option value="${j}"${t.grow&&+t.grow.to===j?' selected':''}>${j}：${esc(x.n)} に変わる</option>`).join('')}</select></label>
@@ -1831,6 +1832,7 @@ $('#data').addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.data
 $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!d.tf)return;const x=P.tiles[tileSel];if(!x)return;
   if(d.tf==='n'){x.n=t.value;$('#tileDetail h2').textContent=`${tileSel}：${t.value}`}
   else if(d.tf==='w'){x.w=t.checked?1:0;renderTiles()}
+  else if(d.tf==='ctr'){if(t.checked)x.ctr=true;else delete x.ctr}
   else if(d.tf==='cat'){x.cat=t.value;save();renderTiles();buildPalette();return}
   else if(d.tf==='flip'||d.tf==='top'){if(t.checked)x[d.tf]=true;else delete x[d.tf];save();buildTC().then(()=>{buildPalette();renderTiles();drawMap()});G.ver=-1;return}
   else if(d.tf==='under'){x.under=t.value===''?null:+t.value;save();buildTC().then(()=>{buildPalette();renderTiles();drawMap()});return}
@@ -2608,8 +2610,9 @@ function fieldMenu(){restoreHero();G.mode='menu';const FL=recipesAt('').length?[
     ()=>{pop();G.mode='walk'})}
 function backToField(){restoreHero();closeAll();hud()}
 function npcTrigUI(n){$('#nChaseRow').hidden=n.move!=='chase';$('#nRangeL').hidden=(n.trig||'talk')!=='near';$('#nTrigNote').hidden=(n.trig||'talk')==='talk'}
-function talk(){const S=G.S,[dx,dy]=DIRS[S.dir];let n=npcAt(S.x+dx,S.y+dy);
-  if(!n)for(let d=0;d<4;d++){const[ax,ay]=DIRS[d];n=npcAt(S.x+ax,S.y+ay);if(n){S.dir=d;break}}
+function npcFront(x,y,d){const[dx,dy]=DIRS[d];let n=npcAt(x+dx,y+dy);if(!n&&(TILES[tileAt(x+dx,y+dy)]||{}).ctr)n=npcAt(x+2*dx,y+2*dy);return n}
+function talk(){const S=G.S;let n=npcFront(S.x,S.y,S.dir);
+  if(!n)for(let d=0;d<4;d++){n=npcFront(S.x,S.y,d);if(n){S.dir=d;break}}
   if(!n){say(['周りには誰もいない。'],backToField);return}
   talkTo(n)}
 function talkTo(n){const S=G.S;if(n&&n.roar==='talk'&&n.bimg2&&n.roarSe)sfx(n.roarSe);
