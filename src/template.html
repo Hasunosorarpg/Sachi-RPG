@@ -1957,6 +1957,7 @@ $('#questList').addEventListener('click',e=>{const b=e.target.closest('button');
   if(d.qsadd!=null){P.quests[+d.qsadd].stages.push({cond:null,text:''});save();renderQuests()}
   else if(d.qsdel){const[i,j]=d.qsdel.split('|').map(Number);P.quests[i].stages.splice(j,1);save();renderQuests()}
   else if(d.qdel!=null){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='本当に？';return}P.quests.splice(+d.qdel,1);save();renderQuests()}});
+const TL_OPEN=new Set();// 試作版161：開いている「特殊効果」を覚えて、書き直しても畳まない
 function renderTitles(){const el=$('#titleList');if(!el)return;P.titles=P.titles||[];$('#titleAuto').checked=(P.titleOpt||{}).auto!==false;
   el.innerHTML=P.titles.length?P.titles.map((t,i)=>{const c=t.cond||{},a=f=>`data-tl="${i}|${f}"`,op=`<select ${a('op')}><option value="ge"${(c.op||'ge')==='ge'?' selected':''}>以上</option><option value="lt"${c.op==='lt'?' selected':''}>未満</option><option value="eq"${c.op==='eq'?' selected':''}>ちょうど</option></select>`;
     return`<div class="evc" style="display:grid;gap:6px"><div class="row" style="gap:6px"><input ${a('name')} value="${esc(t.name)}" style="flex:1" aria-label="称号の名前"><button data-tldel="${i}" style="min-height:36px">消す</button></div>
@@ -1966,14 +1967,15 @@ function renderTitles(){const el=$('#titleList');if(!el)return;P.titles=P.titles
       ${c.type==='flag'?`<select ${a('flag')}>${flagOpts(c.flag||'')}</select>`:''}
       ${['fame','var','lv'].includes(c.type)?`<input type="number" ${a('n')} value="${+c.n||0}" style="width:6em" aria-label="値">${c.type==='lv'?'以上':op}`:''}</div>
      ${c.type&&c.type!=='none'?`<label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" ${a('lose')}${t.lose?' checked':''}>条件を満たさなくなったら失う</label>`:''}
-     <details><summary style="cursor:pointer;color:var(--dim)">特殊効果（${(t.fx||[]).length}）</summary><div style="display:grid;gap:6px;margin-top:6px">${fxEditorHTML('titles',i,t)}</div></details></div>`}).join(''):'<p class="note" style="margin:0">まだありません。</p>'}
+     <details data-tlopen="${i}"${TL_OPEN.has(i)?' open':''}><summary style="cursor:pointer;color:var(--dim)">特殊効果（${(t.fx||[]).length}）</summary><div style="display:grid;gap:6px;margin-top:6px">${fxEditorHTML('titles',i,t)}</div></details></div>`}).join(''):'<p class="note" style="margin:0">まだありません。</p>'}
 $('#titleAdd').onclick=()=>{P.titles=P.titles||[];P.titles.push({id:'tl'+Date.now().toString(36),name:'新しい称号',desc:'',cond:{type:'none'}});save();renderTitles()};
+$('#titleList').addEventListener('toggle',e=>{const d=e.target;if(!d||d.dataset==null||d.dataset.tlopen==null)return;const i=+d.dataset.tlopen;if(d.open)TL_OPEN.add(i);else TL_OPEN.delete(i)},true);
 $('#titleAuto').onchange=e=>{P.titleOpt=P.titleOpt||{};P.titleOpt.auto=e.target.checked;save()};
 $('#titleList').addEventListener('change',e=>{const t=e.target,d=t.dataset;if(!d.tl)return;const[i,f]=d.tl.split('|'),x=P.titles[+i];x.cond=x.cond||{type:'none'};
   if(f==='name'||f==='desc'){x[f]=t.value;save();return}if(f==='lose'){x.lose=t.checked;save();return}
   if(f==='type'){x.cond={type:t.value,op:'ge',n:0};if(t.value==='var')x.cond.var=((P.vars||[])[0]||{}).id||'';if(t.value==='flag')x.cond.flag=((P.flags||[])[0]||{}).id||'';if(t.value==='lv')x.cond.n=5;save();renderTitles();return}
   x.cond[f]=f==='n'?+t.value||0:t.value;save()});
-$('#titleList').addEventListener('click',e=>{const b=e.target.closest('[data-tldel]');if(!b)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='本当に？';return}P.titles.splice(+b.dataset.tldel,1);save();renderTitles()});
+$('#titleList').addEventListener('click',e=>{const b=e.target.closest('[data-tldel]');if(!b)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='本当に？';return}P.titles.splice(+b.dataset.tldel,1);TL_OPEN.clear();save();renderTitles()});
 function flagUses(id){const u=[],nm=x=>`「${x}」`;
   for(const e of P.events||[]){if(e.cond&&e.cond.flag===id)u.push(`イベント${nm(e.name)}の起きる条件（${e.cond.on?'ON':'OFF'}）`);
     for(const p of allEntries(e.pages))if(p.kind==='flag'&&p.flag===id)u.push(`イベント${nm(e.name)}で${p.on?'ON':'OFF'}にする`)}
@@ -2209,7 +2211,7 @@ function recipesAt(place){return (P.recipes||[]).filter(r=>r.out&&(r.place||'')=
 // 試作版157：調合のレベル。P.craftLv={on,max,need,base,up,down,fail}。S.craftLv/S.craftExp
 const CL=()=>Object.assign({on:false,max:10,need:5,base:70,up:10,down:20,fail:'',curve:'lin'},P.craftLv||{});
 function craftLvNow(){return Math.max(1,+(G.S&&G.S.craftLv)||1)}
-function craftRate(r){const c=CL();if(!c.on)return 100;const d=craftLvNow()-Math.max(1,+r.lv||1);return Math.max(5,Math.min(100,(+c.base||0)+(d>=0?d*(+c.up||0):d*(+c.down||0))))}
+function craftRate(r){const c=CL();if(!c.on)return 100;const d=craftLvNow()-Math.max(1,+r.lv||1);return Math.max(5,Math.min(100,(+c.base||0)+(d>=0?d*(+c.up||0):d*(+c.down||0))+fxSum('craft')))}
 function craftExpNeed(lv){const c=CL(),n=+c.need||5;return Math.max(1,Math.round(c.curve==='sq'?n*lv*lv:c.curve==='exp'?n*Math.pow(1.6,lv-1):n*lv))}
 function craftGainExp(n,out){const c=CL(),S=G.S;if(!c.on)return;S.craftLv=craftLvNow();if(S.craftLv>=(+c.max||10))return;S.craftExp=(+S.craftExp||0)+n;
   while(S.craftLv<(+c.max||10)&&S.craftExp>=craftExpNeed(S.craftLv)){S.craftExp-=craftExpNeed(S.craftLv);S.craftLv++;out.push({text:`${craftLabel()}の腕が上がった！（レベル${S.craftLv}）`,se:'levelup'})}}
@@ -2318,7 +2320,7 @@ function free(x,y,self){const t=tileAt(x,y);const S0=G.S;
 const FXT=[['pre','先制攻撃の確率 +%'],['noamb','奇襲されない',0],['flee','逃走の成功率 +%（100で必ず）'],['rare','レアモンスターの出現率 +%（100で2倍）'],['enc','敵と出会う確率 ±%（−50で半分、＋100で2倍）'],
   ['crit','会心の一撃の確率 +%'],['double','連続攻撃の確率 %'],['drain','与えた傷を吸収 %'],['astate','攻撃に状態異常をのせる 確率%',1,'state'],['elemup','属性の威力 +%',1,'elem'],
   ['mpsave','特技のMP消費 −%'],['desperate','瀕死のとき攻撃力 +%'],['evade','敵の攻撃をかわす確率 %'],['reflect','受けた傷を跳ね返す %'],['guts','根性（戦闘ごとに1回、HP1で耐える）',0],
-  ['str','力 ＋'],['vit','耐久 ＋'],['spd','速さ ＋'],['mag','魔力 ＋'],['maxhp','最大HP ＋'],['maxmp','最大MP ＋'],['regen','毎ターンHP回復'],['regenmp','毎ターンMP回復'],['walk','歩くたびにHP回復'],['stat','能力値 ±%'],['gold','お金の獲得 ±%'],['exp','経験値の獲得 ±%'],['drop','落とし物の確率 +%']];
+  ['str','力 ＋'],['vit','耐久 ＋'],['spd','速さ ＋'],['mag','魔力 ＋'],['maxhp','最大HP ＋'],['maxmp','最大MP ＋'],['regen','毎ターンHP回復'],['regenmp','毎ターンMP回復'],['walk','歩くたびにHP回復'],['stat','能力値 ±%'],['gold','お金の獲得 ±%'],['exp','経験値の獲得 ±%'],['drop','落とし物の確率 +%'],['craft','調合の成功率 +%']];
 const FXN=Object.fromEntries(FXT.map(x=>[x[0],x]));
 function applyBonus(){const S=G.S;if(!S)return;S.bonus=S.bonus||{};for(const k of ['str','vit','spd','mag','maxhp','maxmp']){const want=fxSum(k),had=+S.bonus[k]||0;if(want===had)continue;const d=want-had;S[k]=(+S[k]||0)+d;S.bonus[k]=want;
   if(k==='maxhp'){S.hp=Math.max(d>0?1:0,Math.min(S.maxhp,S.hp+(d>0?d:0)));if(S.hp<1&&S.maxhp>0)S.hp=1}if(k==='maxmp')S.mp=Math.max(0,Math.min(S.maxmp,S.mp+(d>0?d:0)))}}
