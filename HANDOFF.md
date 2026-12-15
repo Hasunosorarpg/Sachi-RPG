@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 159）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 160）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -98,3 +98,4 @@
 - 試作版157：調合レベル。P.craftLv={on,max,need,base,up,down,fail}（CL() で既定値）。S.craftLv/S.craftExp。craftRate(r)＝base＋差×up／差×down（5〜100）。成功で r.exp（既定2）、失敗で1。cntOf().crafts。変数 auto 'craftLv'・'crafts'
 - 試作版158：status() の基本ページ末尾に調合レベル（CL().on かつ主人公の時）
 - 試作版159：FX.crumble（ボス撃破）。点滅8回→explode＋#screen.bshake→1.5秒で e._cr 0→1、crumbleDraw が24列のブロックを上から崩す。win/deaths で e.boss なら crumble
+- 試作版160：レシピ編集は #rcpSel で1つずつ（rcpSel）。#rcpDup で複製。CL().curve＝lin/sq/exp、craftExpNeed が使う
