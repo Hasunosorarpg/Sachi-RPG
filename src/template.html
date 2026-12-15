@@ -2245,10 +2245,13 @@ function craftMenu(place,done,start=0){const L=recipesAt(place),d=$('#desc');don
   const r0=w.render.bind(w);w.render=()=>{r0();showD(w.cur)};w.render()}
 let rcpSel=0;
 const cszSel=(a,v)=>`<select ${a} aria-label="大きさ"><option value=""${!v?' selected':''}>大きさはスチルの設定どおり</option>${[['s','小'],['m','中'],['l','大']].map(([k,l])=>`<option value="${k}"${v===k?' selected':''}>${l}</option>`).join('')}</select>`;
+let efxTgt='atk';
 function renderEffects(){const D=$('#efxDefs');if(!D)return;const d=P.efxDef||{},ef=P.elemFx||{};
-  D.innerHTML=`<label>通常攻撃の標準<div class="row" style="gap:6px"><select data-efxd="atk" style="flex:1">${efxOpts(d.atk||'','標準：斬撃')}</select><button type="button" data-efxpv="${esc(d.atk||'slash')}">▶</button></div></label>
-   <label>特技の標準<div class="row" style="gap:6px"><select data-efxd="skill" style="flex:1">${efxOpts(d.skill||'','標準：魔法の爆発')}</select><button type="button" data-efxpv="${esc(d.skill||'burst')}">▶</button></div></label>
-   ${(P.elems||[]).map(el=>`<label>属性「${esc(el)}」<div class="row" style="gap:6px"><select data-efxe="${esc(el)}" style="flex:1">${efxOpts(ef[el]||'',elemAuto(el)?'おまかせ（標準：'+(EFX_STD.find(x=>x[0]===elemAuto(el))||['',''])[1]+'）':'属性では決めない')}</select><button type="button" data-efxpv="${esc(ef[el]||elemAuto(el)||'')}">▶</button></div></label>`).join('')}`;
+  const T=[['atk','通常攻撃の標準'],['skill','特技の標準'],...(P.elems||[]).map(el=>['el:'+el,'属性「'+el+'」'])];if(!T.some(x=>x[0]===efxTgt))efxTgt='atk';
+  const cur=efxTgt==='atk'?d.atk||'':efxTgt==='skill'?d.skill||'':ef[efxTgt.slice(3)]||'',el=efxTgt.startsWith('el:')?efxTgt.slice(3):'',auto=efxTgt==='atk'?'標準：斬撃':efxTgt==='skill'?'標準：魔法の爆発':elemAuto(el)?'おまかせ（標準：'+(EFX_STD.find(x=>x[0]===elemAuto(el))||['',''])[1]+'）':'属性では決めない';
+  const now=k=>{const v=k==='atk'?d.atk:k==='skill'?d.skill:ef[k.slice(3)];const x=v&&(efxById(v)||{}).name||(EFX_STD.find(y=>y[0]===v)||[])[1];return x?'：'+x:''};
+  D.innerHTML=`<label>どれのエフェクトを決めるか<select id="efxTgt">${T.map(([k,l])=>`<option value="${esc(k)}"${k===efxTgt?' selected':''}>${esc(l)}${esc(now(k))}</option>`).join('')}</select></label>
+   <div class="row" style="gap:6px"><select data-efxset="1" style="flex:1" aria-label="エフェクト">${efxOpts(cur,auto)}</select><button type="button" data-efxpv="${esc(cur||(efxTgt==='atk'?'slash':efxTgt==='skill'?'burst':elemAuto(el)||''))}">▶</button></div>`;
   $('#efxList').innerHTML=(P.effects||[]).map(x=>`<div class="evc row" style="gap:6px;align-items:center"><input data-efn="${esc(x.id)}|name" value="${esc(x.name)}" style="flex:1;min-width:6em" aria-label="名前"><label>コマ<input type="number" min="1" max="60" data-efn="${esc(x.id)}|frames" value="${+x.frames||1}" style="width:4em"></label><label>速さ<input type="number" min="2" max="60" data-efn="${esc(x.id)}|fps" value="${+x.fps||16}" style="width:4em"></label><label>大きさ%<input type="number" min="20" max="400" step="10" data-efn="${esc(x.id)}|size" value="${+x.size||100}" style="width:4.5em"></label><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-efn="${esc(x.id)}|add"${x.add?' checked':''} style="width:auto">光らせる</label><button type="button" data-efxpv="${esc(x.id)}">▶</button><button type="button" data-efxdel="${esc(x.id)}">消す</button></div>`).join('')||'<p class="note" style="margin:0">読み込んだエフェクトはまだありません（標準のエフェクトは絵なしで使えます）。</p>';
   efxPvBg()}
 function efxPvBg(){const c=$('#efxBg');if(!c)return;const e=P.enemies.find(x=>x.img&&x.imgMode!=='scene')||P.enemies[0];if(e){const k={...e};drawEnemy(k,1,c,null);c._e=k}}
@@ -2257,8 +2260,8 @@ $('#efxFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(
   P.effects=P.effects||[];const id='ef'+Date.now().toString(36);P.effects.push({id,name:f.name.replace(/\.[^.]+$/,'').slice(0,20)||'エフェクト',asset:putAsset(url),frames:fr,fps:16,size:100,add:true});save();renderEffects();setTimeout(()=>efxPreview(id),200)};
 $('#data').addEventListener('change',e=>{const t=e.target,d=t.dataset;
   if(d.refx){const[k,i]=d.refx.split('|'),x=P[k][+i];if(!x)return;if(t.value)x.efx=t.value;else delete x.efx;save();const b=t.parentNode.querySelector('[data-efxpv]');if(b)b.dataset.efxpv=t.value;efxPreview(pickEfx(x,x.elem||'',k==='skills'));return}
-  if(d.efxd){P.efxDef=P.efxDef||{};if(t.value)P.efxDef[d.efxd]=t.value;else delete P.efxDef[d.efxd];save();renderEffects();efxPreview(t.value||(d.efxd==='atk'?'slash':'burst'));return}
-  if(d.efxe){P.elemFx=P.elemFx||{};if(t.value)P.elemFx[d.efxe]=t.value;else delete P.elemFx[d.efxe];save();renderEffects();efxPreview(t.value);return}
+  if(t.id==='efxTgt'){efxTgt=t.value;renderEffects();return}
+  if(d.efxset){const v=t.value;if(efxTgt==='atk'||efxTgt==='skill'){P.efxDef=P.efxDef||{};if(v)P.efxDef[efxTgt]=v;else delete P.efxDef[efxTgt]}else{const el=efxTgt.slice(3);P.elemFx=P.elemFx||{};if(v)P.elemFx[el]=v;else delete P.elemFx[el]}save();renderEffects();efxPreview(v||(efxTgt==='atk'?'slash':efxTgt==='skill'?'burst':elemAuto(efxTgt.slice(3))||''));return}
   if(d.efn){const[id,f]=d.efn.split('|'),x=efxById(id);if(!x)return;if(f==='add'){if(t.checked)x.add=true;else delete x.add}else if(f==='name')x.name=t.value;else x[f]=Math.max(1,+t.value||1);save();if(f!=='name')efxPreview(id)}});
 $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.efxpv!=null){const id=b.dataset.efxpv||pickEfx(null,b.dataset.efxel||'',!!b.dataset.efxsk);if(!b.closest('#efxDefs')&&!b.closest('#efxList')){efxPopup(id);return}efxPreview(id)}
