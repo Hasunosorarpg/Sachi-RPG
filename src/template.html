@@ -2292,6 +2292,7 @@ function renderDocs(){const sel=$('#docSel');if(!sel)return;P.docs=P.docs||[];co
   if(!d){$('#docEd').innerHTML='<p class="note" style="margin:0">「文書を追加」で作ります。</p>';return}
   $('#docEd').innerHTML=`<label style="display:grid;gap:2px">名前（一覧で見分けるため。ゲームには出ません）<input data-doc="name" value="${esc(d.name||'')}" style="width:100%;box-sizing:border-box"></label>
    <div style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center"><span>見た目</span><select data-doc="style" style="width:100%;min-width:0">${READ_STYLES.map(([k,n])=>`<option value="${k}"${(d.style||'letter')===k?' selected':''}>${n}</option>`).join('')}</select><span>題</span><input data-doc="title" value="${esc(d.title||'')}" placeholder="なしでもよい" style="width:100%;min-width:0;box-sizing:border-box"></div>
+   <label>ページの区切り方<select data-doc="brk"><option value=""${d.brk!=='fill'?' selected':''}>段落の切れ目を優先（空きが残ることがある）</option><option value="fill"${d.brk==='fill'?' selected':''}>ページいっぱいに詰める（段落の途中でも次へ）</option></select></label>
    <div id="docPv" style="max-width:420px"></div>
    <div class="row" style="gap:6px;align-items:center"><button type="button" data-docpg="-1" aria-label="前のページ">◀</button><span id="docPgL" class="note" style="margin:0;flex:1;text-align:center"></span><button type="button" data-docpg="1" aria-label="次のページ">▶</button></div>
    <p id="docWarn" class="note" style="margin:0;color:#ffb347"></p>
@@ -2309,7 +2310,7 @@ function docPreview(){if(GF_PENDING){GF_READY.then(docPreview);return}const d=do
 $('#docSel').onchange=e=>{docSel=e.target.value;docPg=0;renderDocs()};
 $('#docAdd').onclick=()=>{P.docs=P.docs||[];const id='doc'+Date.now().toString(36);P.docs.push({id,name:'新しい文書',style:'book',title:'',text:''});docSel=id;docPg=0;save();renderDocs()};
 $('#docDup').onclick=()=>{const d=docById(docSel);if(!d)return;const c={...d,id:'doc'+Date.now().toString(36),name:(d.name||'')+'（写し）'};P.docs.splice(P.docs.indexOf(d)+1,0,c);docSel=c.id;save();renderDocs()};
-$('#data').addEventListener('input',e=>{const t=e.target,k=t.dataset.doc;if(!k)return;const d=docById(docSel);if(!d)return;d[k]=t.value;save();if(k==='style'){renderDocs();return}if(k==='name'){const o=$('#docSel').selectedOptions[0];if(o)o.textContent=`${t.value||'（名前なし）'}（${(READ_STYLES.find(r=>r[0]===d.style)||['','手紙'])[1]}）`;return}
+$('#data').addEventListener('input',e=>{const t=e.target,k=t.dataset.doc;if(!k)return;const d=docById(docSel);if(!d)return;d[k]=t.value;save();if(k==='style'){renderDocs();return}if(k==='brk'){if(!t.value)delete d.brk;docPreview();return}if(k==='name'){const o=$('#docSel').selectedOptions[0];if(o)o.textContent=`${t.value||'（名前なし）'}（${(READ_STYLES.find(r=>r[0]===d.style)||['','手紙'])[1]}）`;return}
   if(k==='text'){const before=t.value.slice(0,t.selectionStart).split(/\n\s*-{3,}\s*\n/).length-1;docPg=before;clearTimeout(docTm);docTm=setTimeout(docPreview,350);return}docPreview()});
 $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.docpg){const d=docById(docSel);if(!d)return;const st=((P.readSkin||{})[d.style||'letter']||{}).spread?2:1;docPg+=(+b.dataset.docpg)*st;docPreview()}
@@ -2552,7 +2553,7 @@ const READ_STYLES=[['letter','手紙'],['book','本'],['stone','石碑'],['paper
 function readSkin(el,k){const sk=(P.readSkin||{})[k]||{},u=sk.asset&&asset(sk.asset);el.style.background=u?`url("${u}") center/100% 100% no-repeat`:'';el.style.color=sk.col||'';el.style.border=sk.noBorder?'none':'';el.style.boxShadow=sk.noBorder||u?'0 6px 24px rgba(0,0,0,.6)':'';el.style.padding=sk.pad!=null?`${+sk.pad}% ${(+sk.pad)*1.5}%`:'';el.style.textShadow=sk.col&&k==='stone'?'none':'';el.style.fontSize=sk.fs?`calc(clamp(12px,2.3vw,19px)*${(+sk.fs)/100})`:'';if(el.classList.contains('rdpv')){const sc=$('#screen');if(sc&&sc.clientWidth)try{localStorage.setItem('rpgmaker-scrw',sc.clientWidth)}catch(e){}const sw=(sc&&sc.clientWidth)||+(localStorage.getItem('rpgmaker-scrw')||0)||Math.min(window.innerWidth,window.innerWidth*.92),gf=Math.max(12,Math.min(19,window.innerWidth*.023)),pw=el.parentNode&&el.parentNode.offsetWidth||sw*.82;el.style.fontSize=`${gf*(+sk.fs||100)/100*pw/(sw*.82)}px`;const pd=sk.pad!=null?+sk.pad:4,base=pw/.82/100;el.style.padding=`${pd*base}px ${pd*1.5*base}px`}}
 // 試作版178：文書（P.docs）。命令「手紙・本を読む」は doc を選ぶか、その場に書く
 const docById=id=>(P.docs||[]).find(d=>d.id===id);
-function docResolve(p){const d=p&&p.doc&&docById(p.doc);return d?{style:d.style,title:d.title,text:d.text}:p}
+function docResolve(p){const d=p&&p.doc&&docById(p.doc);return d?{style:d.style,title:d.title,text:d.text,brk:d.brk}:p}
 const docPages=(p,f=fill)=>String(p.text||'').split(/\n\s*-{3,}\s*\n/).map(x=>f(x).replace(/^\n+|\n+$/g,'')).filter(x=>x.length);
 function readHTML(p,pages,i,kind,f=fill){const sk=(P.readSkin||{})[kind]||{},st=sk.spread?2:1,n=pages.length,last=i+st>=n;
   const A=`<div class="rb ra">${p.title&&i===0?`<div class="rt">${esc(f(p.title))}</div>`:''}${esc(pages[i]||'')}</div>`,B=`<div class="rb">${esc(pages[i+1]||'')}</div>`;
@@ -2565,7 +2566,10 @@ function autoPages(p,pages,kind,box){const out=[],f=x=>x;readSkin(box,kind);let 
     for(let guard=0;rest&&guard<2000;guard++){const first=!out.length;if((!guess||rest.length<=guess*1.3)&&fits(rest,first)){out.push(rest);break}
       let lo=1,hi=rest.length-1;if(guess&&guess<hi){if(fits(rest.slice(0,guess),first)){lo=guess;hi=Math.min(hi,Math.ceil(guess*1.4))}else hi=guess-1}
       while(lo<hi){const m=(lo+hi+1)>>1;if(fits(rest.slice(0,m),first))lo=m;else hi=m-1}guess=lo;
-      let cut=lo;const win=rest.slice(Math.floor(lo*.6),lo),nl=win.lastIndexOf('\n');if(nl>=0)cut=Math.floor(lo*.6)+nl+1;else{const pu=Math.max(win.lastIndexOf('。'),win.lastIndexOf('、'),win.lastIndexOf('！'),win.lastIndexOf('？'));if(pu>=0)cut=Math.floor(lo*.6)+pu+1}
+      const PU=t=>Math.max(t.lastIndexOf('。'),t.lastIndexOf('、'),t.lastIndexOf('！'),t.lastIndexOf('？'),t.lastIndexOf('」'),t.lastIndexOf('―'));
+      let cut=lo;if(p.brk==='fill'){const w0=Math.floor(lo*.75),win=rest.slice(w0,lo),pu=PU(win);if(pu>=0)cut=w0+pu+1;else{const nl=win.lastIndexOf('\n');if(nl>=0)cut=w0+nl+1}}
+      else{const w0=Math.floor(lo*.6),win=rest.slice(w0,lo),nl=win.lastIndexOf('\n');if(nl>=0)cut=w0+nl+1;else{const pu=PU(win);if(pu>=0)cut=w0+pu+1}}
+      if(rest.slice(cut).replace(/\s/g,'').length<=2){const w1=Math.floor(cut*.6),pu=PU(rest.slice(w1,cut-1));if(pu>=0)cut=w1+pu+1}
       out.push(rest.slice(0,cut).replace(/\n+$/,''));rest=rest.slice(cut).replace(/^\n+/,'')}}
   return out.length?out:pages}
 function readDoc(p,done){if(GF_PENDING){GF_READY.then(()=>readDoc(p,done));return}p=docResolve(p);const el=$('#readw');try{const w=$('#screen').clientWidth;if(w)localStorage.setItem('rpgmaker-scrw',w)}catch(e){}let pages=docPages(p);if(!pages.length){done&&done();return}
