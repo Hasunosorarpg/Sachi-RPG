@@ -415,7 +415,7 @@ td input[type=color]{min-width:48px;padding:2px}
 .stage{max-width:900px;margin:auto}
 .screen{position:relative;background:#000;border:3px solid var(--edge);box-shadow:0 0 0 2px #000,0 0 0 4px var(--edge2);aspect-ratio:704/448;overflow:hidden;user-select:none;-webkit-user-select:none}
 #gc{position:absolute;inset:0;width:100%;height:100%}
-.gw{position:absolute;background:rgba(6,5,15,.96);border:2px solid var(--edge);box-shadow:inset 0 0 0 2px #000,inset 0 0 0 3px var(--edge2);padding:clamp(6px,1.6vw,14px) clamp(8px,2vw,18px);font-size:clamp(12px,2.3vw,19px);line-height:1.6}
+.gw{position:absolute;background:var(--gwbg,rgba(6,5,15,.96));border:2px solid var(--edge);box-shadow:inset 0 0 0 2px #000,inset 0 0 0 3px var(--edge2);padding:clamp(6px,1.6vw,14px) clamp(8px,2vw,18px);font-size:clamp(12px,2.3vw,19px);line-height:1.6}
 .gw[hidden]{display:none!important}
 #hud{left:2%;top:3%;display:grid;grid-template-columns:auto auto;gap:0 1.2em}#hud.pty{grid-template-columns:auto auto auto;gap:0 .4em;font-size:.62em;line-height:1.25}#hud.pty span:nth-child(3n+2),#hud.pty span:nth-child(3n){text-align:right}
 #hud span:nth-child(even){text-align:right}
@@ -721,6 +721,7 @@ function toBoxes(str){return String(str||'').split(/\n\s*\n/).map(p=>p.trim()).f
   return m?{who:m[1].trim(),text:[m[2].trim(),...ls.slice(1)].join('\n')}:{who:'',text:p}})}
 function normalize(){bindMaps();mig14();mig6();mig7();mig8();mig9();mig10();mig11();mig12();mig13();mig15();mig16();mig17();mig18();mig19();mig20();mig21();mig22();mig23();mig24();mig25();mig26();mig27();mig28();mig29();mig30();mig31();mig32();mig33();mig34();mig35();mig36();for(const n of P.maps.flatMap(m=>m.npcs)){n.type=n.type||'talk';if(!Array.isArray(n.msgs)){n.msgs=toBoxes(n.text);delete n.text}if(!Array.isArray(n.afterMsgs)){n.afterMsgs=toBoxes(n.after);delete n.after}}}
 normalize();if(!P.faces)P.faces=[];if(!P.mig4){P.mig4=1;for(const e of P.enemies)if(e.name==='野盗'&&!e.img){e.img='builtin:bandit';e.imgMode='cut'}}if(P.player.face==null)P.player.face='沙知';if(P.player.portrait==null)P.player.portrait='builtin:sachi_full';
+try{applyWinTheme()}catch(e){}
 if(!PLAYER&&VIEWS._ed&&VIEWS._ed!==ED&&mapById(VIEWS._ed))ED=VIEWS._ed;// 最後に作業していたマップから始める（移行処理で足されるマップにも効くよう、ここでも見る）
 for(const w of P.weapons)if(w.price==null)w.price=Math.max(0,(+w.pow||0)*8);
 if(!P.mig5){P.mig5=1;const m=P.map;if(m.w>4&&m.h>4&&m.t[4*m.w+4]===8&&!P.npcs.some(n=>n.x===4&&n.y===4))P.npcs.push({id:7,x:4,y:4,name:'よろず屋',sprite:'woman',dir:0,move:'fixed',type:'shop',goods:['i0','w2','w3'],msgs:[{who:'よろず屋',text:'いらっしゃいませ！\n武器も薬も、なんでもそろってますよ。'}],afterMsgs:[]})}
@@ -1623,7 +1624,7 @@ function expGenHTML(){const v=expTable(XG.a,XG.r,XG.n),at=L=>L<=XG.n&&L>=2?v[L-2
   <div class="row" style="gap:8px;flex-wrap:wrap;align-items:end"><label>最大レベルの合計を決めて逆算<input type="number" data-xg="t" min="1" value="${XG.t}" placeholder="例：4000000" style="width:9em"></label><button type="button" data-xgsolve="1">%を逆算</button></div>
   <p class="note" id="expPrev" style="margin:0">合計：Lv10 ${at(10)}／Lv20 ${at(20)}／Lv30 ${at(30)}／Lv50 ${at(50)}／Lv${XG.n} ${at(XG.n)}（最後の1レベルだけで ${XG.n>2?(v[v.length-1]-v[v.length-2]).toLocaleString():v[0]}）</p>
   <button type="button" data-xgset="1">この式で「必要経験値」を作り直す</button></div></details>`}
-function renderDB(){renderTowns();renderRecipes();renderEffects();renderReadSkins();renderDocs();renderBgm();renderStates();renderTiles();renderBbg();renderVehicles();renderVars();renderTitles();renderQuests();renderAllies();renderSE();renderEvents();renderFaces();renderSprites();renderEnemy();renderRec('items',$('#tItems'));renderRec('armors',$('#tArmors'));renderRec('accs',$('#tAccs'));renderRec('weapons',$('#tWeapons'));renderRec('skills',$('#tSkills'));
+function renderDB(){applyWinTheme();renderTowns();renderRecipes();renderEffects();renderReadSkins();renderDocs();renderBgm();renderStates();renderTiles();renderBbg();renderVehicles();renderVars();renderTitles();renderQuests();renderAllies();renderSE();renderEvents();renderFaces();renderSprites();renderEnemy();renderRec('items',$('#tItems'));renderRec('armors',$('#tArmors'));renderRec('accs',$('#tAccs'));renderRec('weapons',$('#tWeapons'));renderRec('skills',$('#tSkills'));
   const pl=[['str','力'],['vit','耐久'],['spd','速さ'],['mag','魔力'],['hp','最大HP'],['mp','最大MP'],['gold','所持金']];
   $('#kPlayer').innerHTML=`<label>名前<input data-ps="name" value="${esc(P.player.name)}"></label><label>顔<select data-ps="face"><option value=""${P.player.face===''?' selected':''}>なし</option>${faceNames().map(n=>`<option value="${esc(n)}"${(P.player.face??'沙知')===n?' selected':''}>${esc(n)}</option>`).join('')}</select></label><label>見た目<select data-ps="sprite">${spriteOpts(P.player.sprite)}</select></label>`+
     pl.map(([k,l])=>`<label>${l}<input type="number" data-p="${k}" value="${esc(P.player[k])}"></label>`).join('')+`<label>会心率（%・ふつうは5）<input type="number" min="0" max="100" data-p="crit" value="${P.player.crit??5}"></label>`+
@@ -1659,6 +1660,9 @@ function renderDB(){renderTowns();renderRecipes();renderEffects();renderReadSkin
       <span class="blabel" style="margin-top:8px">戦闘のルール</span>
       <div class="row"><label>先制攻撃の確率%<input type="number" min="0" max="100" data-br="pre" value="${+(P.battleRules||{}).pre||0}" style="width:6em"></label>
       <label>奇襲を受ける確率%<input type="number" min="0" max="100" data-br="amb" value="${+(P.battleRules||{}).amb||0}" style="width:6em"></label></div>
+      <div style="display:grid;gap:6px;margin:6px 0"><label>窓の色（会話・メニューなどの窓）<select data-wint="k">${WIN_THEMES.map(([k,n])=>`<option value="${k}"${((P.winTheme||{}).k||'black')===k?' selected':''}>${n}</option>`).join('')}</select></label>
+       ${(P.winTheme||{}).k==='custom'?`<div class="row" style="gap:6px 12px;align-items:center"><label style="display:flex;gap:6px;align-items:center">上の色<input type="color" data-wint="c1" value="${esc(P.winTheme.c1||'#1c2878')}" style="width:3em;padding:0"></label><label style="display:flex;gap:6px;align-items:center">下の色<input type="color" data-wint="c2" value="${esc(P.winTheme.c2||'#080a30')}" style="width:3em;padding:0"></label><select data-wint="dir"><option value="180deg"${(P.winTheme.dir||'180deg')==='180deg'?' selected':''}>上から下へ</option><option value="90deg"${P.winTheme.dir==='90deg'?' selected':''}>左から右へ</option><option value="135deg"${P.winTheme.dir==='135deg'?' selected':''}>斜めに</option></select></div>`:''}
+       <div id="winPv" style="position:relative;height:64px;max-width:360px"><div class="gw" style="inset:0;display:flex;align-items:center;padding:0 14px">サチ：「この色なら、文字も読みやすいね。」</div></div></div>
       <label>戦闘の始まり方<select data-bri="1">${[['open','窓が上下に開く'],['flash','画面が2回光る'],['both','光ってから窓が開く'],['fade','窓がふわっと出る'],['none','なし（すぐ始まる）']].map(([v,l])=>`<option value="${v}"${(P.bIntro||'open')===v?' selected':''}>${l}</option>`).join('')}</select></label>
       <label>ボス戦の始まり方（敵の「ボス」か、逃げられない戦闘）<select data-brib="1">${[['red','赤く2回光ってから窓が開く'],['shake','光って揺れてから窓が開く'],['slow','窓がゆっくり開く'],['same','ふつうの戦闘と同じ']].map(([v,l])=>`<option value="${v}"${(P.bIntroBoss||'red')===v?' selected':''}>${l}</option>`).join('')}</select></label>
       <p class="note" style="margin:0">歩いていて出会う戦闘だけに適用します（イベントや人物との戦闘、ボス戦では起きません）。先制攻撃のときは、最初の1回は敵が動かず、逃げれば必ず逃げられます。奇襲のときは、敵が先に1回攻撃してきます。</p>
@@ -1680,6 +1684,7 @@ $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.idle){P.idle=P.idle||{};P.idle[d.idle]=t.checked}
   else if(d.bri){P.bIntro=t.value}
   else if(d.brib){P.bIntroBoss=t.value}
+  else if(d.wint){P.winTheme=P.winTheme||{};P.winTheme[d.wint]=t.value;if(P.winTheme.k==='black'&&d.wint==='k')delete P.winTheme;applyWinTheme();save();if(d.wint==='k'){renderDB();return}}
   else if(d.br){P.battleRules=P.battleRules||{};P.battleRules[d.br]=Math.min(100,Math.max(0,+t.value||0))}
   else if(d.fn){const f=P.faces.find(f=>f.id===d.fn);if(f){const nw=t.value.trim();if(nw){faceRename(f.name,nw);f.name=nw}}}
   else if(d.bfn){const k=d.bfn,nw=t.value.trim();if(!nw)return;P.faces=P.faces||[];let f=P.faces.find(f=>f.builtin===k);if(!f){f={id:'fcb_'+Date.now().toString(36),name:k,builtin:k};P.faces.push(f)}faceRename(f.name,nw);f.name=nw}
@@ -2235,6 +2240,12 @@ const haveN=k=>isGear(k)?(hasItem(k)?1:0):+(G.S.bag||{})[k]||0;
 const craftLabel=()=>(P.craftName||'').trim()||'調合';
 function recipesAt(place){return (P.recipes||[]).filter(r=>r.out&&(r.place||'')===(place||'')&&(!r.flag||(G.S.flags||[]).includes(r.flag)))}
 // 試作版157：調合のレベル。P.craftLv={on,max,need,base,up,down,fail}。S.craftLv/S.craftExp
+// 試作版183：窓の色（P.winTheme={k,c1,c2,dir}）。.gw の背景を CSS 変数 --gwbg で差し替える。文字が読めるよう、どれも暗めでほぼ不透明
+const WIN_THEMES=[['black','黒（標準）'],['navy','紺のグラデーション'],['purple','紫のグラデーション'],['green','深緑のグラデーション'],['brown','茶色のグラデーション'],['wine','えんじのグラデーション'],['custom','自分で決める']];
+function winBg(t){const k=(t||{}).k||'black',a=.96,h=(c,al)=>{const m=/^#?([0-9a-f]{6})$/i.exec(c||'');if(!m)return c;const n=parseInt(m[1],16);return`rgba(${n>>16&255},${n>>8&255},${n&255},${al})`};
+  const G2={navy:['#1c2878','#080a30'],purple:['#46206e','#120828'],green:['#144632','#051610'],brown:['#5a381c','#1e1008'],wine:['#6e1828','#20060c']};
+  if(k==='black')return'';const c=k==='custom'?[t.c1||'#1c2878',t.c2||'#080a30']:G2[k]||G2.navy;return`linear-gradient(${k==='custom'?t.dir||'180deg':'180deg'},${h(c[0],a)},${h(c[1],a)})`}
+function applyWinTheme(){const v=winBg(P.winTheme);document.documentElement.style.setProperty('--gwbg',v||'rgba(6,5,15,.96)')}
 const CL=()=>Object.assign({on:false,max:10,need:5,base:70,up:10,down:20,fail:'',curve:'lin'},P.craftLv||{});
 function craftLvNow(){return Math.max(1,+(G.S&&G.S.craftLv)||1)}
 function craftRate(r){const c=CL();if(!c.on)return 100;const d=craftLvNow()-Math.max(1,+r.lv||1);return Math.max(5,Math.min(100,(+c.base||0)+(d>=0?d*(+c.up||0):d*(+c.down||0))+fxSum('craft')))}
