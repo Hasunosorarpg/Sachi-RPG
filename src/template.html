@@ -759,11 +759,11 @@ function mig12(){if(P.mig12)return;P.mig12=1;if(!Array.isArray(P.flags))P.flags=
 // フラグの条件 {flag,on}。条件なしなら常に真
 // 条件：フラグ {flag,on} か、持ち物 {item,on}（on=持っているとき）。条件なしなら常に真
 const hasItem=k=>{const S=G.S;if(!S||!k)return false;if(isGear(k)){const g=GEAR[k[0]],i=+k.slice(1);return (S[g.own]||[]).includes(i)||S[g.eq]===i&&i>0}return (S.bag[k]||0)>0};
-const VAR_AUTO=[['','手動（命令で増減）'],['kill','特定の敵を倒した数'],['killAll','敵を倒した数（全部）'],['inn','宿に泊まった回数'],['days','経過日数'],['steps','歩いた歩数'],['battles','戦闘をした回数'],['flees','逃げた回数'],['chests','宝箱を開けた数'],['talk','特定の人物と話した回数'],['time','プレイ時間（分）'],['diary','日記（記録）の数'],['questsDone','達成した依頼の数'],['craftLv','調合のレベル'],['crafts','調合した回数']];
+const VAR_AUTO=[['','手動（命令で増減）'],['kill','特定の敵を倒した数'],['killAll','敵を倒した数（全部）'],['inn','宿に泊まった回数'],['days','経過日数'],['steps','歩いた歩数'],['battles','戦闘をした回数'],['flees','逃げた回数'],['chests','宝箱を開けた数'],['talk','特定の人物と話した回数'],['time','プレイ時間（分）'],['diary','日記（記録）の数'],['questsDone','達成した依頼の数'],['craftLv','調合のレベル'],['crafts','調合した回数（失敗も含む）'],['craftsOk','調合に成功した回数'],['craftItem','特定の物の調合に成功した数']];
 const cntOf=()=>{const S=G.S;if(!S)return{};S.cnt=S.cnt||{};const c=S.cnt;c.kill=c.kill||{};c.talk=c.talk||{};return c};
 const varById=id=>(P.vars||[]).find(v=>v.id===id);
 function varVal(id){const v=varById(id),S=G.S;if(!v||!S)return 0;const c=cntOf();switch(v.auto||''){case'kill':return +c.kill[v.target]||0;case'killAll':return +c.killAll||0;case'inn':return +c.inn||0;case'days':return +S.dayN||0;case'steps':return +c.steps||0;
-  case'battles':return +c.battles||0;case'flees':return +c.flees||0;case'chests':return +c.chests||0;case'talk':return +c.talk[v.target]||0;case'time':return Math.floor((+c.time||0)/60);case'diary':return (S.diary||[]).length;case'questsDone':return (P.quests||[]).filter(q=>questState(q).done).length;case'craftLv':return craftLvNow();case'crafts':return +c.crafts||0}
+  case'battles':return +c.battles||0;case'flees':return +c.flees||0;case'chests':return +c.chests||0;case'talk':return +c.talk[v.target]||0;case'time':return Math.floor((+c.time||0)/60);case'diary':return (S.diary||[]).length;case'questsDone':return (P.quests||[]).filter(q=>questState(q).done).length;case'craftLv':return craftLvNow();case'crafts':return +c.crafts||0;case'craftsOk':return +c.craftsOk||0;case'craftItem':return +((c.craftOk||{})[v.target])||0}
   S.vars=S.vars||{};return S.vars[id]==null?+v.start||0:+S.vars[id]}
 function questState(q){let i=-1;(q.stages||[]).forEach((st,j)=>{if(st.cond&&condOK(st.cond))i=j});const st=i>=0?q.stages[i]:null;return{i,stage:st,done:!!(st&&st.done)}}
 const cmpOK=(a,op,n)=>op==='lt'?a<n:op==='eq'?a===n:a>=n;
@@ -1892,10 +1892,10 @@ function renderVars(){const el=$('#varList');if(!el)return;P.vars=P.vars||[];
   const npcs=P.maps.flatMap(m=>m.npcs.map(n=>({id:n.id,name:`${n.name}（${m.name}）`})));
   el.innerHTML=P.vars.length?P.vars.map((v,i)=>{const a=f=>`data-vr="${i}|${f}"`;return`<div class="evc" style="display:grid;gap:6px"><div class="row" style="gap:6px"><input ${a('name')} value="${esc(v.name)}" style="flex:1" aria-label="変数の名前"><button data-vrdel="${i}" style="min-height:36px">消す</button></div>
     <div class="row" style="gap:6px"><select ${a('auto')} aria-label="数え方">${VAR_AUTO.map(([k,l])=>`<option value="${k}"${(v.auto||'')===k?' selected':''}>${l}</option>`).join('')}</select>
-    ${v.auto==='kill'?`<select ${a('target')} aria-label="敵">${P.enemies.map((e,j)=>`<option value="${j}"${+v.target===j?' selected':''}>${esc(e.name)}</option>`).join('')}</select>`:v.auto==='talk'?`<select ${a('target')} aria-label="人物">${npcs.map(n=>`<option value="${n.id}"${String(v.target)===String(n.id)?' selected':''}>${esc(n.name)}</option>`).join('')}</select>`:!v.auto?`<label>最初の値<input type="number" ${a('start')} value="${+v.start||0}" style="width:6em"></label>`:''}</div></div>`}).join(''):'<p class="note" style="margin:0">まだありません。</p>'}
+    ${v.auto==='kill'?`<select ${a('target')} aria-label="敵">${P.enemies.map((e,j)=>`<option value="${j}"${+v.target===j?' selected':''}>${esc(e.name)}</option>`).join('')}</select>`:v.auto==='craftItem'?`<select ${a('target')} aria-label="作った物">${goodsList().map(g=>`<option value="${g.key}"${v.target===g.key?' selected':''}>${esc(g.name)}</option>`).join('')}</select>`:v.auto==='talk'?`<select ${a('target')} aria-label="人物">${npcs.map(n=>`<option value="${n.id}"${String(v.target)===String(n.id)?' selected':''}>${esc(n.name)}</option>`).join('')}</select>`:!v.auto?`<label>最初の値<input type="number" ${a('start')} value="${+v.start||0}" style="width:6em"></label>`:''}</div></div>`}).join(''):'<p class="note" style="margin:0">まだありません。</p>'}
 $('#varAdd').onclick=()=>{P.vars=P.vars||[];P.vars.push({id:'vr'+Date.now().toString(36),name:'新しい変数',auto:'',start:0});save();renderVars()};
 $('#varList').addEventListener('change',e=>{const t=e.target,d=t.dataset;if(!d.vr)return;const[i,f]=d.vr.split('|'),v=P.vars[+i];
-  if(f==='auto'){v.auto=t.value;v.target=v.auto==='kill'?0:v.auto==='talk'?((P.maps[0].npcs[0]||{}).id||''):'';save();renderVars();return}
+  if(f==='auto'){v.auto=t.value;v.target=v.auto==='kill'?0:v.auto==='talk'?((P.maps[0].npcs[0]||{}).id||''):v.auto==='craftItem'?(((P.recipes||[])[0]||{}).out||'i0'):'';save();renderVars();return}
   v[f]=f==='start'?+t.value||0:f==='target'&&v.auto==='kill'?+t.value:t.value;save();if(f==='name')renderEvents()});
 $('#varList').addEventListener('click',e=>{const b=e.target.closest('[data-vrdel]');if(!b)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='本当に？';return}P.vars.splice(+b.dataset.vrdel,1);save();renderVars();renderEvents()});
 function fxEditorHTML(k,i,x){return`${(x.fx||[]).map((f,j)=>{const d=FXN[f.t]||FXT[0],a=fld=>`data-gfx="${k}|${i}|${j}|${fld}"`;
@@ -2225,7 +2225,7 @@ function craftMenu(place,done,start=0){const L=recipesAt(place),d=$('#desc');don
   const w=menu($('#sub'),L.map(r=>({t:(recipeOK(r)?'　':'×')+nm(r)})),i=>{const r=L[i];d.hidden=true;
     if(!recipeOK(r)){say([{text:`${nm(r)}を作るには、材料が足りない。\n（${mat(r)}）`,se:'buzzer'}],()=>craftMenu(place,done,i));return}
     for(const x of r.ins||[])if(x.k)take(x.k,+x.n||1);const cnt=cntOf();cnt.crafts=(+cnt.crafts||0)+1;const c=CL(),ok=!c.on||Math.random()*100<craftRate(r),out=[];
-    if(ok){give(r.out,+r.outN||1);out.push({text:r.msg?fill(r.msg):`${nm(r)}を作った！`,se:r.se||'get',cut:r.cut||'',cside:r.cside||'l'});craftGainExp(Math.max(0,r.exp==null?2:+r.exp),out)}
+    if(ok){give(r.out,+r.outN||1);cnt.craftsOk=(+cnt.craftsOk||0)+1;cnt.craftOk=cnt.craftOk||{};cnt.craftOk[r.out]=(+cnt.craftOk[r.out]||0)+(+r.outN||1);out.push({text:r.msg?fill(r.msg):`${nm(r)}を作った！`,se:r.se||'get',cut:r.cut||'',cside:r.cside||'l'});craftGainExp(Math.max(0,r.exp==null?2:+r.exp),out)}
     else{if(c.fail)give(c.fail,1);out.push({text:`${keyName(r.out)}を作ろうとしたが、失敗してしまった……。${c.fail?`\n${keyName(c.fail)}ができた。`:''}`,se:'buzzer'});craftGainExp(1,out)}
     say(out,()=>{battleCut(null);craftMenu(place,done,i)})},close,Math.min(start,L.length-1));
   const r0=w.render.bind(w);w.render=()=>{r0();showD(w.cur)};w.render()}
