@@ -71,7 +71,7 @@ main{max-width:1240px;margin:auto;padding:0 max(4vw,14px) 48px}
 .palname{margin:6px 0 0;font-size:14px;color:var(--acc)}
 .zone b{display:inline-block;width:14px;height:14px;border:1px solid #fff;margin-right:4px;vertical-align:-2px}
 .mapwrap{padding:10px;overflow:hidden}.zoomrow{gap:6px;margin-bottom:6px;align-items:center}.zoomrow button{min-width:44px}#zHand[aria-pressed=true],#zTest[aria-pressed=true],#zPin[aria-pressed=true]{background:var(--acc);color:#000}
-body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}body.mpin .mapwrap>p.note{display:none}
+body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}body.mpin .mapwrap>.mhint{display:none}
 #mc{display:block;width:100%;touch-action:none;cursor:crosshair;background:#0b0a1e}#mc.hand{cursor:grab}
 .size input{width:76px}
 .npcform{display:grid;gap:10px}
@@ -182,7 +182,7 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
       <p class="note">タイルは64×64。草原と山は新しく描いたタイル、ほかは仮のタイルです。</p>
     </div>
     <div class="mapwrap win"><div class="row zoomrow"><button id="zIn" aria-label="拡大">＋</button><button id="zOut" aria-label="縮小">－</button><button id="zFit">全体</button><button id="zHand" aria-pressed="false">✋ 移動</button><button id="zCopy" aria-pressed="false">⧉ コピー</button><button id="zUndo" aria-label="元に戻す">↶ 戻す</button><button id="zPin" aria-pressed="false">📌 固定</button><button id="zTest" aria-pressed="false">▶ ここからテスト</button><span id="zLbl" class="note" style="margin:0"></span></div><canvas id="mc"></canvas>
-      <p class="note" style="margin:6px 0 0">2本指で広げる・縮める・動かすこともできます。「✋ 移動」を押している間は、1本指で見る場所を動かせます（塗りません）。「⧉ コピー」を押して範囲を指でなぞると（地面・屋根・エンカウント）、ボタンが「⧉ 貼る」に変わり、タップした所（左上の角）に何度でも貼れます。別のマップにも貼れます。もう一度押すと終わります。</p></div>
+      <details class="mhint" style="margin:6px 0 0"><summary class="note" style="margin:0;cursor:pointer">？ 操作の説明</summary><p class="note" style="margin:4px 0 0">2本指で広げる・縮める・動かすこともできます。「✋ 移動」を押している間は、1本指で見る場所を動かせます（塗りません）。「⧉ コピー」を押して範囲を指でなぞると（地面・屋根・エンカウント）、ボタンが「⧉ 貼る」に変わり、タップした所（左上の角）に何度でも貼れます。別のマップにも貼れます。もう一度押すと終わります。</p></details></div>
   </div>
 </section>
 
