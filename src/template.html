@@ -428,7 +428,7 @@ td input[type=color]{min-width:48px;padding:2px}
 #readw.book,.rdpv.book{background:linear-gradient(90deg,#efe6d0 0,#f7f0de 48%,#d9ccb0 50%,#f7f0de 52%,#efe6d0 100%);color:#2e2418;border:6px solid #6b3f22;border-radius:4px;font-family:serif}
 #readw.stone,.rdpv.stone{background:#6f7378;color:#f2f2ee;border:3px solid #43474c;box-shadow:inset 0 0 30px rgba(0,0,0,.5),0 6px 24px rgba(0,0,0,.6);text-shadow:0 1px 0 #2a2d31}#readw.stone .rb,.rdpv.stone .rb{text-align:center;display:flex;flex-direction:column;justify-content:center}
 #readw.paper,.rdpv.paper{background:#fbfbf6;color:#222;border:1px solid #bbb}
-.rbs{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:0 14%;min-height:0}.rbs .rb{overflow:hidden}.rbs .rt{font-size:1.1em}
+.rbs{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr);gap:0 14%;min-height:0}#readw .rb,.rdpv .rb{min-height:0}.rbs .rb{overflow:hidden}.rbs .rt{font-size:1.1em}
 .rdpv{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;width:100%;aspect-ratio:16/11;font-size:13px;z-index:0!important}
 #title{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8%;background:radial-gradient(#15124a,#05040f 75%);border:0;box-shadow:none}
 #title.split{justify-content:space-between;padding:7% 0 6%}#title.img .tt{text-shadow:0 2px 0 #000,0 0 8px #000,0 0 16px #000}
@@ -2261,7 +2261,7 @@ function craftMenu(place,done,start=0){const L=recipesAt(place),d=$('#desc');don
   const r0=w.render.bind(w);w.render=()=>{r0();showD(w.cur)};w.render()}
 let rcpSel=0;
 const cszSel=(a,v)=>`<select ${a} aria-label="大きさ"><option value=""${!v?' selected':''}>大きさはスチルの設定どおり</option>${[['s','小'],['m','中'],['l','大']].map(([k,l])=>`<option value="${k}"${v===k?' selected':''}>${l}</option>`).join('')}</select>`;
-let docSel='',docPg=0;
+let docSel='',docPg=0,docAuto=0;
 function renderDocs(){const sel=$('#docSel');if(!sel)return;P.docs=P.docs||[];const D=P.docs;if(!D.some(d=>d.id===docSel))docSel=(D[0]||{}).id||'';const d=docById(docSel);
   sel.innerHTML=D.length?D.map(x=>`<option value="${esc(x.id)}"${x.id===docSel?' selected':''}>${esc(x.name||x.title||'（名前なし）')}（${(READ_STYLES.find(r=>r[0]===x.style)||['','手紙'])[1]}）</option>`).join(''):'<option>（まだありません）</option>';$('#docDup').hidden=!d;
   if(!d){$('#docEd').innerHTML='<p class="note" style="margin:0">「文書を追加」で作ります。</p>';return}
@@ -2272,14 +2272,15 @@ function renderDocs(){const sel=$('#docSel');if(!sel)return;P.docs=P.docs||[];co
    <p id="docWarn" class="note" style="margin:0;color:#ffb347"></p>
    <label>本文（「---」だけの行でページを分ける）<textarea data-doc="text" rows="10" style="width:100%;box-sizing:border-box">${esc(d.text||'')}</textarea></label>
    <div><button type="button" id="docDel">この文書を消す</button></div>`;docPreview()}
-function docPreview(){const d=docById(docSel),pv=$('#docPv');if(!d||!pv)return;const kind=d.style||'letter',sk=(P.readSkin||{})[kind]||{},st=sk.spread?2:1,f=x=>String(x),pages=docPages(d,f);if(!pages.length)pages.push('');
+function docPreview(){const d=docById(docSel),pv=$('#docPv');if(!d||!pv)return;const kind=d.style||'letter',sk=(P.readSkin||{})[kind]||{},st=sk.spread?2:1,f=x=>String(x);let pages=docPages(d,f);if(!pages.length)pages.push('');
+  {const tmp=document.createElement('div');tmp.style.cssText='position:absolute;left:-9999px;top:0;width:'+(pv.offsetWidth||360)+'px';tmp.innerHTML=`<div class="rdpv ${kind}"></div>`;document.body.appendChild(tmp);const n0=pages.length;pages=autoPages(d,pages,kind,tmp.firstChild);tmp.remove();docAuto=pages.length-n0}
   docPg=Math.max(0,Math.min(docPg,pages.length-1));docPg-=docPg%st;
   pv.innerHTML=`<div class="rdpv ${kind}">${readHTML(d,pages,docPg,kind,f)}</div>`;readSkin(pv.firstChild,kind);
   $('#docPgL').textContent=st===2?`${docPg+1}${pages[docPg+1]!=null?'-'+(docPg+2):''} / ${pages.length} ページ`:`${docPg+1} / ${pages.length} ページ`;
   // 入りきらないページを探す
   const over=[],tmp=document.createElement('div');tmp.style.cssText='position:absolute;left:-9999px;top:0;width:'+pv.offsetWidth+'px';document.body.appendChild(tmp);
   for(let i=0;i<pages.length;i+=st){tmp.innerHTML=`<div class="rdpv ${kind}">${readHTML(d,pages,i,kind,f)}</div>`;readSkin(tmp.firstChild,kind);tmp.querySelectorAll('.rb').forEach((b,j)=>{if(b.scrollHeight>b.clientHeight+2){const n=st===2?(sk.rtl?(j===0?i+2:i+1):i+1+j):i+1;if(n<=pages.length)over.push(n)}})}
-  tmp.remove();$('#docWarn').textContent=over.length?`⚠ ${[...new Set(over)].sort((a,b)=>a-b).join('・')}ページ目が入りきっていません（文字を小さくするか、「---」で分けてください）`:''}
+  tmp.remove();$('#docWarn').style.color=over.length?'#ffb347':'';$('#docWarn').textContent=over.length?`⚠ ${[...new Set(over)].sort((a,b)=>a-b).join('・')}ページ目が入りきっていません`:docAuto>0?`入りきらない分を自動で次のページに送りました（${docAuto}ページ増えました）`:''}
 $('#docSel').onchange=e=>{docSel=e.target.value;docPg=0;renderDocs()};
 $('#docAdd').onclick=()=>{P.docs=P.docs||[];const id='doc'+Date.now().toString(36);P.docs.push({id,name:'新しい文書',style:'book',title:'',text:''});docSel=id;docPg=0;save();renderDocs()};
 $('#docDup').onclick=()=>{const d=docById(docSel);if(!d)return;const c={...d,id:'doc'+Date.now().toString(36),name:(d.name||'')+'（写し）'};P.docs.splice(P.docs.indexOf(d)+1,0,c);docSel=c.id;save();renderDocs()};
@@ -2522,10 +2523,20 @@ const docById=id=>(P.docs||[]).find(d=>d.id===id);
 function docResolve(p){const d=p&&p.doc&&docById(p.doc);return d?{style:d.style,title:d.title,text:d.text}:p}
 const docPages=(p,f=fill)=>String(p.text||'').split(/\n\s*-{3,}\s*\n/).map(x=>f(x).replace(/^\n+|\n+$/g,'')).filter(x=>x.length);
 function readHTML(p,pages,i,kind,f=fill){const sk=(P.readSkin||{})[kind]||{},st=sk.spread?2:1,n=pages.length,last=i+st>=n;
-  const A=`<div class="rb">${p.title&&i===0?`<div class="rt">${esc(f(p.title))}</div>`:''}${esc(pages[i]||'')}</div>`,B=`<div class="rb">${esc(pages[i+1]||'')}</div>`;
+  const A=`<div class="rb ra">${p.title&&i===0?`<div class="rt">${esc(f(p.title))}</div>`:''}${esc(pages[i]||'')}</div>`,B=`<div class="rb">${esc(pages[i+1]||'')}</div>`;
   return st===2?`<div class="rbs">${sk.rtl?B+A:A+B}</div><div class="rp">${n>1?`${i+1}${pages[i+1]!=null?'-'+(i+2):''} / ${n}　`:''}${last?'×':'▼'}</div>`
-    :`${p.title?`<div class="rt">${esc(f(p.title))}</div>`:''}<div class="rb">${esc(pages[i]||'')}</div><div class="rp">${n>1?`${i+1} / ${n}　`:''}${last?'×':'▼'}</div>`}
-function readDoc(p,done){p=docResolve(p);const el=$('#readw'),pages=docPages(p);if(!pages.length){done&&done();return}
+    :`${p.title?`<div class="rt">${esc(f(p.title))}</div>`:''}<div class="rb ra">${esc(pages[i]||'')}</div><div class="rp">${n>1?`${i+1} / ${n}　`:''}${last?'×':'▼'}</div>`}
+// 試作版180：ページに入りきらない分を自動で次のページへ送る（「---」の区切りはそのまま守る）。box＝測るための窓（中身を入れ替えて溢れを見る）
+function autoPages(p,pages,kind,box){const out=[],f=x=>x;
+  const spr=!!((P.readSkin||{})[kind]||{}).spread,fits=(tx,first)=>{box.innerHTML=readHTML(first||!spr?p:{...p,title:''},[tx,''],0,kind,f);readSkin(box,kind);const b=box.querySelector('.ra');return !b||b.scrollHeight<=b.clientHeight+2};
+  for(const pg of pages){let rest=pg;
+    for(let guard=0;rest&&guard<200;guard++){const first=!out.length;if(fits(rest,first)){out.push(rest);break}
+      let lo=1,hi=rest.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(fits(rest.slice(0,m),first))lo=m;else hi=m-1}
+      let cut=lo;const win=rest.slice(Math.floor(lo*.6),lo),nl=win.lastIndexOf('\n');if(nl>=0)cut=Math.floor(lo*.6)+nl+1;else{const pu=Math.max(win.lastIndexOf('。'),win.lastIndexOf('、'),win.lastIndexOf('！'),win.lastIndexOf('？'));if(pu>=0)cut=Math.floor(lo*.6)+pu+1}
+      out.push(rest.slice(0,cut).replace(/\n+$/,''));rest=rest.slice(cut).replace(/^\n+/,'')}}
+  return out.length?out:pages}
+function readDoc(p,done){p=docResolve(p);const el=$('#readw');let pages=docPages(p);if(!pages.length){done&&done();return}
+  {const k0=READ_STYLES.some(([k])=>k===p.style)?p.style:'letter';el.className=k0;el.style.visibility='hidden';el.hidden=false;pages=autoPages(p,pages,k0,el);el.style.visibility=''}
   const kind=READ_STYLES.some(([k])=>k===p.style)?p.style:'letter',sk=(P.readSkin||{})[kind]||{},st=sk.spread?2:1;
   let i=0;const show=()=>{el.className=kind;readSkin(el,kind);el.innerHTML=readHTML(p,pages,i,kind);readSkin(el,kind);el.hidden=false};
   const w={el,key(k){if(k==='left'||k==='up'){if(i>0){i=Math.max(0,i-st);sfx('cursor');show()}return}if(k==='ok'||k==='right'||k==='down'||k==='cancel'){if(k!=='cancel'&&i+st<pages.length){i+=st;sfx('cursor');show();return}el.hidden=true;pop();done&&done()}}};
