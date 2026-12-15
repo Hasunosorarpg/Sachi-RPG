@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 184）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 185）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -122,3 +122,4 @@
 - 試作版182：autoPages の高速化（readSkin は最初の1回、前ページの文字数 guess で二分探索の範囲を絞る）。文書の本文入力は 350ms 遅らせて見本を更新
 - 試作版183：P.winTheme={k,c1,c2,dir}。.gw の背景は var(--gwbg)。applyWinTheme() を起動時と renderDB で
 - 試作版184：.rdpv の縦横比を #readw と同じ 577/403（画面704:448の82%×90%）に。見本の文字はゲーム画面の幅（localStorage 'rpgmaker-scrw'、テストプレイを開いた時に記録）との比で計算
+- 試作版185：P.gfont={asset,name,size,scope}。lazyIds に含める。loadGameFont()（FontFace 'GameFont'）→ gameFontCss()（#gfcss の style）。readDoc・docPreview は GF_PENDING の間待つ。フォントを軽くするには fontTools でサブセット化（作業場に fontTools 4.67 あり、brotli 無しなので woff2 不可→ttf か woff）

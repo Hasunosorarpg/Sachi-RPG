@@ -540,7 +540,7 @@ const BUILTIN_ASSETS={'builtin:bandit':'__ENEMY_BANDIT__','builtin:sachi_full':'
 const ASSETS={};let IDB=null;
 // 曲（MIDI以外）は大きいので、起動時には読み込まず、鳴らす・書き出すときに IndexedDB から読む
 const LAZY=new Set();
-const lazyIds=()=>new Set((P.bgms||[]).filter(b=>!b.midi&&b.asset).map(b=>b.asset));
+const lazyIds=()=>new Set([...(P.bgms||[]).filter(b=>!b.midi&&b.asset).map(b=>b.asset),...(P.gfont&&P.gfont.asset?[P.gfont.asset]:[])]);
 function lazify(){if(!IDB||PLAYER)return;for(const id of lazyIds())if(ASSETS[id]){LAZY.add(id);delete ASSETS[id]}}
 async function assetGet(id){if(!id)return null;if(ASSETS[id]||BUILTIN_ASSETS[id])return ASSETS[id]||BUILTIN_ASSETS[id];if(!IDB)return null;return await idbReq('readonly',s=>s.get(id))||null}
 function idbOpen(){return new Promise(res=>{try{const r=indexedDB.open('wuxia-maker',1);r.onupgradeneeded=()=>r.result.createObjectStore('assets');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}})}
@@ -563,7 +563,7 @@ function migrateAssets(){let ch=false;for(const f of P.faces||[])if(f.src){f.ass
 // 書き出し：使っている画像も一緒に入れる
 // 書き出し用：IndexedDB にだけある曲も読み込んでから書き出す
 async function exportFull(){const extra={};for(const id of LAZY){const v=await assetGet(id);if(v)extra[id]=v}return exportData(extra)}
-function exportData(extra={}){const used={},add=r=>{const v=r&&(ASSETS[r]||extra[r]);if(v)used[r]=v};add(P.player.portrait);(P.allies||[]).forEach(a=>add(a.portrait));add((P.dying||{}).portrait);(P.faces||[]).forEach(f=>add(f.asset));(P.sprites||[]).forEach(x=>add(x.asset));Object.values(P.spriteOver||{}).forEach(o=>add(o&&o.asset));P.enemies.forEach(e=>add(e.img));add((P.titleScr||{}).img);(P.bgms||[]).forEach(b=>add(b.asset));(P.states||[]).forEach(x=>add(x.portrait));(P.tiles||[]).forEach(t=>add(t.img));(P.bbgs||[]).forEach(b=>add(b.asset));(P.vehicles||[]).forEach(v=>add(v.img));Object.values(P.se||{}).forEach(add);(P.seEx||[]).forEach(x=>add(x.asset));(P.effects||[]).forEach(x=>add(x.asset));Object.values(P.readSkin||{}).forEach(x=>add(x&&x.asset));(P.maps||[]).forEach(m=>(m.npcs||[]).forEach(n=>{add(n.bimg);add(n.bimg2)}));(P.stills||[]).forEach(x=>add(x.asset));
+function exportData(extra={}){const used={},add=r=>{const v=r&&(ASSETS[r]||extra[r]);if(v)used[r]=v};add(P.player.portrait);(P.allies||[]).forEach(a=>add(a.portrait));add((P.dying||{}).portrait);(P.faces||[]).forEach(f=>add(f.asset));(P.sprites||[]).forEach(x=>add(x.asset));Object.values(P.spriteOver||{}).forEach(o=>add(o&&o.asset));P.enemies.forEach(e=>add(e.img));add((P.titleScr||{}).img);(P.bgms||[]).forEach(b=>add(b.asset));(P.states||[]).forEach(x=>add(x.portrait));(P.tiles||[]).forEach(t=>add(t.img));(P.bbgs||[]).forEach(b=>add(b.asset));(P.vehicles||[]).forEach(v=>add(v.img));Object.values(P.se||{}).forEach(add);(P.seEx||[]).forEach(x=>add(x.asset));(P.effects||[]).forEach(x=>add(x.asset));Object.values(P.readSkin||{}).forEach(x=>add(x&&x.asset));if(P.gfont)add(P.gfont.asset);(P.maps||[]).forEach(m=>(m.npcs||[]).forEach(n=>{add(n.bimg);add(n.bimg2)}));(P.stills||[]).forEach(x=>add(x.asset));
   const o={...P};delete o.assets;o.assets=used;return packJSON(o)}
 const readFile=f=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
 const BUILTIN_FACES={'沙知':'__FACE_SACHI__'};
@@ -722,6 +722,7 @@ function toBoxes(str){return String(str||'').split(/\n\s*\n/).map(p=>p.trim()).f
 function normalize(){bindMaps();mig14();mig6();mig7();mig8();mig9();mig10();mig11();mig12();mig13();mig15();mig16();mig17();mig18();mig19();mig20();mig21();mig22();mig23();mig24();mig25();mig26();mig27();mig28();mig29();mig30();mig31();mig32();mig33();mig34();mig35();mig36();for(const n of P.maps.flatMap(m=>m.npcs)){n.type=n.type||'talk';if(!Array.isArray(n.msgs)){n.msgs=toBoxes(n.text);delete n.text}if(!Array.isArray(n.afterMsgs)){n.afterMsgs=toBoxes(n.after);delete n.after}}}
 normalize();if(!P.faces)P.faces=[];if(!P.mig4){P.mig4=1;for(const e of P.enemies)if(e.name==='野盗'&&!e.img){e.img='builtin:bandit';e.imgMode='cut'}}if(P.player.face==null)P.player.face='沙知';if(P.player.portrait==null)P.player.portrait='builtin:sachi_full';
 try{applyWinTheme()}catch(e){}
+setTimeout(()=>{try{loadGameFont()}catch(e){}},0);
 if(!PLAYER&&VIEWS._ed&&VIEWS._ed!==ED&&mapById(VIEWS._ed))ED=VIEWS._ed;// 最後に作業していたマップから始める（移行処理で足されるマップにも効くよう、ここでも見る）
 for(const w of P.weapons)if(w.price==null)w.price=Math.max(0,(+w.pow||0)*8);
 if(!P.mig5){P.mig5=1;const m=P.map;if(m.w>4&&m.h>4&&m.t[4*m.w+4]===8&&!P.npcs.some(n=>n.x===4&&n.y===4))P.npcs.push({id:7,x:4,y:4,name:'よろず屋',sprite:'woman',dir:0,move:'fixed',type:'shop',goods:['i0','w2','w3'],msgs:[{who:'よろず屋',text:'いらっしゃいませ！\n武器も薬も、なんでもそろってますよ。'}],afterMsgs:[]})}
@@ -1663,6 +1664,12 @@ function renderDB(){applyWinTheme();renderTowns();renderRecipes();renderEffects(
       <div style="display:grid;gap:6px;margin:6px 0"><label>窓の色（会話・メニューなどの窓）<select data-wint="k">${WIN_THEMES.map(([k,n])=>`<option value="${k}"${((P.winTheme||{}).k||'black')===k?' selected':''}>${n}</option>`).join('')}</select></label>
        ${(P.winTheme||{}).k==='custom'?`<div class="row" style="gap:6px 12px;align-items:center"><label style="display:flex;gap:6px;align-items:center">上の色<input type="color" data-wint="c1" value="${esc(P.winTheme.c1||'#1c2878')}" style="width:3em;padding:0"></label><label style="display:flex;gap:6px;align-items:center">下の色<input type="color" data-wint="c2" value="${esc(P.winTheme.c2||'#080a30')}" style="width:3em;padding:0"></label><select data-wint="dir"><option value="180deg"${(P.winTheme.dir||'180deg')==='180deg'?' selected':''}>上から下へ</option><option value="90deg"${P.winTheme.dir==='90deg'?' selected':''}>左から右へ</option><option value="135deg"${P.winTheme.dir==='135deg'?' selected':''}>斜めに</option></select></div>`:''}
        <div id="winPv" style="position:relative;height:64px;max-width:360px"><div class="gw" style="inset:0;display:flex;align-items:center;padding:0 14px">サチ：「この色なら、文字も読みやすいね。」</div></div></div>
+      <div style="display:grid;gap:6px;margin:6px 0"><span>ゲームのフォント（1つだけ）</span>
+       ${P.gfont&&P.gfont.asset?`<div class="row" style="gap:6px;align-items:center"><b style="flex:1;min-width:8em">${esc(P.gfont.name||'フォント')}（${(+P.gfont.size||0)>=1048576?((+P.gfont.size)/1048576).toFixed(1)+'MB':Math.ceil((+P.gfont.size||0)/1024)+'KB'}）</b><button type="button" id="gfDel">外す</button></div>
+       <label>使う所<select data-gf="scope"><option value="docs"${(P.gfont.scope||'docs')==='docs'?' selected':''}>手紙・本だけ</option><option value="talk"${P.gfont.scope==='talk'?' selected':''}>会話と手紙・本</option><option value="all"${P.gfont.scope==='all'?' selected':''}>ゲーム全体（メニューも）</option></select></label>
+       <div id="gfPv" class="note" style="margin:0;font-size:16px;color:var(--ink)">聴け、いまだ記憶に新しき夜の歌を。ABC 123</div>
+       ${(+P.gfont.size||0)>5*1048576?'<p class="note" style="margin:0;color:#ffb347">大きいフォントです。ゲームで使う字だけに絞ると軽くなります。</p>':''}`:'<p class="note" style="margin:0">今はピクセル風の標準の字です。</p>'}
+       <label>フォントを読み込む（.ttf / .otf / .woff / .woff2）<input type="file" id="gfFile" accept=".ttf,.otf,.woff,.woff2,font/*"></label></div>
       <label>戦闘の始まり方<select data-bri="1">${[['open','窓が上下に開く'],['flash','画面が2回光る'],['both','光ってから窓が開く'],['fade','窓がふわっと出る'],['none','なし（すぐ始まる）']].map(([v,l])=>`<option value="${v}"${(P.bIntro||'open')===v?' selected':''}>${l}</option>`).join('')}</select></label>
       <label>ボス戦の始まり方（敵の「ボス」か、逃げられない戦闘）<select data-brib="1">${[['red','赤く2回光ってから窓が開く'],['shake','光って揺れてから窓が開く'],['slow','窓がゆっくり開く'],['same','ふつうの戦闘と同じ']].map(([v,l])=>`<option value="${v}"${(P.bIntroBoss||'red')===v?' selected':''}>${l}</option>`).join('')}</select></label>
       <p class="note" style="margin:0">歩いていて出会う戦闘だけに適用します（イベントや人物との戦闘、ボス戦では起きません）。先制攻撃のときは、最初の1回は敵が動かず、逃げれば必ず逃げられます。奇襲のときは、敵が先に1回攻撃してきます。</p>
@@ -1684,6 +1691,7 @@ $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.idle){P.idle=P.idle||{};P.idle[d.idle]=t.checked}
   else if(d.bri){P.bIntro=t.value}
   else if(d.brib){P.bIntroBoss=t.value}
+  else if(d.gf){P.gfont[d.gf]=t.value;save();gameFontCss();return}
   else if(d.wint){P.winTheme=P.winTheme||{};P.winTheme[d.wint]=t.value;if(P.winTheme.k==='black'&&d.wint==='k')delete P.winTheme;applyWinTheme();save();if(d.wint==='k'){renderDB();return}}
   else if(d.br){P.battleRules=P.battleRules||{};P.battleRules[d.br]=Math.min(100,Math.max(0,+t.value||0))}
   else if(d.fn){const f=P.faces.find(f=>f.id===d.fn);if(f){const nw=t.value.trim();if(nw){faceRename(f.name,nw);f.name=nw}}}
@@ -2246,6 +2254,12 @@ function winBg(t){const k=(t||{}).k||'black',a=.96,h=(c,al)=>{const m=/^#?([0-9a
   const G2={navy:['#1c2878','#080a30'],purple:['#46206e','#120828'],green:['#144632','#051610'],brown:['#5a381c','#1e1008'],wine:['#6e1828','#20060c']};
   if(k==='black')return'';const c=k==='custom'?[t.c1||'#1c2878',t.c2||'#080a30']:G2[k]||G2.navy;return`linear-gradient(${k==='custom'?t.dir||'180deg':'180deg'},${h(c[0],a)},${h(c[1],a)})`}
 function applyWinTheme(){const v=winBg(P.winTheme);document.documentElement.style.setProperty('--gwbg',v||'rgba(6,5,15,.96)')}
+// 試作版185：ゲームのフォント（1つだけ）。P.gfont={asset,name,size,scope:'docs'|'talk'|'all'}。読み込みは後回しにして、使う前に待つ
+let GF_READY=Promise.resolve(),GF_PENDING=false,GF_FACE=null;
+function gameFontCss(){let el=$('#gfcss');if(!el){el=document.createElement('style');el.id='gfcss';document.head.appendChild(el)}const g=P.gfont;if(!g||!g.asset||!GF_FACE){el.textContent='';return}
+  const F="font-family:'GameFont',serif!important",sc=g.scope||'docs';el.textContent=`#readw,#readw *,.rdpv,.rdpv *{${F}}`+(sc==='talk'||sc==='all'?`#msg,#msg *,#gfPv,#gfPv *{${F}}`:'')+(sc==='all'?`#screen,#screen *,#winPv,#winPv *{${F}}`:'')}
+function loadGameFont(){const g=P.gfont;if(GF_FACE){try{document.fonts.delete(GF_FACE)}catch(e){}GF_FACE=null}if(!g||!g.asset){gameFontCss();GF_PENDING=false;GF_READY=Promise.resolve();return GF_READY}
+  GF_PENDING=true;GF_READY=(async()=>{const url=await assetGet(g.asset);if(!url)return;const ff=new FontFace('GameFont',`url(${url})`);await ff.load();document.fonts.add(ff);GF_FACE=ff;gameFontCss()})().catch(e=>{console.warn('font',e)}).finally(()=>{GF_PENDING=false});return GF_READY}
 const CL=()=>Object.assign({on:false,max:10,need:5,base:70,up:10,down:20,fail:'',curve:'lin'},P.craftLv||{});
 function craftLvNow(){return Math.max(1,+(G.S&&G.S.craftLv)||1)}
 function craftRate(r){const c=CL();if(!c.on)return 100;const d=craftLvNow()-Math.max(1,+r.lv||1);return Math.max(5,Math.min(100,(+c.base||0)+(d>=0?d*(+c.up||0):d*(+c.down||0))+fxSum('craft')))}
@@ -2283,7 +2297,7 @@ function renderDocs(){const sel=$('#docSel');if(!sel)return;P.docs=P.docs||[];co
    <p id="docWarn" class="note" style="margin:0;color:#ffb347"></p>
    <label>本文（「---」だけの行でページを分ける）<textarea data-doc="text" rows="10" style="width:100%;box-sizing:border-box">${esc(d.text||'')}</textarea></label>
    <div><button type="button" id="docDel">この文書を消す</button></div>`;docPreview()}
-function docPreview(){const d=docById(docSel),pv=$('#docPv');if(!d||!pv)return;const kind=d.style||'letter',sk=(P.readSkin||{})[kind]||{},st=sk.spread?2:1,f=x=>String(x);let pages=docPages(d,f);if(!pages.length)pages.push('');
+function docPreview(){if(GF_PENDING){GF_READY.then(docPreview);return}const d=docById(docSel),pv=$('#docPv');if(!d||!pv)return;const kind=d.style||'letter',sk=(P.readSkin||{})[kind]||{},st=sk.spread?2:1,f=x=>String(x);let pages=docPages(d,f);if(!pages.length)pages.push('');
   {const tmp=document.createElement('div');tmp.style.cssText='position:absolute;left:-9999px;top:0;width:'+(pv.offsetWidth||360)+'px';tmp.innerHTML=`<div class="rdpv ${kind}"></div>`;document.body.appendChild(tmp);const n0=pages.length;pages=autoPages(d,pages,kind,tmp.firstChild);tmp.remove();docAuto=pages.length-n0}
   docPg=Math.max(0,Math.min(docPg,pages.length-1));docPg-=docPg%st;
   pv.innerHTML=`<div class="rdpv ${kind}">${readHTML(d,pages,docPg,kind,f)}</div>`;readSkin(pv.firstChild,kind);
@@ -2386,6 +2400,9 @@ $('#rcpDup').onclick=()=>{const r=P.recipes[rcpSel];if(!r)return;const c=JSON.pa
 $('#rcpSel').onchange=e=>{rcpSel=+e.target.value||0;renderRecipes()};
 $('#craftName').oninput=e=>{P.craftName=e.target.value;save()};
 $('#craftLvBox').addEventListener('change',e=>{const t=e.target,k=t.dataset.cf;if(!k)return;P.craftFail=P.craftFail||{};const F=P.craftFail;if(t.value){F[k]=t.value;if(k==='se')sfx(t.value)}else delete F[k];save();if(k==='cut')renderRecipes()});
+$('#data').addEventListener('change',async e=>{if(e.target.id!=='gfFile')return;const f=e.target.files[0];e.target.value='';if(!f)return;
+  const url=await readFile(f);const old=P.gfont&&P.gfont.asset;P.gfont={asset:putAsset(url),name:f.name.replace(/\.[^.]+$/,''),size:f.size,scope:(P.gfont||{}).scope||'docs'};if(old)dropAsset(old);save();await loadGameFont();renderDB()});
+$('#data').addEventListener('click',e=>{const b=e.target.closest('#gfDel');if(!b)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='本当に外す？';return}if(P.gfont&&P.gfont.asset)dropAsset(P.gfont.asset);delete P.gfont;save();loadGameFont();renderDB()});
 $('#craftAccBox').addEventListener('change',e=>{const t=e.target,k=t.dataset.ca;if(!k)return;P.craftAcc=P.craftAcc||{};if(k==='on'){P.craftAcc.on=t.checked;if(t.checked&&P.craftAcc.rate==null)P.craftAcc.rate=1;save();renderRecipes();return}if(k==='rate')P.craftAcc.rate=Math.max(.1,Math.min(100,+t.value||1));else if(k==='cut'){if(t.value)P.craftAcc.cut=t.value;else delete P.craftAcc.cut;save();renderRecipes();return}else if(k==='se'){if(t.value){P.craftAcc.se=t.value;sfx(t.value)}else delete P.craftAcc.se}else if(k==='msg'){if(t.value.trim())P.craftAcc.msg=t.value;else delete P.craftAcc.msg}else if(k==='csz'){if(t.value)P.craftAcc.csz=t.value;else delete P.craftAcc.csz}else P.craftAcc[k]=t.value;save()});
 $('#craftLvBox').addEventListener('change',e=>{const t=e.target,k=t.dataset.cl;if(!k)return;P.craftLv=Object.assign(CL(),P.craftLv||{});if(k==='on'){P.craftLv.on=t.checked;save();renderRecipes();return}if(k==='fail')P.craftLv.fail=t.value;else if(k==='curve'){P.craftLv.curve=t.value;save();renderRecipes();return}else{P.craftLv[k]=Math.max(0,+t.value||0);if(k==='need'||k==='max'){save();renderRecipes();return}}save()});
 $('#rcpList').addEventListener('change',e=>{const t=e.target,d=t.dataset;if(!d.rc)return;const[i,f,m]=d.rc.split('|'),r=P.recipes[+i];if(!r)return;
@@ -2551,7 +2568,7 @@ function autoPages(p,pages,kind,box){const out=[],f=x=>x;readSkin(box,kind);let 
       let cut=lo;const win=rest.slice(Math.floor(lo*.6),lo),nl=win.lastIndexOf('\n');if(nl>=0)cut=Math.floor(lo*.6)+nl+1;else{const pu=Math.max(win.lastIndexOf('。'),win.lastIndexOf('、'),win.lastIndexOf('！'),win.lastIndexOf('？'));if(pu>=0)cut=Math.floor(lo*.6)+pu+1}
       out.push(rest.slice(0,cut).replace(/\n+$/,''));rest=rest.slice(cut).replace(/^\n+/,'')}}
   return out.length?out:pages}
-function readDoc(p,done){p=docResolve(p);const el=$('#readw');try{const w=$('#screen').clientWidth;if(w)localStorage.setItem('rpgmaker-scrw',w)}catch(e){}let pages=docPages(p);if(!pages.length){done&&done();return}
+function readDoc(p,done){if(GF_PENDING){GF_READY.then(()=>readDoc(p,done));return}p=docResolve(p);const el=$('#readw');try{const w=$('#screen').clientWidth;if(w)localStorage.setItem('rpgmaker-scrw',w)}catch(e){}let pages=docPages(p);if(!pages.length){done&&done();return}
   {const k0=READ_STYLES.some(([k])=>k===p.style)?p.style:'letter';el.className=k0;el.style.visibility='hidden';el.hidden=false;pages=autoPages(p,pages,k0,el);el.style.visibility=''}
   const kind=READ_STYLES.some(([k])=>k===p.style)?p.style:'letter',sk=(P.readSkin||{})[kind]||{},st=sk.spread?2:1;
   let i=0;const show=()=>{el.className=kind;readSkin(el,kind);el.innerHTML=readHTML(p,pages,i,kind);readSkin(el,kind);el.hidden=false};
