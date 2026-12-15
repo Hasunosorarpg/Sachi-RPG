@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 194）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 195）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -132,3 +132,4 @@
 - v192: 説明書タブ（data-tab=manual）。中身は src/manual.json {intro, chapters:[{id,title,secs:[{h,body,note}]}]}、build.py が __MANUAL__ に埋め込む。body/note は \n で段落。note は「注」＝ユーザーが実際に作って分かったこと（曹操の孫子注にならう、ユーザー発案）。注は私が会話から下書き→ユーザーが直す方針。openManual(id)／[data-manjump]で章へ飛ぶ。章を増やすときは manual.json に足すだけ。作りながらバグも直していく方針。
 - v193: 料理＝道具 kind 8。列 msteps（効き目の歩数）、x.fx（FXT と同じ効果、fxEditorHTML を流用）、val>0 ならHP回復。食べると actor.meal={name,fx,steps}（満腹：1人1つ、上書き）。gearOn() に meal を含めるので fxSum の全効果がそのまま効く。歩数は afterStep→mealStep で全員分減らし、0で meal=null と withActor(a,applyBonus)。切れた知らせは出入口マスの上なら G.mealMsg に回して次の歩で出す（ワープを止めないため）。ステータス基本ページに「料理（残りN歩）」。fxText/mealText で効果を文章に。理由：回復はポーションと魔法があるので食べ物は持続強化で差別化（ユーザー発案）、満腹でバランス制御（ユーザー決定）。
 - v194: 道具 it.cut/cside/csz（使った時のスチル）。useItem は useItem0 を包み、buzzer や「何も起こらなかった」以外なら結果に cut を付ける（say がスチルを出す）。明かりの点火にも付く。編集は data-icut="i|f"。スチル削除時に道具の参照も消す。理由：料理を食べた時に映える（ユーザー）。
+- v195: 大きなNPC n.pass（通れるマス番号＝上の段から 段×b＋列）、n.prop（置物＝話しかけ・自動起動なし）。npcSolid(n,x,y) を free() の当たりに使う（npcAt は従来どおり全身）。話しかけは npcTalkAt（prop除外）。編集は #nPass のマス目（背景に絵、緑/赤）、大きさを変えると pass は消える。描画は足元のyで並べ替え済みなので、奥の段を歩くと絵が上に重なりくぐって見える。注意：#npcForm の input ハンドラが change より先に走るので、renderPassGrid では #nProp に触らない（showNpcForm で設定）。理由：巨大NPCで門を作ったら見た目より広くぶつかった（ユーザー）。

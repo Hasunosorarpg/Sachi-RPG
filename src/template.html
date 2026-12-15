@@ -49,6 +49,7 @@ h1,h2{font-weight:400;margin:0;line-height:1.1}.note{color:var(--dim);font-size:
 main{max-width:1240px;margin:auto;padding:0 max(4vw,14px) 48px}
 .pane[hidden]{display:none}
 .manch{border:1px solid #3a35a0;border-radius:3px;margin-bottom:10px;background:#0d0b26}.manch>summary{padding:8px 10px;color:var(--acc);font-size:18px;cursor:pointer}.manch>div{padding:0 10px 8px}.mans{margin:10px 0 14px}.mans h3{margin:0 0 4px;font-weight:400;font-size:16px;color:#fff;border-left:3px solid var(--acc);padding-left:6px}.mans p{margin:2px 0;line-height:1.6}.mannote{margin-top:6px;padding:6px 8px;background:#1a1640;border-left:3px solid #c9a24a;color:#e8dcc0;line-height:1.6}.mannote b{color:#c9a24a;font-weight:400;margin-right:4px}
+.npass{display:grid;gap:1px;width:min(100%,260px);aspect-ratio:1;background:#0b0a1e center bottom/100% auto no-repeat;border:1px solid var(--edge)}.npass button{min-height:0;padding:0;border:1px solid #0006;background:#d0303055;font-size:13px;color:#fff}.npass button.ok{background:#30c05055}
 .dl{margin:0;padding-left:1.3em;display:grid;gap:4px;line-height:1.5}.dlv{border:1px solid #3a35a0;border-radius:3px;padding:8px 10px;margin-bottom:8px;background:#0d0b26}.dlv h3{margin:0 0 4px;font-weight:400;color:var(--acc);font-size:17px}.dlv h3 small{color:var(--dim);font-size:13px;margin-left:8px}
 #dlNew{position:fixed;inset:0;z-index:90;background:rgba(4,3,12,.75);display:flex;align-items:center;justify-content:center;padding:16px}#dlNew[hidden]{display:none}#dlNew .panel{max-width:520px;width:100%;max-height:80vh;overflow:auto;display:grid;gap:10px}
 </style>
@@ -140,7 +141,10 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
             <div class="row"><label style="flex:1">2枚目を出す時<select id="nRoar"><option value="">出さない</option><option value="idle">ときどき（数秒おき）</option><option value="talk">話しかけた時（会話の間ずっと）</option></select></label><label style="flex:1">その時の音<select id="nRoarSe"></select></label></div>
             <div class="row" id="nRoarT"><label style="flex:1">何秒おき<input type="number" id="nREvery" min="0.3" max="60" step="0.1" inputmode="decimal"></label><label style="flex:1">出す長さ（秒）<input type="number" id="nRLen" min="0.05" max="10" step="0.05" inputmode="decimal"></label></div>
             <p class="note" style="margin:0" id="nRoarTNote">「ときどき」の時の速さです。長さを0.15秒くらいにすると瞬きに見えます。</p>
-            <p class="note" style="margin:0">大きなNPCは動きません。置いた場所が足元（いちばん下の段の真ん中）になり、体のどのマスにもぶつかり、どこから話しかけても反応します。絵がない時は「見た目」のキャラを大きく描きます。<span id="nBimgSt"></span></p></div>
+            <p class="note" style="margin:0">大きなNPCは動きません。置いた場所が足元（いちばん下の段の真ん中）になり、体のマスにぶつかり（下の「通れるマス」で通り道を作れます）、どこから話しかけても反応します。絵がない時は「見た目」のキャラを大きく描きます。<span id="nBimgSt"></span></p>
+            <span class="note" style="margin:0">通れるマス（タップで切り替え。緑＝通れる、赤＝ぶつかる）</span><div id="nPass" class="npass"></div>
+            <p class="note" style="margin:0">門や鳥居なら、柱だけ赤にして通り道と屋根を緑にします。足元の段より奥を歩くと、絵が主人公の上にかぶさって、くぐって見えます。</p>
+            <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="nProp">置物（話しかけても反応しない。建物・門など）</label></div>
           <label>出てくる条件<select id="nCond"></select></label><label id="nCondNL" hidden><span id="nCondNT"></span>値<input type="number" id="nCondN" style="width:7em"></label>
           <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="nHide0">最初は出さない（命令「NPCを出す」で登場）</label>
           <label>動き<select id="nMove"><option value="fixed">その場に立つ</option><option value="wander">うろうろ歩く</option><option value="chase">主人公を追いかける</option></select></label>
@@ -653,6 +657,8 @@ function drawChar(g,id,dir,frame,x,y){const s=sheetOf(id);if(!s)return;const im=
 // 試作版145：大きなNPC。n.big＝何マス四方か。置いた場所（n.x,n.y）が足元＝下の段の真ん中。左端は x-((big-1)>>1)
 const bigN=n=>Math.max(1,Math.min(4,+(n&&n.big)||1));
 function npcCovers(n,x,y){const b=bigN(n);if(b<2)return n.x===x&&n.y===y;const l=n.x-((b-1)>>1);return x>=l&&x<l+b&&y<=n.y&&y>n.y-b}
+// 試作版195：大きなNPCの通れるマス。pass＝通れるマスの番号（上の段から 段×大きさ＋列）
+function npcSolid(n,x,y){if(!npcCovers(n,x,y))return false;const b=bigN(n);if(b<2||!n.pass||!n.pass.length)return true;const l=n.x-((b-1)>>1);return !n.pass.includes((y-(n.y-b+1))*b+(x-l))}
 function npcDist(n,x,y){const b=bigN(n);if(b<2)return Math.abs(x-n.x)+Math.abs(y-n.y);const l=n.x-((b-1)>>1),dx=x<l?l-x:x>l+b-1?x-(l+b-1):0,dy=y>n.y?y-n.y:y<n.y-b+1?n.y-b+1-y:0;return dx+dy}
 const BIGIM={};function bigImg(ref){if(!ref)return null;let im=BIGIM[ref];if(!im){im=BIGIM[ref]=new Image();im.onload=()=>{try{if(!PLAYER)drawMap()}catch(e){}};im.src=asset(ref)||''}return im.complete&&im.naturalWidth?im:null}
 // 試作版146：2枚目の絵（咆哮など）。roar＝'idle'（ときどき）／'talk'（話しかけた時）。bb＝元の絵の中での切り抜き位置（割合）で、2枚の位置を合わせる
@@ -1242,7 +1248,11 @@ function shiftRefs(pre,i){const mv=k=>{if(typeof k!=='string'||k[0]!==pre)return
 function ensureFields(n){for(const f of (NPC_TYPES[n.type]||NPC_TYPES.talk).fields)if(n[f]==null){const v=NPC_FIELDS[f].init;n[f]=Array.isArray(v)?[]:(v&&typeof v==='object')?{}:v}}
 function renderTypePanel(){const n=selNpc;if(!n)return;const t=NPC_TYPES[n.type]||NPC_TYPES.talk;ensureFields(n);
   $('#nTypePanel').innerHTML=t.fields.map(f=>NPC_FIELDS[f].html(n)).join('');$('#nTypePanel').hidden=!t.fields.length;$('#nTextLabel').textContent=t.msgLabel;$('#nTextLabel2').textContent=t.msgLabel;$('#nMsgsAdd').innerHTML=boxAddRow('msgs');renderVariants();renderBoxes()}
-function showNpcForm(){const n=selNpc;$('#npcForm').hidden=!n;if(!n)return;
+function renderPassGrid(n){const el=$('#nPass');if(!el||!n)return;const b=bigN(n);if(b<2){el.innerHTML='';return}const P2=n.pass||[];el.style.gridTemplateColumns=`repeat(${b},1fr)`;el.style.backgroundImage=n.bimg&&asset(n.bimg)?`url("${asset(n.bimg)}")`:'none';
+  el.innerHTML=Array.from({length:b*b},(_,i)=>`<button type="button" data-pc="${i}" class="${P2.includes(i)?'ok':''}" aria-label="${Math.floor(i/b)+1}段目${i%b+1}列目">${P2.includes(i)?'◯':''}</button>`).join('')}
+$('#nPass')&&$('#nPass').addEventListener('click',e=>{const t=e.target.closest('[data-pc]'),n=selNpc;if(!t||!n)return;const i=+t.dataset.pc;n.pass=(n.pass||[]).filter(v=>v!==i);if(!t.classList.contains('ok'))n.pass.push(i);if(!n.pass.length)delete n.pass;renderPassGrid(n);save();drawMap()});
+$('#nProp')&&$('#nProp').addEventListener('change',e=>{const n=selNpc;if(!n)return;if(e.target.checked)n.prop=true;else delete n.prop;save()});
+function showNpcForm(){const n=selNpc;$('#npcForm').hidden=!n;if(!n)return;renderPassGrid(n);$('#nProp').checked=!!n.prop;
   $('#nName').value=n.name;$('#nDir').value=n.dir;$('#nMove').value=n.move;$('#nTrig').value=n.trig||'talk';$('#nNoIdle').checked=!!n.noIdle;$('#nRange').value=n.range||3;$('#nSee').value=n.see||6;$('#nSpd').value=String(n.spd||0.6);npcTrigUI(n);
   $('#nSprite').innerHTML=spriteOpts(n.sprite);$('#nBig').value=String(bigN(n));$('#nBigRow').hidden=bigN(n)<2;$('#nBimgSt').textContent=(n.bimg?'（絵：読み込み済み':'（絵：なし')+(n.bimg2?'・2枚目あり）':'）');$('#nRoar').value=n.roar||'';$('#nREvery').value=+n.rEvery||5;$('#nRLen').value=+n.rLen||.9;$('#nRoarT').hidden=$('#nRoarTNote').hidden=n.roar!=='idle';$('#nRoarSe').innerHTML='<option value="">なし</option>'+[...SE_LIST,...(P.seEx||[]).map(x=>[x.id,'★'+x.n])].map(([k,l])=>`<option value="${esc(k)}"${n.roarSe===k?' selected':''}>${esc(l)}</option>`).join('');
   $('#nCond').innerHTML=condOpts(condVal(n.cond));$('#nHide0').checked=!!n.hide0;$('#nCondNL').hidden=!needN(n.cond);$('#nCondNT').textContent='';$('#nCondN').value=needN(n.cond)?+n.cond.n||0:0;$('#nType').innerHTML=Object.entries(NPC_TYPES).map(([k,t])=>`<option value="${k}"${k===(n.type||'talk')?' selected':''}>${t.label}</option>`).join('');
@@ -1262,7 +1272,7 @@ $('#npcForm').addEventListener('input',e=>{const n=selNpc;if(!n)return;const t=e
   if(d.good){let g=o.goods||[];g=g.filter(x=>x!==d.good);if(t.checked)g.push(d.good);o.goods=g;save();return}
   if(t.closest('[data-vi]'))return;
   if(t.id==='nType'){n.type=t.value;renderTypePanel();save();drawMap();return}
-  n.name=$('#nName').value;n.hide0=$('#nHide0').checked;n.cond=condParse($('#nCond').value,n.cond);if(needN(n.cond)){if(t.id==='nCondN')n.cond.n=+t.value||0}$('#nCondNL').hidden=!needN(n.cond);n.dir=+$('#nDir').value;n.move=$('#nMove').value;n.trig=$('#nTrig').value;n.noIdle=$('#nNoIdle').checked;n.range=Math.max(1,Math.min(30,+$('#nRange').value||3));n.see=Math.max(1,Math.min(30,+$('#nSee').value||6));n.spd=+$('#nSpd').value||0.6;npcTrigUI(n);n.sprite=$('#nSprite').value;{const b=+$('#nBig').value||1;if(b>1)n.big=b;else delete n.big;$('#nBigRow').hidden=b<2;const r=$('#nRoar').value;if(r)n.roar=r;else delete n.roar;$('#nRoarT').hidden=$('#nRoarTNote').hidden=r!=='idle';{const ev=parseFloat($('#nREvery').value),ln=parseFloat($('#nRLen').value);if(ev>0)n.rEvery=Math.min(60,Math.max(.3,ev));if(ln>0)n.rLen=Math.min(10,Math.max(.05,ln))}const rs=$('#nRoarSe').value;if(rs)n.roarSe=rs;else delete n.roarSe;if(t.id==='nRoarSe'&&rs)sfx(rs)}
+  n.name=$('#nName').value;n.hide0=$('#nHide0').checked;n.cond=condParse($('#nCond').value,n.cond);if(needN(n.cond)){if(t.id==='nCondN')n.cond.n=+t.value||0}$('#nCondNL').hidden=!needN(n.cond);n.dir=+$('#nDir').value;n.move=$('#nMove').value;n.trig=$('#nTrig').value;n.noIdle=$('#nNoIdle').checked;n.range=Math.max(1,Math.min(30,+$('#nRange').value||3));n.see=Math.max(1,Math.min(30,+$('#nSee').value||6));n.spd=+$('#nSpd').value||0.6;npcTrigUI(n);n.sprite=$('#nSprite').value;{const b=+$('#nBig').value||1;if(b!==bigN(n))delete n.pass;if(b>1)n.big=b;else delete n.big;$('#nBigRow').hidden=b<2;renderPassGrid(n);const r=$('#nRoar').value;if(r)n.roar=r;else delete n.roar;$('#nRoarT').hidden=$('#nRoarTNote').hidden=r!=='idle';{const ev=parseFloat($('#nREvery').value),ln=parseFloat($('#nRLen').value);if(ev>0)n.rEvery=Math.min(60,Math.max(.3,ev));if(ln>0)n.rLen=Math.min(10,Math.max(.05,ln))}const rs=$('#nRoarSe').value;if(rs)n.roarSe=rs;else delete n.roarSe;if(t.id==='nRoarSe'&&rs)sfx(rs)}
   if(t.id==='nName')$('#whoList').innerHTML=[n.name,'{名前}'].map(v=>`<option value="${esc(v)}">`).join('');save();drawMap()});
 $('#npcForm').addEventListener('click',e=>{const n=selNpc,b=e.target.closest('button');if(!n||!b)return;const d=b.dataset;
   if(b.id==='nBimgBtn'){$('#nBimgFile').click();return}
@@ -2492,7 +2502,7 @@ function free(x,y,self){const t=tileAt(x,y);const S0=G.S;
     if(t>=0&&vehAt(x,y)){const n=npcAt(x,y);return !n}}
   if(t<0||!(TILES[t]||{}).w)return false;
   const S=G.S;if(self!==S&&((S.x===x&&S.y===y)||(S.mv&&S.mv.tx===x&&S.mv.ty===y)))return false;
-  const n=npcAt(x,y);return !n||n===self}
+  const n=G.npcs.find(n=>npcSolid(n,x,y)||(n.mv&&n.mv.tx===x&&n.mv.ty===y));return !n||n===self}
 
 // ---- 窓（メニュー・メッセージ）
 const FXT=[['pre','先制攻撃の確率 +%'],['noamb','奇襲されない',0],['flee','逃走の成功率 +%（100で必ず）'],['rare','レアモンスターの出現率 +%（100で2倍）'],['enc','敵と出会う確率 ±%（−50で半分、＋100で2倍）'],
@@ -2635,7 +2645,8 @@ function fieldMenu(){restoreHero();G.mode='menu';const FL=recipesAt('').length?[
     ()=>{pop();G.mode='walk'})}
 function backToField(){restoreHero();closeAll();hud()}
 function npcTrigUI(n){$('#nChaseRow').hidden=n.move!=='chase';$('#nRangeL').hidden=(n.trig||'talk')!=='near';$('#nTrigNote').hidden=(n.trig||'talk')==='talk'}
-function npcFront(x,y,d){const[dx,dy]=DIRS[d];let n=npcAt(x+dx,y+dy);if(!n&&(TILES[tileAt(x+dx,y+dy)]||{}).ctr)n=npcAt(x+2*dx,y+2*dy);return n}
+function npcTalkAt(x,y){return G.npcs.find(n=>!n.prop&&(npcCovers(n,x,y)||(n.mv&&n.mv.tx===x&&n.mv.ty===y)))}
+function npcFront(x,y,d){const[dx,dy]=DIRS[d];let n=npcTalkAt(x+dx,y+dy);if(!n&&(TILES[tileAt(x+dx,y+dy)]||{}).ctr)n=npcTalkAt(x+2*dx,y+2*dy);return n}
 function talk(){const S=G.S;let n=npcFront(S.x,S.y,S.dir);
   if(!n)for(let d=0;d<4;d++){n=npcFront(S.x,S.y,d);if(n){S.dir=d;break}}
   if(!n){say(['周りには誰もいない。'],backToField);return}
@@ -3187,7 +3198,7 @@ $('#mute').onclick=()=>{seMuted=!seMuted;try{localStorage.setItem('wuxia-maker-m
 const SPEED=4;// マス／秒
 // 近づいた・触れたら自動で始まるNPC。範囲に入った瞬間に1回だけ（出てから入り直すとまた始まる）
 function npcInRange(n){const S=G.S,d=npcDist(n,S.x,S.y);return (n.trig==='touch'?d<=1:d<=(+n.range||3))}
-function npcAuto(){const S=G.S;for(const n of G.npcs){if(!n.trig||n.trig==='talk'||n.mv)continue;const inr=npcInRange(n);
+function npcAuto(){const S=G.S;for(const n of G.npcs){if(!n.trig||n.trig==='talk'||n.mv||n.prop)continue;const inr=npcInRange(n);
   if(inr&&!n._in){n._in=true;const dx=n.x-S.x,dy=n.y-S.y;S.dir=Math.abs(dx)>=Math.abs(dy)?(dx>0?2:1):(dy>0?0:3);G.held=-1;talkTo(n);return}n._in=inr}}
 function step(ent,dir,isPlayer){ent.dir=dir;const[dx,dy]=DIRS[dir],tx=ent.x+dx,ty=ent.y+dy;if(!free(tx,ty,ent))return false;if(ent===G.S)G.stepFrom={x:ent.x,y:ent.y};ent.mv={tx,ty,t:0};return true}
 function arrive(ent){ent.x=ent.mv.tx;ent.y=ent.mv.ty;ent.mv=null}
