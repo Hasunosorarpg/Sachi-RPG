@@ -2292,7 +2292,8 @@ function renderDocs(){const sel=$('#docSel');if(!sel)return;P.docs=P.docs||[];co
   if(!d){$('#docEd').innerHTML='<p class="note" style="margin:0">「文書を追加」で作ります。</p>';return}
   $('#docEd').innerHTML=`<label style="display:grid;gap:2px">名前（一覧で見分けるため。ゲームには出ません）<input data-doc="name" value="${esc(d.name||'')}" style="width:100%;box-sizing:border-box"></label>
    <div style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center"><span>見た目</span><select data-doc="style" style="width:100%;min-width:0">${READ_STYLES.map(([k,n])=>`<option value="${k}"${(d.style||'letter')===k?' selected':''}>${n}</option>`).join('')}</select><span>題</span><input data-doc="title" value="${esc(d.title||'')}" placeholder="なしでもよい" style="width:100%;min-width:0;box-sizing:border-box"></div>
-   <label>ページの区切り方<select data-doc="brk"><option value=""${d.brk!=='fill'?' selected':''}>段落の切れ目を優先（空きが残ることがある）</option><option value="fill"${d.brk==='fill'?' selected':''}>ページいっぱいに詰める（段落の途中でも次へ）</option></select></label>
+   <div style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center"><span>区切り方</span><select data-doc="brk" style="width:100%;min-width:0"><option value=""${d.brk!=='fill'?' selected':''}>段落ごと</option><option value="fill"${d.brk==='fill'?' selected':''}>詰める</option></select></div>
+   <p class="note" style="margin:0">段落ごと＝段落の途中で切らない（下に空きが残ることも）。詰める＝ページいっぱいまで入れる。</p>
    <div id="docPv" style="max-width:420px"></div>
    <div class="row" style="gap:6px;align-items:center"><button type="button" data-docpg="-1" aria-label="前のページ">◀</button><span id="docPgL" class="note" style="margin:0;flex:1;text-align:center"></span><button type="button" data-docpg="1" aria-label="次のページ">▶</button></div>
    <p id="docWarn" class="note" style="margin:0;color:#ffb347"></p>
