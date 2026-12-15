@@ -49,7 +49,7 @@ h1,h2{font-weight:400;margin:0;line-height:1.1}.note{color:var(--dim);font-size:
 main{max-width:1240px;margin:auto;padding:0 max(4vw,14px) 48px}
 .pane[hidden]{display:none}
 .manch{border:1px solid #3a35a0;border-radius:3px;margin-bottom:10px;background:#0d0b26}.manch>summary{padding:8px 10px;color:var(--acc);font-size:18px;cursor:pointer}.manch>div{padding:0 10px 8px}.mans{margin:10px 0 14px}.mans h3{margin:0 0 4px;font-weight:400;font-size:16px;color:#fff;border-left:3px solid var(--acc);padding-left:6px}.mans p{margin:2px 0;line-height:1.6}.mannote{margin-top:6px;padding:6px 8px;background:#1a1640;border-left:3px solid #c9a24a;color:#e8dcc0;line-height:1.6}.mannote b{color:#c9a24a;font-weight:400;margin-right:4px}
-.npass{display:grid;gap:1px;width:min(100%,260px);aspect-ratio:1;background:#0b0a1e center bottom/100% auto no-repeat;border:1px solid var(--edge)}.npass button{min-height:0;padding:0;border:1px solid #0006;background:#d0303055;font-size:13px;color:#fff}.npass button.ok{background:#30c05055}
+.npass{display:grid;gap:1px;width:min(100%,300px);aspect-ratio:1;background:#0b0a1e center bottom/100% auto no-repeat;border:1px solid var(--edge)}.npass button{min-height:0;padding:0;border:1px solid #0006;background:#d0303055;font-size:13px;color:#fff}.npass button.ok{background:#30c05055}
 .dl{margin:0;padding-left:1.3em;display:grid;gap:4px;line-height:1.5}.dlv{border:1px solid #3a35a0;border-radius:3px;padding:8px 10px;margin-bottom:8px;background:#0d0b26}.dlv h3{margin:0 0 4px;font-weight:400;color:var(--acc);font-size:17px}.dlv h3 small{color:var(--dim);font-size:13px;margin-left:8px}
 #dlNew{position:fixed;inset:0;z-index:90;background:rgba(4,3,12,.75);display:flex;align-items:center;justify-content:center;padding:16px}#dlNew[hidden]{display:none}#dlNew .panel{max-width:520px;width:100%;max-height:80vh;overflow:auto;display:grid;gap:10px}
 </style>
@@ -135,7 +135,7 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
             <label style="flex:1">見た目<select id="nSprite"></select></label>
             <label style="flex:1">向き<select id="nDir"><option value="0">正面</option><option value="1">左</option><option value="2">右</option><option value="3">後ろ</option></select></label>
           </div>
-          <label>大きさ<select id="nBig"><option value="1">1マス（ふつう）</option><option value="2">2×2マス</option><option value="3">3×3マス</option><option value="4">4×4マス</option></select></label>
+          <label>大きさ<select id="nBig"><option value="1">1マス（ふつう）</option><option value="2">2×2マス</option><option value="3">3×3マス</option><option value="4">4×4マス</option><option value="5">5×5マス</option><option value="6">6×6マス</option><option value="7">7×7マス</option><option value="8">8×8マス</option></select></label>
           <div id="nBigRow" hidden><div class="row"><button type="button" id="nBimgBtn">大きな絵を読み込む</button><button type="button" id="nBimgDel">絵を外す</button></div><input type="file" id="nBimgFile" accept="image/*" hidden>
             <div class="row"><button type="button" id="nBimg2Btn">2枚目の絵（咆哮など）</button><button type="button" id="nBimg2Del">2枚目を外す</button></div><input type="file" id="nBimg2File" accept="image/*" hidden>
             <div class="row"><label style="flex:1">2枚目を出す時<select id="nRoar"><option value="">出さない</option><option value="idle">ときどき（数秒おき）</option><option value="talk">話しかけた時（会話の間ずっと）</option></select></label><label style="flex:1">その時の音<select id="nRoarSe"></select></label></div>
@@ -655,7 +655,7 @@ function sheetOf(id){return SHEETS[id]||SHEETS.girl}
 function drawChar(g,id,dir,frame,x,y){const s=sheetOf(id);if(!s)return;const im=s.img,fw=im.width/8,fh=im.height,h=T*fh/fw;
   g.drawImage(im,(dir*2+frame)*fw,0,fw,fh,x,y+T-h,T,h)}
 // 試作版145：大きなNPC。n.big＝何マス四方か。置いた場所（n.x,n.y）が足元＝下の段の真ん中。左端は x-((big-1)>>1)
-const bigN=n=>Math.max(1,Math.min(4,+(n&&n.big)||1));
+const bigN=n=>Math.max(1,Math.min(8,+(n&&n.big)||1));
 function npcCovers(n,x,y){const b=bigN(n);if(b<2)return n.x===x&&n.y===y;const l=n.x-((b-1)>>1);return x>=l&&x<l+b&&y<=n.y&&y>n.y-b}
 // 試作版195：大きなNPCの通れるマス。pass＝通れるマスの番号（上の段から 段×大きさ＋列）
 function npcSolid(n,x,y){if(!npcCovers(n,x,y))return false;const b=bigN(n);if(b<2||!n.pass||!n.pass.length)return true;const l=n.x-((b-1)>>1);return !n.pass.includes((y-(n.y-b+1))*b+(x-l))}
@@ -2132,7 +2132,7 @@ $('#faceFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const u
 async function bigImport(f,k2){const n=selNpc;if(!f||!n)return;const im=await load(await readFile(f));if(!im)return;
   const k=Math.min(1,1024/Math.max(im.width,im.height)),W=Math.round(im.width*k),H=Math.round(im.height*k),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(im,0,0,W,H);
   const d=g.getImageData(0,0,W,H),p=d.data;dropCornerMarks(p,W,H);let x0=W,y0=H,x1=-1,y1=-1;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(p[(y*W+x)*4+3]>20){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
-  if(x1<0)return;g.putImageData(d,0,0);const cw=x1-x0+1,ch=y1-y0+1,s=Math.min(1,512/Math.max(cw,ch)),o=document.createElement('canvas');o.width=Math.round(cw*s);o.height=Math.round(ch*s);o.getContext('2d').drawImage(c,x0,y0,cw,ch,0,0,o.width,o.height);
+  if(x1<0)return;g.putImageData(d,0,0);const cw=x1-x0+1,ch=y1-y0+1,s=Math.min(1,(bigN(n)>4?1024:512)/Math.max(cw,ch)),o=document.createElement('canvas');o.width=Math.round(cw*s);o.height=Math.round(ch*s);o.getContext('2d').drawImage(c,x0,y0,cw,ch,0,0,o.width,o.height);
   const bb=[x0/W,y0/H,(x1+1)/W,(y1+1)/H,W/H].map(v=>+v.toFixed(5)),key=k2?'bimg2':'bimg';if(n[key]){dropAsset(n[key]);delete BIGIM[n[key]]}n[key]=putAsset(o.toDataURL('image/png'));n[k2?'bb2':'bb1']=bb;
   if(k2&&!n.roar)n.roar='talk';if(bigN(n)<2){n.big=3}showNpcForm();save();drawMap()}
 $('#nBimgFile').onchange=e=>{const f=e.target.files[0];e.target.value='';bigImport(f,false)};
