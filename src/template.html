@@ -2229,7 +2229,7 @@ function craftMenu(place,done,start=0){const L=recipesAt(place),d=$('#desc');don
     for(const x of r.ins||[])if(x.k)take(x.k,+x.n||1);const cnt=cntOf();cnt.crafts=(+cnt.crafts||0)+1;const c=CL(),ok=!c.on||Math.random()*100<craftRate(r),out=[];
     if(ok){give(r.out,+r.outN||1);cnt.craftsOk=(+cnt.craftsOk||0)+1;cnt.craftOk=cnt.craftOk||{};cnt.craftOk[r.out]=(+cnt.craftOk[r.out]||0)+(+r.outN||1);out.push({text:r.msg?fill(r.msg):`${nm(r)}を作った！`,se:r.se||'get',cut:r.cut||'',cside:r.cside||'l'});craftGainExp(Math.max(0,r.exp==null?2:+r.exp),out)}
     else{if(c.fail)give(c.fail,1);out.push({text:`${keyName(r.out)}を作ろうとしたが、失敗してしまった……。${c.fail?`\n${keyName(c.fail)}ができた。`:''}`,se:'buzzer'});craftGainExp(1,out)}
-    say(out,()=>{battleCut(null);craftMenu(place,done,i)})},close,Math.min(start,L.length-1));
+    checkTitles(out);say(out,()=>{battleCut(null);craftMenu(place,done,i)})},close,Math.min(start,L.length-1));
   const r0=w.render.bind(w);w.render=()=>{r0();showD(w.cur)};w.render()}
 let rcpSel=0;
 function renderRecipes(){const el=$('#rcpList');if(!el)return;P.recipes=P.recipes||[];$('#craftName').value=P.craftName||'';const c=CL(),cb=$('#craftLvBox');

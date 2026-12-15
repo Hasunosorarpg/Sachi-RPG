@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 163）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 164）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -102,3 +102,4 @@
 - 試作版161：TL_OPEN（称号の details の開閉を覚える、toggle を capture で拾う）。FXT に 'craft'（craftRate に fxSum('craft')）
 - 試作版162：cntOf().craftsOk・craftOk[作った物のキー]（できた個数）。変数 auto 'craftsOk'・'craftItem'(target＝物のキー)
 - 試作版163：still.csz（s/m/l、既定 m）を battleCut が使う。side 'c' は中央に in-zoom（調合の cside に「真ん中」）
+- 試作版164：craftMenu の成功・失敗の後に checkTitles(out)
