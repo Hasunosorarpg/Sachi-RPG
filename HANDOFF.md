@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 167）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 168）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -106,3 +106,4 @@
 - 試作版165：P.craftAcc={on,rate}。r.safe。事故は P.items の lock!=='key' から（できる物自身は除く）。cntOf().craftAcc
 - 試作版166：P.craftAcc.cut/cside（既定 c）/se/msg（{作る物}{できた物}）
 - 試作版167：battleCut(id,side,csz)。ページの csz がスチルの csz より優先。r.csz・craftAcc.csz
+- 試作版168：攻撃エフェクト。#efc（#bpic の上の透明キャンバス）。playEfx(id,E,cv)、drawStdEfx（EFX_STD 10種、絵なし）、P.effects=[{id,name,asset,frames,fps,size,add}]（横並びコマ）。pickEfx(src,elem,isSkill)＝src.efx→P.elemFx[elem]→P.efxDef.atk/skill→slash/burst。hitEnemy が E._efx を決め、FX.hit が再生。G.efxSrc/efxSkill は pAttackOnce と特技で入れる。drawFoe が e._box（中心と高さ）を残す

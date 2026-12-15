@@ -384,6 +384,12 @@ td input[type=color]{min-width:48px;padding:2px}
       </div>
       <p class="note">横に8コマ（正面2・左2・右2・後ろ2）並んだ画像を読み込みます。白い背景は自動で透明にします。</p>
     </div>
+      <div class="win"><h2>攻撃のエフェクト</h2>
+        <div style="position:relative;max-width:420px"><canvas id="efxBg" width="960" height="480" style="width:100%;aspect-ratio:2/1;border:2px solid var(--edge);background:#203048"></canvas><canvas id="efxPv" width="960" height="480" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas></div>
+        <div id="efxDefs" style="display:grid;gap:6px;margin-top:8px"></div>
+        <div id="efxList" style="display:grid;gap:8px;margin-top:10px"></div>
+        <label style="margin-top:8px">エフェクトの絵を追加（横にコマが並んだ1枚の絵）<input type="file" id="efxFile" accept="image/*"></label>
+        <p class="note">当たった時に、敵の上でエフェクトが出ます。どれを出すかは「武器・特技で選んだもの」→「属性ごとの設定」→「通常攻撃・特技の標準」の順に決まります。絵を読み込む時は、正方形のコマを横一列に並べた1枚の絵にしてください（コマ数は自動で数えます）。</p></div>
       <div class="win"><h2>戦闘の背景</h2>
         <div class="bbglist" id="bbgList"></div>
         <div class="row" style="margin-top:10px"><label class="row" style="gap:6px"><span class="note" style="margin:0">背景の画像を追加（複数選べます）</span><input type="file" id="bbgFile" accept="image/*" multiple></label></div>
@@ -450,7 +456,7 @@ td input[type=color]{min-width:48px;padding:2px}
 #stat .v{text-align:right;overflow:hidden}
 #bpic{left:26%;right:2%;top:3%;height:58%;padding:0;overflow:hidden;display:grid;place-items:center}
 #sub.bt{left:2%!important;top:auto!important;bottom:3%;min-width:22%;width:auto;max-width:60%;max-height:74%;font-size:.8em;padding-top:.35em;padding-bottom:.35em;z-index:3;display:flex;flex-direction:column}#sub.bt .lst{flex:1;min-height:0}#sub.bt .opt{line-height:1.38}#screen.battle #msg{left:26%}#hud .psn{color:#c08aff}#hud .dng{color:#ff5a5a}#screen.battle #hud{font-size:.85em}#desc.bt{font-size:inherit}#hud.pty span:nth-child(3n+1){text-align:left}#screen.battle #hud.pty{font-size:.62em}#hud.pty span{white-space:nowrap}
-#bpic canvas{width:100%;height:100%}@keyframes bopen{from{clip-path:inset(50% 0 50% 0)}to{clip-path:inset(0 0 0 0)}}@keyframes bfade{from{opacity:0}to{opacity:1}}#bpic.bopen{animation:bopen .26s ease-out}#bpic.bslow{animation:bopen .8s ease-in-out}#screen.bshake{animation:shake .35s 2}#bpic.bfade{animation:bfade .3s ease-out}
+#bpic canvas{width:100%;height:100%}#efc{position:absolute;inset:0;pointer-events:none}@keyframes bopen{from{clip-path:inset(50% 0 50% 0)}to{clip-path:inset(0 0 0 0)}}@keyframes bfade{from{opacity:0}to{opacity:1}}#bpic.bopen{animation:bopen .26s ease-out}#bpic.bslow{animation:bopen .8s ease-in-out}#screen.bshake{animation:shake .35s 2}#bpic.bfade{animation:bfade .3s ease-out}
 .pal button[hidden],.tgrid button[hidden]{display:none!important}.catrow{display:flex;flex-wrap:nowrap;gap:4px;margin:6px 0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;padding-bottom:4px}.catrow.r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}.catrow.l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px);mask-image:linear-gradient(90deg,transparent,#000 24px)}.catrow.l.r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}.catrow button{min-height:30px;padding:2px 10px;font-size:13px;flex:none;white-space:nowrap}.catrow button[aria-pressed=true]{background:var(--acc);color:#000}
 .bbglist{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}.bbglist figure{margin:0;display:grid;gap:4px}.bbglist img{width:100%;aspect-ratio:2/1;object-fit:cover;border:2px solid var(--edge)}.bbglist .u{font-size:12px;color:var(--dim)}
 .stage,.ctrl,.screen{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -475,7 +481,7 @@ td input[type=color]{min-width:48px;padding:2px}
   <div class="stage">
     <div class="screen" id="screen">
       <canvas id="gc" width="704" height="448"></canvas>
-      <div class="gw" id="bpic" hidden><canvas id="bc" width="960" height="480"></canvas></div><img id="bcut" alt="" hidden>
+      <div class="gw" id="bpic" hidden><canvas id="bc" width="960" height="480"></canvas><canvas id="efc" width="960" height="480"></canvas></div><img id="bcut" alt="" hidden>
       <div id="dark"></div>
       <div id="evbg" hidden><img id="evimg" alt=""><img id="evcut" alt="" hidden></div>
       <div id="readw" hidden></div>
@@ -542,7 +548,7 @@ function migrateAssets(){let ch=false;for(const f of P.faces||[])if(f.src){f.ass
 // 書き出し：使っている画像も一緒に入れる
 // 書き出し用：IndexedDB にだけある曲も読み込んでから書き出す
 async function exportFull(){const extra={};for(const id of LAZY){const v=await assetGet(id);if(v)extra[id]=v}return exportData(extra)}
-function exportData(extra={}){const used={},add=r=>{const v=r&&(ASSETS[r]||extra[r]);if(v)used[r]=v};add(P.player.portrait);(P.allies||[]).forEach(a=>add(a.portrait));add((P.dying||{}).portrait);(P.faces||[]).forEach(f=>add(f.asset));(P.sprites||[]).forEach(x=>add(x.asset));Object.values(P.spriteOver||{}).forEach(o=>add(o&&o.asset));P.enemies.forEach(e=>add(e.img));add((P.titleScr||{}).img);(P.bgms||[]).forEach(b=>add(b.asset));(P.states||[]).forEach(x=>add(x.portrait));(P.tiles||[]).forEach(t=>add(t.img));(P.bbgs||[]).forEach(b=>add(b.asset));(P.vehicles||[]).forEach(v=>add(v.img));Object.values(P.se||{}).forEach(add);(P.seEx||[]).forEach(x=>add(x.asset));(P.maps||[]).forEach(m=>(m.npcs||[]).forEach(n=>{add(n.bimg);add(n.bimg2)}));(P.stills||[]).forEach(x=>add(x.asset));
+function exportData(extra={}){const used={},add=r=>{const v=r&&(ASSETS[r]||extra[r]);if(v)used[r]=v};add(P.player.portrait);(P.allies||[]).forEach(a=>add(a.portrait));add((P.dying||{}).portrait);(P.faces||[]).forEach(f=>add(f.asset));(P.sprites||[]).forEach(x=>add(x.asset));Object.values(P.spriteOver||{}).forEach(o=>add(o&&o.asset));P.enemies.forEach(e=>add(e.img));add((P.titleScr||{}).img);(P.bgms||[]).forEach(b=>add(b.asset));(P.states||[]).forEach(x=>add(x.portrait));(P.tiles||[]).forEach(t=>add(t.img));(P.bbgs||[]).forEach(b=>add(b.asset));(P.vehicles||[]).forEach(v=>add(v.img));Object.values(P.se||{}).forEach(add);(P.seEx||[]).forEach(x=>add(x.asset));(P.effects||[]).forEach(x=>add(x.asset));(P.maps||[]).forEach(m=>(m.npcs||[]).forEach(n=>{add(n.bimg);add(n.bimg2)}));(P.stills||[]).forEach(x=>add(x.asset));
   const o={...P};delete o.assets;o.assets=used;return packJSON(o)}
 const readFile=f=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
 const BUILTIN_FACES={'沙知':'__FACE_SACHI__'};
@@ -1385,6 +1391,7 @@ function renderRec(k,el){if(!el)return;const L=P[k];if(RS[k]>=L.length)RS[k]=Mat
   el.innerHTML=`<div class="row evsel"><select data-recsel="${k}" aria-label="編集する${REC_N[k]}" style="flex:1;min-width:8em">${L.map((o,j)=>`<option value="${j}"${j===i?' selected':''}>${esc(o.name)}</option>`).join('')}</select></div>
    ${x?`<div class="enf"><fieldset>${COLS[k].map(c=>`<label${['desc','cats'].includes(c[2])?' style="grid-column:1/-1"':''}>${c[1]}${cellHTML(k,i,c,x[c[0]])}</label>`).join('')}</fieldset>
     ${x.desc!=null||k!=='skills'?`<fieldset style="grid-template-columns:1fr"><legend>ゲームでの見え方</legend><div class="recpv"><div class="r"><span>${esc(x.name)}</span>${k!=='skills'?`<b>${+x.price||0}G</b>`:`<b>MP ${+x.mp||0}</b>`}</div>${x.desc?`<div class="d">${esc(x.desc)}</div>`:''}</div></fieldset>`:`<fieldset style="grid-template-columns:1fr"><legend>ゲームでの見え方</legend><div class="recpv"><div class="r"><span>${esc(x.name)}</span><b>MP ${+x.mp||0}</b></div></div></fieldset>`}
+    ${(k==='weapons'||(k==='skills'&&!+x.heal))?`<fieldset style="grid-template-columns:1fr"><legend>当たった時のエフェクト</legend><div class="row" style="gap:6px"><select data-refx="${k}|${i}" style="flex:1">${efxOpts(x.efx||'','おまかせ（属性→標準の順）')}</select><button type="button" data-efxpv="${esc(x.efx||'')}" data-efxel="${esc(x.elem||'')}" data-efxsk="${k==='skills'?1:''}">▶ 見る</button></div></fieldset>`:''}
     ${['weapons','armors','accs'].includes(k)&&(P.elems||[]).length?`<fieldset><legend>身につけたときの耐性</legend>${P.elems.map(el=>{const v=(x.res||{})[el];return`<label>${esc(el)}の効き%<input type="number" min="0" step="10" data-rres="${k}|${i}|${esc(el)}" value="${v==null?100:+v}"></label>`}).join('')}<p class="note" style="margin:0;grid-column:1/-1">敵の攻撃がその属性のとき、受ける傷が変わります。50で半減、0で無効、200なら弱くなります。武器・防具・アクセサリーで違う値があるときは、一番低い（守りの強い）値を使います。</p></fieldset>`:''}
     ${k==='accs'&&(P.states||[]).length?`<fieldset style="grid-template-columns:1fr"><legend>状態異常の免疫</legend><div class="skc">${P.states.map(st=>`<label><input type="checkbox" data-rimm="${k}|${i}|${esc(st.id)}"${(x.immune||[]).includes(st.id)?' checked':''}>${esc(st.name)}</label>`).join('')}</div><p class="note" style="margin:0">身につけている間、チェックした状態異常にかからなくなります（敵の攻撃・特技によるもの）。防いだときは「〇〇が毒を防いだ！」と出ます。イベントの命令で状態異常にする場合は防げません。</p></fieldset>`:''}
     ${['weapons','armors','accs'].includes(k)&&!fixed?`<fieldset style="grid-template-columns:1fr"><legend>特殊効果</legend>${(x.fx||[]).map((f,j)=>{const d=FXN[f.t]||FXT[0],a=fld=>`data-gfx="${k}|${i}|${j}|${fld}"`;
@@ -1601,7 +1608,7 @@ function expGenHTML(){const v=expTable(XG.a,XG.r,XG.n),at=L=>L<=XG.n&&L>=2?v[L-2
   <div class="row" style="gap:8px;flex-wrap:wrap;align-items:end"><label>最大レベルの合計を決めて逆算<input type="number" data-xg="t" min="1" value="${XG.t}" placeholder="例：4000000" style="width:9em"></label><button type="button" data-xgsolve="1">%を逆算</button></div>
   <p class="note" id="expPrev" style="margin:0">合計：Lv10 ${at(10)}／Lv20 ${at(20)}／Lv30 ${at(30)}／Lv50 ${at(50)}／Lv${XG.n} ${at(XG.n)}（最後の1レベルだけで ${XG.n>2?(v[v.length-1]-v[v.length-2]).toLocaleString():v[0]}）</p>
   <button type="button" data-xgset="1">この式で「必要経験値」を作り直す</button></div></details>`}
-function renderDB(){renderTowns();renderRecipes();renderBgm();renderStates();renderTiles();renderBbg();renderVehicles();renderVars();renderTitles();renderQuests();renderAllies();renderSE();renderEvents();renderFaces();renderSprites();renderEnemy();renderRec('items',$('#tItems'));renderRec('armors',$('#tArmors'));renderRec('accs',$('#tAccs'));renderRec('weapons',$('#tWeapons'));renderRec('skills',$('#tSkills'));
+function renderDB(){renderTowns();renderRecipes();renderEffects();renderBgm();renderStates();renderTiles();renderBbg();renderVehicles();renderVars();renderTitles();renderQuests();renderAllies();renderSE();renderEvents();renderFaces();renderSprites();renderEnemy();renderRec('items',$('#tItems'));renderRec('armors',$('#tArmors'));renderRec('accs',$('#tAccs'));renderRec('weapons',$('#tWeapons'));renderRec('skills',$('#tSkills'));
   const pl=[['str','力'],['vit','耐久'],['spd','速さ'],['mag','魔力'],['hp','最大HP'],['mp','最大MP'],['gold','所持金']];
   $('#kPlayer').innerHTML=`<label>名前<input data-ps="name" value="${esc(P.player.name)}"></label><label>顔<select data-ps="face"><option value=""${P.player.face===''?' selected':''}>なし</option>${faceNames().map(n=>`<option value="${esc(n)}"${(P.player.face??'沙知')===n?' selected':''}>${esc(n)}</option>`).join('')}</select></label><label>見た目<select data-ps="sprite">${spriteOpts(P.player.sprite)}</select></label>`+
     pl.map(([k,l])=>`<label>${l}<input type="number" data-p="${k}" value="${esc(P.player[k])}"></label>`).join('')+`<label>会心率（%・ふつうは5）<input type="number" min="0" max="100" data-p="crit" value="${P.player.crit??5}"></label>`+
@@ -2238,6 +2245,27 @@ function craftMenu(place,done,start=0){const L=recipesAt(place),d=$('#desc');don
   const r0=w.render.bind(w);w.render=()=>{r0();showD(w.cur)};w.render()}
 let rcpSel=0;
 const cszSel=(a,v)=>`<select ${a} aria-label="大きさ"><option value=""${!v?' selected':''}>大きさはスチルの設定どおり</option>${[['s','小'],['m','中'],['l','大']].map(([k,l])=>`<option value="${k}"${v===k?' selected':''}>${l}</option>`).join('')}</select>`;
+function renderEffects(){const D=$('#efxDefs');if(!D)return;const d=P.efxDef||{},ef=P.elemFx||{};
+  D.innerHTML=`<label>通常攻撃の標準<div class="row" style="gap:6px"><select data-efxd="atk" style="flex:1">${efxOpts(d.atk||'','標準：斬撃')}</select><button type="button" data-efxpv="${esc(d.atk||'slash')}">▶</button></div></label>
+   <label>特技の標準<div class="row" style="gap:6px"><select data-efxd="skill" style="flex:1">${efxOpts(d.skill||'','標準：魔法の爆発')}</select><button type="button" data-efxpv="${esc(d.skill||'burst')}">▶</button></div></label>
+   ${(P.elems||[]).map(el=>`<label>属性「${esc(el)}」<div class="row" style="gap:6px"><select data-efxe="${esc(el)}" style="flex:1">${efxOpts(ef[el]||'',elemAuto(el)?'おまかせ（標準：'+(EFX_STD.find(x=>x[0]===elemAuto(el))||['',''])[1]+'）':'属性では決めない')}</select><button type="button" data-efxpv="${esc(ef[el]||elemAuto(el)||'')}">▶</button></div></label>`).join('')}`;
+  $('#efxList').innerHTML=(P.effects||[]).map(x=>`<div class="evc row" style="gap:6px;align-items:center"><input data-efn="${esc(x.id)}|name" value="${esc(x.name)}" style="flex:1;min-width:6em" aria-label="名前"><label>コマ<input type="number" min="1" max="60" data-efn="${esc(x.id)}|frames" value="${+x.frames||1}" style="width:4em"></label><label>速さ<input type="number" min="2" max="60" data-efn="${esc(x.id)}|fps" value="${+x.fps||16}" style="width:4em"></label><label>大きさ%<input type="number" min="20" max="400" step="10" data-efn="${esc(x.id)}|size" value="${+x.size||100}" style="width:4.5em"></label><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-efn="${esc(x.id)}|add"${x.add?' checked':''} style="width:auto">光らせる</label><button type="button" data-efxpv="${esc(x.id)}">▶</button><button type="button" data-efxdel="${esc(x.id)}">消す</button></div>`).join('')||'<p class="note" style="margin:0">読み込んだエフェクトはまだありません（標準のエフェクトは絵なしで使えます）。</p>';
+  efxPvBg()}
+function efxPvBg(){const c=$('#efxBg');if(!c)return;const e=P.enemies.find(x=>x.img&&x.imgMode!=='scene')||P.enemies[0];if(e){const k={...e};drawEnemy(k,1,c,null);c._e=k}}
+function efxPreview(id){const c=$('#efxPv');if(!c)return;if(!id||id==='none')return;efxPvBg();const e=($('#efxBg')||{})._e;playEfx(id,e,c)}
+$('#efxFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const url=await readFile(f),im=await load(url);if(!im)return;const fr=Math.max(1,Math.round(im.width/im.height));
+  P.effects=P.effects||[];const id='ef'+Date.now().toString(36);P.effects.push({id,name:f.name.replace(/\.[^.]+$/,'').slice(0,20)||'エフェクト',asset:putAsset(url),frames:fr,fps:16,size:100,add:true});save();renderEffects();setTimeout(()=>efxPreview(id),200)};
+$('#data').addEventListener('change',e=>{const t=e.target,d=t.dataset;
+  if(d.refx){const[k,i]=d.refx.split('|'),x=P[k][+i];if(!x)return;if(t.value)x.efx=t.value;else delete x.efx;save();const b=t.parentNode.querySelector('[data-efxpv]');if(b)b.dataset.efxpv=t.value;efxPreview(pickEfx(x,x.elem||'',k==='skills'));return}
+  if(d.efxd){P.efxDef=P.efxDef||{};if(t.value)P.efxDef[d.efxd]=t.value;else delete P.efxDef[d.efxd];save();renderEffects();efxPreview(t.value||(d.efxd==='atk'?'slash':'burst'));return}
+  if(d.efxe){P.elemFx=P.elemFx||{};if(t.value)P.elemFx[d.efxe]=t.value;else delete P.elemFx[d.efxe];save();renderEffects();efxPreview(t.value);return}
+  if(d.efn){const[id,f]=d.efn.split('|'),x=efxById(id);if(!x)return;if(f==='add'){if(t.checked)x.add=true;else delete x.add}else if(f==='name')x.name=t.value;else x[f]=Math.max(1,+t.value||1);save();if(f!=='name')efxPreview(id)}});
+$('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.efxpv!=null){const id=b.dataset.efxpv||pickEfx(null,b.dataset.efxel||'',!!b.dataset.efxsk);if(!b.closest('#efxDefs')&&!b.closest('#efxList')){efxPopup(id);return}efxPreview(id)}
+  else if(b.dataset.efxdel){const x=efxById(b.dataset.efxdel);if(!x)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='本当に？';return}dropAsset(x.asset);P.effects=P.effects.filter(y=>y!==x);save();renderEffects()}});
+// 武器・特技の画面で▶を押した時：小さな見本を一時的に出す
+function efxPopup(id){if(!id||id==='none')return;let w=$('#efxPop');if(!w){w=document.createElement('div');w.id='efxPop';w.style.cssText='position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(92vw,420px);z-index:50;border:2px solid var(--edge);background:#000';w.innerHTML='<canvas width="960" height="480" style="width:100%;display:block"></canvas><canvas width="960" height="480" style="position:absolute;inset:0;width:100%;height:100%"></canvas>';document.body.appendChild(w)}
+  const[bg,fg]=w.querySelectorAll('canvas'),e0=P.enemies.find(x=>x.img&&x.imgMode!=='scene')||P.enemies[0],k={...e0};drawEnemy(k,1,bg,null);w.hidden=false;playEfx(id,k,fg);clearTimeout(w._t);w._t=setTimeout(()=>w.hidden=true,1600)}
 function renderRecipes(){const el=$('#rcpList');if(!el)return;{const A=P.craftAcc||{};$('#craftAccBox').innerHTML=`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-ca="on"${A.on?' checked':''} style="width:auto;flex:none">調合事故を起こす（何ができるか分からない）</label>`+(A.on?`<label>事故の確率%<input type="number" min="0.1" max="100" step="0.1" data-ca="rate" value="${+A.rate||1}" style="width:6em"></label>
    <span class="note" style="margin:0">事故の時のスチル</span><div class="row" style="gap:6px;align-items:center"><select data-ca="cut" style="flex:1 1 100%;min-width:0"><option value="">なし</option>${(P.stills||[]).map(x=>`<option value="${esc(x.id)}"${A.cut===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>${A.cut?`<select data-ca="cside" aria-label="出る側"><option value="c"${(A.cside||'c')==='c'?' selected':''}>真ん中にふわっと</option><option value="l"${A.cside==='l'?' selected':''}>左から</option><option value="r"${A.cside==='r'?' selected':''}>右から</option></select>${cszSel('data-ca="csz"',A.csz)}`:''}</div>
    <div class="row" style="gap:6px;align-items:center"><span class="note" style="margin:0">事故の時の音</span><select data-ca="se">${[['','不思議な力（標準）'],...SE_LIST.filter(([k])=>k!=='magic'),...(P.seEx||[]).map(x=>[x.id,'★'+x.n])].map(([k,l])=>`<option value="${esc(k)}"${(A.se||'')===k?' selected':''}>${esc(l)}</option>`).join('')}</select></div>
@@ -2788,9 +2816,9 @@ function drawEnemy(e,alpha=e.gone?0:1,cnv=ECNV,bgi=G.bbgImg,bgOnly){const g=cnv.
   drawFoe(g,e,alpha,W2/2+W2*(+e.ox||0)/100,W2*.92,1)}
 function drawFoe(g,e,alpha,cx,maxW,k0){const W2=480,H2=240,R=seeded(String(e.name).split('').reduce((a,c)=>a*31+c.charCodeAt(0),7)&0xffff);
   const im=enemyImg(e.img),ready=im&&im.complete&&im.naturalWidth;g.setTransform(2,0,0,2,0,0);
-  if(ready){const h=H2*.9*k0,w=im.naturalWidth*h/im.naturalHeight,k=(+e.size||100)/100,sc=Math.min(1,maxW/w),dw=w*sc*k,dh=h*sc*k,by=H2*(.97-(+e.oy||0)/100);
+  if(ready){const h=H2*.9*k0,w=im.naturalWidth*h/im.naturalHeight,k=(+e.size||100)/100,sc=Math.min(1,maxW/w),dw=w*sc*k,dh=h*sc*k,by=H2*(.97-(+e.oy||0)/100);e._box={cx,cy:by-dh/2,h:dh};
     if(e._cr!=null){crumbleDraw(g,e,im,cx,by,dw,dh);g.globalAlpha=1;return}g.globalAlpha=alpha;if(!e.noShadow){g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(cx,by-3,dw*.42,8,0,0,7);g.fill()}g.drawImage(im,cx-dw/2,by-dh,dw,dh);g.globalAlpha=1;return}
-  if(im||alpha<=0)return;g.globalAlpha=alpha;
+  if(im||alpha<=0)return;e._box={cx,cy:128+(1-k0)*40,h:110*k0};g.globalAlpha=alpha;
   g.save();g.translate(cx,128+(1-k0)*40);g.scale(3*k0,3*k0);g.translate(-32,-36);
   if(!e.noShadow){g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(32,62,20,4,0,0,7);g.fill()}
   g.fillStyle=e.col;g.beginPath();g.moveTo(16,60);g.lineTo(20,28);g.lineTo(44,28);g.lineTo(48,60);g.fill();
@@ -2800,8 +2828,32 @@ function drawFoe(g,e,alpha,cx,maxW,k0){const W2=480,H2=240,R=seeded(String(e.nam
   g.fillStyle='#dde';g.save();g.translate(48,42);g.rotate(-.9+R()*.6);g.fillRect(0,-1,22,3);g.restore();g.restore();g.globalAlpha=1}
 // 演出：攻撃が当たると点滅、倒すと消える
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;let fxTimer=0;
+// 試作版168：攻撃のエフェクト。標準（絵なし）と、読み込んだ連番の絵（横に並んだコマ）。選ぶ順：武器・特技の指定 → 属性の指定 → 通常攻撃／特技の標準
+const EFX_STD=[['slash','斬撃'],['hit','打撃'],['pierce','突き'],['fire','炎'],['ice','氷'],['thunder','雷'],['wind','風'],['dark','闇'],['holy','光'],['burst','魔法の爆発']];
+const efxById=id=>(P.effects||[]).find(x=>x.id===id);
+function efxOpts(v,auto){return`<option value="">${auto||'おまかせ'}</option><option value="none"${v==='none'?' selected':''}>なし</option>${EFX_STD.map(([k,l])=>`<option value="${k}"${v===k?' selected':''}>標準：${l}</option>`).join('')}${(P.effects||[]).map(x=>`<option value="${esc(x.id)}"${v===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}`}
+function elemAuto(el){if(!el)return null;const t=[['火炎焔熱','fire'],['氷水冷雪','ice'],['雷電','thunder'],['風','wind'],['闇','dark'],['光聖','holy'],['斬','slash'],['打','hit'],['突刺','pierce']];for(const[c,k]of t)if([...c].some(ch=>el.includes(ch)))return k;return null}
+function pickEfx(src,elem,isSkill){const c=v=>v&&v!==''?v:null;return c(src&&src.efx)||c(elem&&(P.elemFx||{})[elem])||c(elemAuto(elem))||c(isSkill?(P.efxDef||{}).skill:(P.efxDef||{}).atk)||(isSkill?'burst':'slash')}
+const EFIM={};function efxImg(x){const ref=x.asset;if(!EFIM[ref]){const im=new Image();im.src=asset(ref)||'';EFIM[ref]=im}const im=EFIM[ref];return im.complete&&im.naturalWidth?im:null}
+let efxTok=0;
+function playEfx(id,E,cv=$('#efc')){if(!id||id==='none'||calm||!cv)return;const g=cv.getContext('2d'),W=cv.width,H=cv.height,b=E&&E._box?E._box:{cx:240,cy:130,h:120},X=b.cx*W/480,Y=b.cy*H/240,S=Math.max(80,b.h*H/240),tok=++efxTok;
+  const ex=efxById(id),dur=ex?Math.max(150,(+ex.frames||1)*1000/Math.max(1,+ex.fps||16)):420,t0=performance.now(),R=seeded(Math.floor(Math.random()*1e6));const parts=Array.from({length:14},()=>[R()*2-1,R()*2-1,R(),R()]);
+  const step=t=>{if(tok!==efxTok)return;const p=Math.min(1,(t-t0)/dur);g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.globalAlpha=1;g.globalCompositeOperation='source-over';
+    if(ex){const im=efxImg(ex);if(im){const n=Math.max(1,+ex.frames||Math.round(im.naturalWidth/im.naturalHeight)||1),fw=im.naturalWidth/n,fh=im.naturalHeight,f=Math.min(n-1,Math.floor(p*n)),sz=S*(+ex.size||100)/100*1.3,dw=sz*fw/fh;if(ex.add)g.globalCompositeOperation='lighter';g.drawImage(im,f*fw,0,fw,fh,X-dw/2,Y-sz/2,dw,sz)}}
+    else drawStdEfx(g,id,p,X,Y,S,parts);
+    g.globalCompositeOperation='source-over';if(p<1)requestAnimationFrame(step);else g.clearRect(0,0,W,H)};requestAnimationFrame(step)}
+function drawStdEfx(g,id,p,X,Y,S,parts){const a=p<.7?1:1-(p-.7)/.3;g.lineCap='round';
+  if(id==='slash'||id==='pierce'){const n=id==='slash'?3:1;for(let i=0;i<n;i++){const q=Math.min(1,p*2.2-i*.25);if(q<=0)continue;const o=(i-(n-1)/2)*S*.22,ang=id==='slash'?-0.85:0,L=S*(id==='slash'?1:.9);
+      const x1=X-Math.cos(ang)*L/2+o,y1=Y-Math.sin(ang)*L/2-o*.3,x2=x1+Math.cos(ang)*L*q,y2=y1+Math.sin(ang)*L*q;g.globalAlpha=a;g.strokeStyle='#fff';g.lineWidth=S*.05*(1-q*.5);g.shadowColor='#bfe8ff';g.shadowBlur=S*.15;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()}g.shadowBlur=0;return}
+  if(id==='hit'){const r=S*(.15+.45*p);g.globalAlpha=a;g.fillStyle='#fff6c8';g.beginPath();for(let i=0;i<16;i++){const ang=i*Math.PI/8,rr=i%2?r*.45:r;g.lineTo(X+Math.cos(ang)*rr,Y+Math.sin(ang)*rr)}g.closePath();g.fill();return}
+  const col={fire:['#ffdd55','#ff6a1a','#c01800'],ice:['#ffffff','#9ee6ff','#3a8fe0'],thunder:['#ffffff','#fff36b','#f0b400'],wind:['#ffffff','#c8ffd8','#4fc98a'],dark:['#d8b0ff','#7a3ad0','#260840'],holy:['#ffffff','#fff3b0','#ffd04a'],burst:['#ffffff','#c7b6ff','#6a4cff']}[id]||['#fff','#ccc','#888'];
+  if(id==='thunder'){g.globalAlpha=a;g.strokeStyle=col[1];g.lineWidth=S*.06;g.shadowColor=col[2];g.shadowBlur=S*.25;g.beginPath();let x=X+(parts[0][0])*S*.2,y=Y-S*1.2;g.moveTo(x,y);const ty=Y+S*.2;for(let i=0;i<7&&y<ty;i++){x+=(parts[i][0])*S*.25;y+=S*.22;g.lineTo(x,Math.min(y,ty*1))}g.stroke();g.shadowBlur=0;if(p>.3){g.globalAlpha=a*.5;g.fillStyle=col[0];g.beginPath();g.arc(X,Y,S*.35*(p),0,7);g.fill()}return}
+  if(id==='burst'||id==='holy'||id==='dark'){const r=S*(.1+.7*p);g.globalAlpha=a;const gr=g.createRadialGradient(X,Y,0,X,Y,r);gr.addColorStop(0,col[0]);gr.addColorStop(.5,col[1]);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.beginPath();g.arc(X,Y,r,0,7);g.fill();g.strokeStyle=col[2];g.lineWidth=S*.03;g.beginPath();g.arc(X,Y,r*.9,0,7);g.stroke();
+    for(const q of parts.slice(0,8)){const d=r*(.6+q[2]*.6);g.fillStyle=col[0];g.fillRect(X+q[0]*d-2,Y+q[1]*d-2,S*.03,S*.03)}return}
+  for(const q of parts){const up=id==='fire'?-1:id==='wind'?0:1,ang=id==='wind'?p*6+q[3]*6:0,d=S*(.15+.5*p*(.5+q[2]));const x=X+q[0]*S*.4+(id==='wind'?Math.cos(ang)*d*.5:0),y=Y+q[1]*S*.3+up*p*S*.5*q[2]+(id==='wind'?Math.sin(ang)*d*.3:0),r=S*(.05+.07*q[3])*(id==='ice'?1:1-p*.5);
+    g.globalAlpha=a*(.6+.4*q[3]);g.fillStyle=col[Math.floor(q[2]*3)];if(id==='ice'){g.save();g.translate(x,y);g.rotate(q[3]*3);g.fillRect(-r/2,-r*1.2,r,r*2.4);g.restore()}else{g.beginPath();g.arc(x,y,r,0,7);g.fill()}}}
 const FX={
-  hit(E){E=E||G.E;if(!E)return;clearInterval(fxTimer);let n=0;if(calm){drawBattle();return}
+  hit(E){E=E||G.E;if(!E)return;if(E._efx){playEfx(E._efx,E);delete E._efx}clearInterval(fxTimer);let n=0;if(calm){drawBattle();return}
     fxTimer=setInterval(()=>{n++;drawBattle({e:E,a:n%2?0:1});if(n>=6){clearInterval(fxTimer);drawBattle()}},70)},
   vanish(E){E=E||G.E;if(!E)return;clearInterval(fxTimer);E.gone=true;if(calm){drawBattle();return}
     const t0=performance.now(),go=t=>{const a=Math.max(0,1-(t-t0)/450);drawBattle({e:E,a});if(a>0&&(G.EN||[]).includes(E))requestAnimationFrame(go)};requestAnimationFrame(go)},
@@ -2856,7 +2908,7 @@ function chooseFoe(go,back){const al=aliveFoes();if(al.length===1){G.E=al[0];go(
   menu($('#sub'),al.map(e=>({t:e.name})),i=>{G.E=al[i];go()},()=>{pop();(back||battleMenu)()})}
 // 会心率：主人公は P.player.crit、仲間は仲間の設定の crit（どちらも空なら5%）に、装備・称号の「会心の一撃の確率」を足す
 function baseCrit(){const S=G.S,d=S&&S.ally?(P.allies||[]).find(a=>a.id===S.ally):null,v=d?d.crit:P.player.crit;return v==null||v===''?5:+v}
-function pAttackOnce(){const E=G.E;if(r(100)<baseCrit()+fxSum('crit')){const h=hitEnemy(atk(),W().elem||'',true);return{text:`会心の一撃！\n${E.name}に${h.d}の傷を与えた。${h.note}`,fx:'hit',se:'crit'}}
+function pAttackOnce(){const E=G.E;G.efxSrc=W();G.efxSkill=false;if(r(100)<baseCrit()+fxSum('crit')){const h=hitEnemy(atk(),W().elem||'',true);return{text:`会心の一撃！\n${E.name}に${h.d}の傷を与えた。${h.note}`,fx:'hit',se:'crit'}}
   {const bl=(G.S.st||[]).map(stateOf).reduce((a,x)=>Math.max(a,x&&+x.miss||0),0);if(r(20)===0||r(100)<bl)return{text:`${G.S.name}の攻撃は外れた。`,se:'miss'}}const h0=hitEnemy(dmg(atk(),eDef()),W().elem||'',false);return{text:`${E.name}に${h0.d}の傷を与えた。${h0.note}`,fx:'hit',se:'hit'}}
 function pAttack(){const E=G.E,out=[],one=()=>{const a=pAttackOnce();out.push(a);if(a.se==='miss'||E.hp<=0)return;
     for(const f of fxList('astate')){const x=stateOf(f.s);if(x&&!(E.st||[]).includes(f.s)&&r(100)<(+f.v||0)){E.st=[...(E.st||[]),f.s];a.text+=`\n${E.name}は${x.name}におかされた！`}}};
@@ -2871,7 +2923,7 @@ function skHead(k,who,foe){const t=String(k.say||'').trim();if(t)return fill(t.r
 function bSkills(){const S=G.S,sk=learned();const sl=stFlag('noskill');if(sl){say([{text:`${S.name}は${sl.name}で特技が使えない！`,se:'buzzer'}],battleMenu);return}if(!sk.length){say(['特技をまだ覚えていない。'],battleMenu);return}$('#msg').hidden=true;
   menu($('#sub'),sk.map(s=>({t:`${s.name}（${mpCost(s)}）`})),i=>{const s=sk[i];
     if(S.mp<mpCost(s)){say([{text:'MPが足りない。',se:'buzzer'}],battleMenu);return}
-    const atkSk=!+s.heal;if(atkSk&&+s.all){act(()=>{S.mp-=mpCost(s);const out=[];let first=true;for(const e of aliveFoes()){G.E=e;const h=hitEnemy(skillPow(s),s.elem||'',false);out.push({text:(first?skHead(s,S.name):'')+`${e.name}に${h.d}の傷。${h.note}`,fx:'hit',tgt:e,se:'hit',...(first?{cut:s.cut,cside:'l'}:{})});first=false}return out});return}
+    const atkSk=!+s.heal;G.efxSrc=s;G.efxSkill=true;if(atkSk&&+s.all){act(()=>{S.mp-=mpCost(s);const out=[];let first=true;for(const e of aliveFoes()){G.E=e;const h=hitEnemy(skillPow(s),s.elem||'',false);out.push({text:(first?skHead(s,S.name):'')+`${e.name}に${h.d}の傷。${h.note}`,fx:'hit',tgt:e,se:'hit',...(first?{cut:s.cut,cside:'l'}:{})});first=false}return out});return}
     const fnSk=()=>{S.mp-=mpCost(s);let v=skillPow(s);
       const Tg=G.T||S;if(+s.heal===2){const ok=withActor(Tg,()=>cureState(s.cure||''));return{text:`${skHead(s,S.name)}${Tg!==S?Tg.name+'の':''}${ok?(s.cure?(stateOf(s.cure)||{}).name+'が治った。':'体が元に戻った。'):'しかし、何も起こらなかった。'}`,se:ok?'heal':'',cut:s.cut,cside:'l'}}
       if(+s.heal){if(Tg.hp<=0)return{text:`${skHead(s,S.name)}しかし、${Tg.name}は気絶していて効かない。`,se:'miss'};const b=Tg.hp;Tg.hp=Math.min(Tg.maxhp,Tg.hp+v);return{text:`${skHead(s,S.name)}${Tg!==S?Tg.name+'の':''}HPが${Tg.hp-b}回復した。`,se:'heal',cut:s.cut,cside:'l'}}const h=hitEnemy(v,s.elem||'',false);return{text:`${skHead(s,S.name)}${G.E.name}に${h.d}の傷。${h.note}`,fx:'hit',se:'hit',cut:s.cut,cside:'l'}};const doIt=()=>act(fnSk);
@@ -2881,7 +2933,7 @@ function hurtPlayer(v,elem){const S=G.S,pc=playerRes(elem);v=Math.max(0,Math.flo
   if(v>=S.hp&&S.hp>1&&fxHas('guts')&&!G.gutsUsed){G.gutsUsed=1;v=S.hp-1;note+='\n根性で踏みとどまった！'}S.hp=Math.max(0,S.hp-v);
   const rf=fxSum('reflect');if(rf>0&&v>0&&G.E&&G.E.hp>0){const x=Math.max(1,Math.floor(v*rf/100));G.E.hp-=x;note+=`\n${G.E.name}に${x}の傷を跳ね返した！`}
   return{d:v,note}}
-function hitEnemy(v,elem,crit){const E=G.E;let note='';if(elem)v=Math.floor(v*(1+fxSum('elemup',elem)/100));
+function hitEnemy(v,elem,crit){const E=G.E;if(E)E._efx=pickEfx(G.efxSrc,elem,G.efxSkill);let note='';if(elem)v=Math.floor(v*(1+fxSum('elemup',elem)/100));
   if(elem){const p=(E.res||{})[elem],pc=p==null?100:+p;v=Math.floor(v*pc/100);if(pc===0)note='\nまったく効いていない！';else if(pc>=150)note='\n弱点を突いた！';else if(pc<=50)note='\nあまり効いていない……'}
   if(+E.cap>0&&!(crit&&E.capCrit))v=Math.min(v,+E.cap);v=Math.max(0,v);E.hp-=v;
   const dr=fxSum('drain'),S=G.S;if(dr>0&&v>0&&S.hp<S.maxhp){const b=S.hp;S.hp=Math.min(S.maxhp,S.hp+Math.max(1,Math.floor(v*dr/100)));note+=`\n${S.name}はHPを${S.hp-b}吸い取った。`}return{d:v,note}}
