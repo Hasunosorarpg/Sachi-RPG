@@ -1211,8 +1211,12 @@ const NPC_TYPES={
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.mfix)return;P.msgFix=P.msgFix||{};if(t.dataset.mfix==='on')P.msgFix.on=t.checked;else P.msgFix.lines=+t.value;save()});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.glang)return;if(t.value)P.lang=t.value;else delete P.lang;save();G.ver=-1});
 const SYS_KO={"inn.ask": "하룻밤에 {値段} 냥입니다.\n묵고 가시겠습니까?", "inn.poor": "어머, 숙박비가 모자라시네요.", "inn.rest": "푹 쉬었다.\nHP와 MP가 완전히 회복되었다.", "inn.bye": "또 오시기를 기다리겠습니다.", "clinic.menu": "어디를 봐 드릴까요?", "clinic.none": "어디도 아픈 데가 없는 것 같군요.\n몸조심하세요.", "clinic.poor": "치료비가 모자라는 것 같군요.", "clinic.done": "{状態}을(를) 고쳤습니다.\n몸조심하세요.", "clinic.bye": "몸조심하세요.", "smith.menu": "무엇을 단련할까?", "smith.ask": "{品物}을(를) 단련하려면\n{値段}냥과 {集める物} {数}개다. 괜찮나?", "smith.done": "좋아, 완성됐다!", "smith.max": "그건 더 이상 단련할 수 없어.", "smith.poor": "{集める物}이나 돈이 모자라는군.", "smith.none": "단련할 수 있는 물건을 가지고 있지 않은 것 같군.", "smith.evolve": "이, 이럴 수가……!\n{品物}이(가) 다시 태어났다!", "smith.bye": "또 와라.", "exchange.menu": "{集める物}을(를) {数}장 가지고 계시네요.\n무엇과 교환하시겠어요?", "exchange.ask": "{品物}은(는) {値段}장입니다.\n교환하시겠어요?", "exchange.done": "자, 여기 있습니다!", "exchange.poor": "{集める物}이(가) 모자라는 것 같네요.", "exchange.none": "지금은 교환할 수 있는 경품이 없습니다.", "exchange.have": "그건 이미 가지고 계시네요.", "exchange.full": "더 이상은 가질 수 없겠네요.", "exchange.bagfull": "어머, 소지품이 가득 찬 것 같네요.", "exchange.bye": "또 모아 오세요.", "shop.menu": "무엇을 도와드릴까요?", "shop.buyList": "어느 것으로 하시겠어요?", "shop.buyAsk": "{品物}은(는) {値段}입니다.\n사시겠어요?", "shop.bought": "감사합니다!", "shop.poor": "어머, 돈이 모자라시네요.", "shop.have": "그건 이미 가지고 계시네요.", "shop.full": "더 이상은 가질 수 없겠네요.", "shop.bagfull": "어머, 소지품이 가득 찬 것 같네요.", "shop.empty": "공교롭게도 지금은 팔 물건이 없습니다.", "shop.sellList": "어느 것을 파시겠어요?", "shop.sellAsk": "{品物}이라면 {値段}에 사 드리겠습니다.\n파시겠어요?", "shop.sold": "감사합니다!", "shop.cantSell": "그건 사 드릴 수 없네요.", "shop.nothing": "파실 수 있는 물건이 없는 것 같네요.", "shop.bye": "또 오시기를 기다리겠습니다.", "record.exp": "{名前}님이 다음 레벨이 되려면\n앞으로 {経験値}의 경험이 필요하군요.", "record.max": "더 이상 가르쳐 드릴 것이 없습니다.", "record.ask": "여행 기록을 남기고 가시겠습니까?", "record.slot": "어느 기록장에 적을까요?", "record.over": "이 기록장에는 이전 기록이 있습니다.\n덮어써도 괜찮겠습니까?", "record.done": "확실히 기록했습니다.", "record.quit": "여행을 여기서 중단하고\n타이틀로 돌아가시겠습니까?", "record.bye": "가시는 길 조심하세요.", "store.menu": "맡기겠나? 찾아가겠나?", "store.depList": "무엇을 맡기겠나?", "store.depNum": "{品物}을(를) 몇 개 맡기겠나?", "store.deposited": "{品物}, 확실히 맡았네.", "store.depNone": "맡길 만한 물건은 가지고 있지 않은 것 같군.", "store.wdList": "어느 것을 돌려줄까?", "store.wdNum": "{品物}을(를) 몇 개 가져가겠나?", "store.returned": "{品物}을(를) 돌려주었네.", "store.wdNone": "아직 아무것도 맡지 않았네.", "store.have": "같은 물건을 이미 가지고 있는 것 같군.", "store.full": "더 이상은 가질 수 없을 걸세.", "store.bye": "언제든지 또 오게."};
+// 試作版200：店主などの決まったせりふに話す人（n.sysWho）を付けて顔を出す。G.spkN＝今話しているNPC、SYS_OUT＝sysText が返した文
+const SYS_OUT=new Set();
+function spkWrap(p){const n=G.spkN;if(typeof p!=='string'||!n||!n.sysWho)return p;for(const s of SYS_OUT)if(s&&p.startsWith(s))return{who:n.sysWho,text:p};return p}
+function noteShow(t){const m=$('#msg'),p=spkWrap(t),f=faceFor(p),h=pageHTML(p);m.innerHTML=f?`<div class="mrow"><img class="face" alt="" src="${f}">${h}</div>`:h;m.classList.toggle('hasf',!!f);m.hidden=false}
 function sysText(n,key,vars={}){const t=(NPC_TYPES[n.type]||{}).texts||{},v=(n.sys&&n.sys[key]!=null&&n.sys[key]!=='')?n.sys[key]:((KO()&&SYS_KO[n.type+'.'+key])||(t[key]||[])[1]||'');
-  return v.replace(/\{経験値\}/g,vars.exp??'').replace(/\{値段\}/g,vars.price??'').replace(/\{品物\}/g,vars.item??'').replace(/\{状態\}/g,vars.st??'').replace(/\{数\}/g,vars.n??'').replace(/\{集める物\}/g,vars.coin??'')}
+  const r=v.replace(/\{経験値\}/g,vars.exp??'').replace(/\{値段\}/g,vars.price??'').replace(/\{品物\}/g,vars.item??'').replace(/\{状態\}/g,vars.st??'').replace(/\{数\}/g,vars.n??'').replace(/\{集める物\}/g,vars.coin??'');if(r)SYS_OUT.add(r);return r}
 // 設定項目ごとの、初期値と編集欄
 const NPC_FIELDS={
   enemy:{init:0,html:n=>`<label>戦う敵<select data-nf="enemy">${P.enemies.map((e,i)=>`<option value="${i}"${+n.enemy===i?' selected':''}>${esc(e.name)}</option>`).join('')}</select></label>`},
@@ -1227,7 +1231,7 @@ const NPC_FIELDS={
   prizes:{init:[],html:n=>`<div style="display:grid;gap:6px"><span class="blabel">景品と必要な数</span>${(n.prizes||[]).map((z,i)=>`<div class="row" style="gap:6px"><select data-prz="${i}|key" style="flex:1;min-width:0">${goodsList().map(g=>`<option value="${g.key}"${z.key===g.key?' selected':''}>${esc(g.name)}</option>`).join('')}</select><input type="number" min="1" data-prz="${i}|cost" value="${+z.cost||1}" style="width:5em" aria-label="必要な数"><button type="button" data-przdel="${i}" style="min-height:36px">×</button></div>`).join('')}<div class="row"><button type="button" data-przadd="1">景品を追加</button></div></div>`},
   price:{init:5,html:n=>`<label>宿代<input type="number" min="0" data-nf="price" value="${+n.price||0}"></label>`},
   wake:{html:n=>`<label>起きる時間（昼と夜が巡るとき）<select data-nf="wake" data-str="1"><option value=""${!n.wake?' selected':''}>朝</option><option value="night"${n.wake==='night'?' selected':''}>夜</option><option value="ask"${n.wake==='ask'?' selected':''}>泊まる人に選ばせる</option></select></label>`},
-  sys:{init:{},html:n=>{const t=(NPC_TYPES[n.type]||{}).texts||{};return`<details class="sysd"><summary>${(NPC_TYPES[n.type]||{}).sysLabel||'店主のせりふ'}（${Object.keys(t).length}種類）</summary>${Object.entries(t).map(([k,[label,def]])=>
+  sys:{init:{},html:n=>{const t=(NPC_TYPES[n.type]||{}).texts||{};return`<details class="sysd"><summary>${(NPC_TYPES[n.type]||{}).sysLabel||'店主のせりふ'}（${Object.keys(t).length}種類）</summary><label>話す人の名前（顔の絵を出すとき）<input data-syswho="1" value="${esc(n.sysWho||'')}" placeholder="例：メグミ"></label><p class="note" style="margin:0 0 6px">ここに名前を入れると、せりふに名前と顔の絵が付きます（顔は「顔の絵」の名前と同じものが出ます）。空なら今までどおり名前なしです。</p>${Object.entries(t).map(([k,[label,def]])=>
     `<label>${label}<textarea data-sys="${k}" placeholder="${esc(def)}">${esc(n.sys&&n.sys[k]!=null&&n.sys[k]!==''?n.sys[k]:def)}</textarea></label>`).join('')}<p class="note" style="margin:6px 0 0">${(NPC_TYPES[n.type]||{}).vars||'{値段}・{品物}・{名前}'} が使えます。空にすると標準の文に戻ります。</p></details>`}},
   goods:{init:[],html:n=>`<div><span class="blabel">売る品物（値段はデータベースで設定）</span><div class="goods">${goodsList().map(g=>`<label class="chk"><input type="checkbox" data-good="${g.key}"${(n.goods||[]).includes(g.key)?' checked':''}>${esc(g.name)}<span style="margin-left:auto;color:var(--dim)">${g.price}</span></label>`).join('')}</div></div>`}};
 // 店で扱える品物の一覧（武器と傷薬。防具は今後ここに足す）
@@ -1271,6 +1275,7 @@ $('#npcForm').addEventListener('input',e=>{const n=selNpc;if(!n)return;const t=e
   if(d.vtype!=null){const v=n.variants[+d.vtype];v.type=t.value;ensureFields(v);renderVariants();renderBoxes();save();return}
   const o=npcTarget(n,t);
   if(d.nf){o[d.nf]=t.type==='checkbox'?t.checked:d.str?t.value:Math.max(0,+t.value||0);save();return}
+  if(d.syswho){const v=t.value.trim();if(v)o.sysWho=v;else delete o.sysWho;save();return}
   if(d.sys){o.sys=o.sys||{};const def=(((NPC_TYPES[o.type]||{}).texts||{})[d.sys]||[])[1];if(t.value===''||t.value===def)delete o.sys[d.sys];else o.sys[d.sys]=t.value;save();return}
   if(d.prz){const[i,f]=d.prz.split('|'),z=(o.prizes||[])[+i];if(z){z[f]=f==='cost'?Math.max(1,+t.value||1):t.value;save()}return}
   if(d.good){let g=o.goods||[];g=g.filter(x=>x!==d.good);if(t.checked)g.push(d.good);o.goods=g;save();return}
@@ -2596,7 +2601,7 @@ const hasText=p=>typeof p==='string'?!!p.trim():!!(p&&String(p.text||'').trim())
 function say(pages,done){
   if(pages.some(isCmd)){let i=0;const step=()=>{if(i>=pages.length){done&&done();return}if(isCmd(pages[i])){execCmd({...pages[i++],__talk:1},step);return}
       const pg=[];while(i<pages.length&&!isCmd(pages[i]))pg.push(pages[i++]);say(pg,step)};step();return}
-  pages=pages.filter(hasText);if(!pages.length){done&&done();return}
+  pages=pages.filter(hasText).map(spkWrap);if(!pages.length){done&&done();return}
   const el=$('#msg');let i=0;
   const show=()=>{const cont=pages[i]&&pages[i]._cont;if(!cont){battleCut(pages[i]&&pages[i].cut,pages[i]&&pages[i].cside,pages[i]&&pages[i].csz);const fx=pages[i]&&pages[i].fx;if(fx&&FX[fx])FX[fx](pages[i].tgt);if(pages[i]&&pages[i].still!=null)setStill(pages[i].still);if(pages[i]&&pages[i].se)sfx(pages[i].se)}const f=faceFor(pages[i]),h=pageHTML(pages[i]);el.innerHTML=(f?`<div class="mrow"><img class="face" alt="" src="${f}">${h}</div>`:h)+'<span class="more">▼</span>';
     const ml=msgLines();el.classList.toggle('fix',!!ml);el.classList.toggle('hasf',!!f);if(ml)el.style.setProperty('--ml',ml);el.hidden=false;if(ml)msgSplit(el,pages,i,f)};
@@ -2674,7 +2679,7 @@ function fieldMenu(){restoreHero();G.mode='menu';const FIELD=KO()?FIELD_KO:FIELD
   menu($('#menu'),FL.map(t=>({t})),i=>{if(i===9){craftMenu('',()=>fieldMenu());return}
     if(i===0)talk();else if(i===1)pickActor(a=>{G.S=a;status()});else if(i===2)items(false);else if(i===3)pickActor(a=>{G.S=a;skillsField()},null,{alive:true});else if(i===4)pickActor(a=>{G.S=a;equip()});else if(i===5)search();else if(i===6)diaryMenu();else if(i===7)titleMenu();else if(i===8)orderMenu()},
     ()=>{pop();G.mode='walk'})}
-function backToField(){restoreHero();closeAll();hud()}
+function backToField(){restoreHero();closeAll();hud();G.spkN=null}
 function npcTrigUI(n){$('#nChaseRow').hidden=n.move!=='chase';$('#nRangeL').hidden=(n.trig||'talk')!=='near';$('#nTrigNote').hidden=(n.trig||'talk')==='talk'}
 function npcTalkAt(x,y){return G.npcs.find(n=>!n.prop&&(npcCovers(n,x,y)||(n.mv&&n.mv.tx===x&&n.mv.ty===y)))}
 function npcFront(x,y,d){const[dx,dy]=DIRS[d];let n=npcTalkAt(x+dx,y+dy);if(!n&&(TILES[tileAt(x+dx,y+dy)]||{}).ctr)n=npcTalkAt(x+2*dx,y+2*dy);return n}
@@ -2683,7 +2688,7 @@ function talk(){const S=G.S;let n=npcFront(S.x,S.y,S.dir);
   if(!n){say([J('周りには誰もいない。','주위에 아무도 없다.')],backToField);return}
   talkTo(n)}
 function talkTo(n){const S=G.S;if(n&&n.roar==='talk'&&n.bimg2&&n.roarSe)sfx(n.roarSe);
-  if(!n.mv)n.dir=[3,2,1,0][S.dir];G.talkN=n.id;
+  if(!n.mv)n.dir=[3,2,1,0][S.dir];G.talkN=n.id;G.spkN=n.sysWho&&!['talk','battle','event'].includes(n.type||'talk')?n:null;SYS_OUT.clear();
   // 条件つきの会話：上から順に調べ、合った最初のものを使う
   const doneKey=v=>`np:${n.id}:${v.id}`;
   cntOf().talk[n.id]=(+cntOf().talk[n.id]||0)+1;
@@ -2748,7 +2753,7 @@ function take(k,n=1){takeRaw(k,n);refreshNpcs()}
 function giveRaw(k,n=1){const S=G.S;if(isGear(k)){const g=GEAR[k[0]],i=+k.slice(1);S[g.own]=S[g.own]||[];if(!S[g.own].includes(i))S[g.own].push(i)}else S.bag[k]=Math.min(99,(S.bag[k]||0)+n)}
 function takeRaw(k,n=1){const S=G.S;if(isGear(k)){if(S.plus)delete S.plus[k];const g=GEAR[k[0]],i=+k.slice(1);S[g.own]=(S[g.own]||[]).filter(x=>x!==i);if(S[g.eq]===i)S[g.eq]=0}else{S.bag[k]=(S.bag[k]||0)-n;if(S.bag[k]<=0)delete S.bag[k]}}
 const bagHud=()=>{$('#hud').innerHTML=J(`<span>持ち物</span><span>${bagKinds()}/${bagMax()}</span>`,`<span>소지품</span><span>${bagKinds()}/${bagMax()}</span>`)};
-const note=t=>{const m=$('#msg');m.innerHTML=pageHTML(t);m.hidden=false};
+const note=noteShow;
 // 一覧の窓：メッセージ窓が出ていればその上で止め、カーソルが隠れないようにスクロールする。続きがあれば▲▼を出す
 function fitList(el){const L=el.querySelector('.lst');if(!L)return;
   // 戦闘中の一覧は左下の決まった場所（CSS）。位置や大きさの計算はしない
@@ -2870,7 +2875,7 @@ function search(){const S=G.S,M=RM(),m=M.map,[dx,dy]=DIRS[S.dir];
 const stoneKey=()=>{const i=P.items.findIndex(x=>x.name==='強化石');return 'i'+(i<0?0:i)};
 function smith(n,pages){const S=G.S,el=$('#hud'),sk=n.stone||stoneKey(),sn=keyName(sk);S.plus=S.plus||{};
   const show=()=>{el.innerHTML=J(`<span>お金</span><span>${S.gold}</span><span>${esc(sn)}</span><span>${S.bag[sk]||0}</span>`,`<span>돈</span><span>${S.gold}</span><span>${esc(sn)}</span><span>${S.bag[sk]||0}</span>`)};const fresh=()=>{closeAll();show();G.mode='menu'};
-  const note=t=>{const m=$('#msg');m.innerHTML=pageHTML(t);m.hidden=false};
+  const note=noteShow;
   const cost=k=>{const p=+S.plus[k]||0;return{gold:(n.smithGold==null?50:+n.smithGold)*(p+1),st:1+Math.floor(p/3)}};let ci=0;
   const list=()=>{fresh();const L=allGear().filter(k=>plusMax(k[0],keyObj(k))>0);if(!L.length){say([sysText(n,'none')],backToField);return}note(sysText(n,'menu'));
     menu($('#sub'),L.map(k=>{const p=+S.plus[k]||0,mx=plusMax(k[0],keyObj(k)),c=cost(k);return{t:p>=mx?J(`${keyName(k)}　（上限）`,`${keyName(k)}　(한계)`):J(`${keyName(k)}　${c.gold}両・${c.st}個`,`${keyName(k)}　${c.gold}냥・${c.st}개`),key:k}}),j=>{ci=j;const k=L[j],x=keyObj(k),t=k[0],p=+S.plus[k]||0,mx=plusMax(t,x);fresh();
@@ -2883,7 +2888,7 @@ function smith(n,pages){const S=G.S,el=$('#hud'),sk=n.stone||stoneKey(),sn=keyNa
   show();if(pages.some(hasAny))say(pages,list);else list()}
 function exchange(n,pages){const S=G.S,el=$('#hud'),ck=n.coin||'i0',cn=keyName(ck)||'？',have=()=>S.bag[ck]||0;
   const show=()=>{el.innerHTML=`<span>${esc(cn)}</span><span>${have()}</span>`};const fresh=()=>{closeAll();show();G.mode='menu'};
-  const note=t=>{const m=$('#msg');m.innerHTML=pageHTML(t);m.hidden=false};
+  const note=noteShow;
   const prizes=(n.prizes||[]).map(z=>({...z,g:goodsList().find(g=>g.key===z.key)})).filter(z=>z.g);let ci=0;
   const bye=()=>{fresh();say([sysText(n,'bye',{coin:cn})],backToField)};
   const list=()=>{fresh();if(!prizes.length){say([sysText(n,'none')],backToField);return}note(sysText(n,'menu',{coin:cn,n:have()}));
@@ -2895,7 +2900,7 @@ function exchange(n,pages){const S=G.S,el=$('#hud'),ck=n.coin||'i0',cn=keyName(c
 function shop(n,pages){const S=G.S,el=$('#hud');
   const gold=()=>{el.innerHTML=J(`<span>お金</span><span>${S.gold}</span>`,`<span>돈</span><span>${S.gold}</span>`)};
   const fresh=()=>{closeAll();gold();G.mode='menu'};
-  const note=t=>{const m=$('#msg');m.innerHTML=pageHTML(t);m.hidden=false};
+  const note=noteShow;
   const goods=(n.goods||[]).map(k=>goodsList().find(g=>g.key===k)).filter(Boolean);let bi=0,si=0;// 一覧のカーソル位置を覚えておく
   const bye=()=>{fresh();say([sysText(n,'bye')],backToField)};
   const main=()=>{fresh();note(sysText(n,'menu'));menu($('#sub'),[{t:J('買う','산다')},{t:J('売る','판다')},{t:J('やめる','그만둔다')}],i=>[buy,sell,bye][i](),bye)};
