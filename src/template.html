@@ -2265,8 +2265,8 @@ let docSel='',docPg=0;
 function renderDocs(){const sel=$('#docSel');if(!sel)return;P.docs=P.docs||[];const D=P.docs;if(!D.some(d=>d.id===docSel))docSel=(D[0]||{}).id||'';const d=docById(docSel);
   sel.innerHTML=D.length?D.map(x=>`<option value="${esc(x.id)}"${x.id===docSel?' selected':''}>${esc(x.name||x.title||'（名前なし）')}（${(READ_STYLES.find(r=>r[0]===x.style)||['','手紙'])[1]}）</option>`).join(''):'<option>（まだありません）</option>';$('#docDup').hidden=!d;
   if(!d){$('#docEd').innerHTML='<p class="note" style="margin:0">「文書を追加」で作ります。</p>';return}
-  $('#docEd').innerHTML=`<label>名前（一覧で見分けるため。ゲームには出ません）<input data-doc="name" value="${esc(d.name||'')}"></label>
-   <div class="row" style="gap:6px"><label>見た目<select data-doc="style">${READ_STYLES.map(([k,n])=>`<option value="${k}"${(d.style||'letter')===k?' selected':''}>${n}</option>`).join('')}</select></label><label style="flex:1">題<input data-doc="title" value="${esc(d.title||'')}" placeholder="なしでもよい"></label></div>
+  $('#docEd').innerHTML=`<label style="display:grid;gap:2px">名前（一覧で見分けるため。ゲームには出ません）<input data-doc="name" value="${esc(d.name||'')}" style="width:100%;box-sizing:border-box"></label>
+   <div style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center"><span>見た目</span><select data-doc="style" style="width:100%;min-width:0">${READ_STYLES.map(([k,n])=>`<option value="${k}"${(d.style||'letter')===k?' selected':''}>${n}</option>`).join('')}</select><span>題</span><input data-doc="title" value="${esc(d.title||'')}" placeholder="なしでもよい" style="width:100%;min-width:0;box-sizing:border-box"></div>
    <div id="docPv" style="max-width:420px"></div>
    <div class="row" style="gap:6px;align-items:center"><button type="button" data-docpg="-1" aria-label="前のページ">◀</button><span id="docPgL" class="note" style="margin:0;flex:1;text-align:center"></span><button type="button" data-docpg="1" aria-label="次のページ">▶</button></div>
    <p id="docWarn" class="note" style="margin:0;color:#ffb347"></p>
