@@ -2257,17 +2257,19 @@ const cszSel=(a,v)=>`<select ${a} aria-label="大きさ"><option value=""${!v?' 
 let rsKind='book';
 function renderReadSkins(){const k0=$('#rsKind');if(!k0)return;k0.innerHTML=READ_STYLES.map(([k,n])=>`<option value="${k}"${k===rsKind?' selected':''}>${n}${(P.readSkin||{})[k]?'（変更あり）':''}</option>`).join('');
   const sk=(P.readSkin||{})[rsKind]||{},pv=$('#rsPv'),t1='聴け、いまだ記憶に新しき夜の歌を。\n魔王が世を覆い、大地が絶望に凍てついた時、八人の勇者が立ち上がる。',t2='鋼と祈りの果てに魔王は討たれ、闇は晴れた。\nかくてこの世に平和は還り、いま吹く穏やかな風は、その誉れを語り継ぐ。';
-  pv.innerHTML=sk.spread?`<div class="rdpv ${rsKind}"><div class="rbs"><div class="rb"><div class="rt">八人の勇者</div>${t1}</div><div class="rb">${t2}</div></div><div class="rp">1-2 / 2　×</div></div>`:`<div class="rdpv ${rsKind}"><div class="rt">八人の勇者</div><div class="rb">${t1}</div><div class="rp">1 / 2　▼</div></div>`;readSkin(pv.firstChild,rsKind);
+  const pa=`<div class="rb"><div class="rt">八人の勇者</div>${t1}</div>`,pb=`<div class="rb">${t2}</div>`;
+  pv.innerHTML=sk.spread?`<div class="rdpv ${rsKind}"><div class="rbs">${sk.rtl?pb+pa:pa+pb}</div><div class="rp">1-2 / 2　×</div></div>`:`<div class="rdpv ${rsKind}"><div class="rt">八人の勇者</div><div class="rb">${t1}</div><div class="rp">1 / 2　▼</div></div>`;readSkin(pv.firstChild,rsKind);
   $('#rsBox').innerHTML=`<div class="row" style="gap:6px"><button type="button" id="rsImg">紙の絵を読み込む</button>${sk.asset?'<button type="button" id="rsImgDel">絵を外す</button>':''}<input type="file" id="rsFile" accept="image/*" hidden></div>
    <div class="row" style="gap:6px 14px;align-items:center"><label style="display:flex;gap:6px;align-items:center">文字の色<input type="color" data-rs="col" value="${esc(sk.col||'#2e2418')}" style="width:3em;padding:0"></label>${sk.col?'<button type="button" data-rsclr="col">色を元に戻す</button>':''}
    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-rs="noBorder"${sk.noBorder?' checked':''} style="width:auto">枠を消す</label></div>
    <label>余白<input type="range" min="2" max="14" step="1" data-rs="pad" value="${sk.pad!=null?+sk.pad:4}"></label>
    <label>文字の大きさ <b id="rsFsV">${sk.fs?+sk.fs:100}%</b><input type="range" min="50" max="130" step="5" data-rs="fs" value="${sk.fs?+sk.fs:100}"></label>
-   <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-rs="spread"${sk.spread?' checked':''} style="width:auto">見開きで読む（左右に1ページずつ。題は左のページの上に出る）</label>
+   <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-rs="spread"${sk.spread?' checked':''} style="width:auto">見開きで読む（左右に1ページずつ。題は1ページ目の上に出る）</label>
+   ${sk.spread?`<label>1ページ目<select data-rs="rtl"><option value=""${!sk.rtl?' selected':''}>左のページから（横書きの本）</option><option value="1"${sk.rtl?' selected':''}>右のページから（和書のように）</option></select></label>`:''}
    ${(P.readSkin||{})[rsKind]?'<div><button type="button" id="rsReset">この見た目を最初に戻す</button></div>':''}`}
 $('#rsKind').onchange=e=>{rsKind=e.target.value;renderReadSkins()};
 const rsGet=()=>{P.readSkin=P.readSkin||{};return P.readSkin[rsKind]=P.readSkin[rsKind]||{}};
-$('#data').addEventListener('input',e=>{const t=e.target,k=t.dataset.rs;if(!k)return;const sk=rsGet();if(k==='noBorder'||k==='spread'){if(t.checked)sk[k]=true;else delete sk[k];if(k==='spread'&&t.checked&&!sk.fs)sk.fs=80}else if(k==='pad')sk.pad=+t.value;else if(k==='fs'){if(+t.value===100)delete sk.fs;else sk.fs=+t.value;$('#rsFsV').textContent=t.value+'%'}else sk[k]=t.value;save();if(k==='noBorder'||k==='spread'){renderReadSkins();return}const pv=$('#rsPv').firstChild;if(pv)readSkin(pv,rsKind)});
+$('#data').addEventListener('input',e=>{const t=e.target,k=t.dataset.rs;if(!k)return;const sk=rsGet();if(k==='noBorder'||k==='spread'){if(t.checked)sk[k]=true;else delete sk[k];if(k==='spread'&&t.checked&&!sk.fs)sk.fs=80}else if(k==='rtl'){if(t.value)sk.rtl=true;else delete sk.rtl;save();renderReadSkins();return}else if(k==='pad')sk.pad=+t.value;else if(k==='fs'){if(+t.value===100)delete sk.fs;else sk.fs=+t.value;$('#rsFsV').textContent=t.value+'%'}else sk[k]=t.value;save();if(k==='noBorder'||k==='spread'){renderReadSkins();return}const pv=$('#rsPv').firstChild;if(pv)readSkin(pv,rsKind)});
 $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='rsImg'){$('#rsFile').click()}
   else if(b.id==='rsImgDel'){const sk=rsGet();if(sk.asset){dropAsset(sk.asset);delete sk.asset}save();renderReadSkins()}
@@ -2484,7 +2486,8 @@ function readSkin(el,k){const sk=(P.readSkin||{})[k]||{},u=sk.asset&&asset(sk.as
 function readDoc(p,done){const el=$('#readw'),pages=String(p.text||'').split(/\n\s*-{3,}\s*\n/).map(x=>fill(x).replace(/^\n+|\n+$/g,'')).filter(x=>x.length);if(!pages.length){done&&done();return}
   const kind=READ_STYLES.some(([k])=>k===p.style)?p.style:'letter',sk=(P.readSkin||{})[kind]||{},st=sk.spread?2:1;
   let i=0;const show=()=>{el.className=kind;readSkin(el,kind);const n=pages.length,last=i+st>=n;
-    el.innerHTML=st===2?`<div class="rbs"><div class="rb">${p.title&&i===0?`<div class="rt">${esc(fill(p.title))}</div>`:''}${esc(pages[i])}</div><div class="rb">${esc(pages[i+1]||'')}</div></div><div class="rp">${n>1?`${i+1}${pages[i+1]!=null?'-'+(i+2):''} / ${n}　`:''}${last?'×':'▼'}</div>`
+    const A=`<div class="rb">${p.title&&i===0?`<div class="rt">${esc(fill(p.title))}</div>`:''}${esc(pages[i])}</div>`,B=`<div class="rb">${esc(pages[i+1]||'')}</div>`;
+    el.innerHTML=st===2?`<div class="rbs">${sk.rtl?B+A:A+B}</div><div class="rp">${n>1?`${i+1}${pages[i+1]!=null?'-'+(i+2):''} / ${n}　`:''}${last?'×':'▼'}</div>`
       :`${p.title?`<div class="rt">${esc(fill(p.title))}</div>`:''}<div class="rb">${esc(pages[i])}</div><div class="rp">${n>1?`${i+1} / ${n}　`:''}${last?'×':'▼'}</div>`;readSkin(el,kind);el.hidden=false};
   const w={el,key(k){if(k==='left'||k==='up'){if(i>0){i=Math.max(0,i-st);sfx('cursor');show()}return}if(k==='ok'||k==='right'||k==='down'||k==='cancel'){if(k!=='cancel'&&i+st<pages.length){i+=st;sfx('cursor');show();return}el.hidden=true;pop();done&&done()}}};
   el.onclick=()=>{if(top()===w)w.key('ok')};sfx('ok');ui.stack.push(w);show()}
