@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 192）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 193）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -130,3 +130,4 @@
 - v190: #zPin「📌 固定」。body.mpin で .mapwrap を position:sticky top:0。高さは camView で スマホ42%/PC70% に抑える。下の説明文は隠す。状態は localStorage 'rpgmaker-pin'。理由：ユーザー提案「上段にマップ、下段でタイルをスクロール」。専用マップ編集機ができるまでのつなぎ。
 - v191: マップ下の操作説明を <details class="mhint"> に畳んだ。理由：邪魔だが消すのは惜しい（ユーザー）。他の長い説明文も同じく畳む候補。将来の説明書タブにも載せる予定。
 - v192: 説明書タブ（data-tab=manual）。中身は src/manual.json {intro, chapters:[{id,title,secs:[{h,body,note}]}]}、build.py が __MANUAL__ に埋め込む。body/note は \n で段落。note は「注」＝ユーザーが実際に作って分かったこと（曹操の孫子注にならう、ユーザー発案）。注は私が会話から下書き→ユーザーが直す方針。openManual(id)／[data-manjump]で章へ飛ぶ。章を増やすときは manual.json に足すだけ。作りながらバグも直していく方針。
+- v193: 料理＝道具 kind 8。列 msteps（効き目の歩数）、x.fx（FXT と同じ効果、fxEditorHTML を流用）、val>0 ならHP回復。食べると actor.meal={name,fx,steps}（満腹：1人1つ、上書き）。gearOn() に meal を含めるので fxSum の全効果がそのまま効く。歩数は afterStep→mealStep で全員分減らし、0で meal=null と withActor(a,applyBonus)。切れた知らせは出入口マスの上なら G.mealMsg に回して次の歩で出す（ワープを止めないため）。ステータス基本ページに「料理（残りN歩）」。fxText/mealText で効果を文章に。理由：回復はポーションと魔法があるので食べ物は持続強化で差別化（ユーザー発案）、満腹でバランス制御（ユーザー決定）。
