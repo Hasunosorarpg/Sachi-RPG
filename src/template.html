@@ -1207,7 +1207,9 @@ const NPC_TYPES={
       wdNone:['何も預けていないとき','まだ何も預かっておらんよ。'],have:['同じ武器を持っているとき','同じ物をもう持っておるようじゃな。'],
       full:['持ちきれないとき','それ以上は持ちきれんじゃろう。'],bye:['帰るとき','またいつでも来るがよい。']}}};
 // 種類ごとのシステムメッセージ。NPCで書き換えていればそれを、なければ標準を使う
-function sysText(n,key,vars={}){const t=(NPC_TYPES[n.type]||{}).texts||{},v=(n.sys&&n.sys[key]!=null&&n.sys[key]!=='')?n.sys[key]:((t[key]||[])[1]||'');
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.glang)return;if(t.value)P.lang=t.value;else delete P.lang;save();G.ver=-1});
+const SYS_KO={"inn.ask": "하룻밤에 {値段} 냥입니다.\n묵고 가시겠습니까?", "inn.poor": "어머, 숙박비가 모자라시네요.", "inn.rest": "푹 쉬었다.\nHP와 MP가 완전히 회복되었다.", "inn.bye": "또 오시기를 기다리겠습니다.", "clinic.menu": "어디를 봐 드릴까요?", "clinic.none": "어디도 아픈 데가 없는 것 같군요.\n몸조심하세요.", "clinic.poor": "치료비가 모자라는 것 같군요.", "clinic.done": "{状態}을(를) 고쳤습니다.\n몸조심하세요.", "clinic.bye": "몸조심하세요.", "smith.menu": "무엇을 단련할까?", "smith.ask": "{品物}을(를) 단련하려면\n{値段}냥과 {集める物} {数}개다. 괜찮나?", "smith.done": "좋아, 완성됐다!", "smith.max": "그건 더 이상 단련할 수 없어.", "smith.poor": "{集める物}이나 돈이 모자라는군.", "smith.none": "단련할 수 있는 물건을 가지고 있지 않은 것 같군.", "smith.evolve": "이, 이럴 수가……!\n{品物}이(가) 다시 태어났다!", "smith.bye": "또 와라.", "exchange.menu": "{集める物}을(를) {数}장 가지고 계시네요.\n무엇과 교환하시겠어요?", "exchange.ask": "{品物}은(는) {値段}장입니다.\n교환하시겠어요?", "exchange.done": "자, 여기 있습니다!", "exchange.poor": "{集める物}이(가) 모자라는 것 같네요.", "exchange.none": "지금은 교환할 수 있는 경품이 없습니다.", "exchange.have": "그건 이미 가지고 계시네요.", "exchange.full": "더 이상은 가질 수 없겠네요.", "exchange.bagfull": "어머, 소지품이 가득 찬 것 같네요.", "exchange.bye": "또 모아 오세요.", "shop.menu": "무엇을 도와드릴까요?", "shop.buyList": "어느 것으로 하시겠어요?", "shop.buyAsk": "{品物}은(는) {値段}입니다.\n사시겠어요?", "shop.bought": "감사합니다!", "shop.poor": "어머, 돈이 모자라시네요.", "shop.have": "그건 이미 가지고 계시네요.", "shop.full": "더 이상은 가질 수 없겠네요.", "shop.bagfull": "어머, 소지품이 가득 찬 것 같네요.", "shop.empty": "공교롭게도 지금은 팔 물건이 없습니다.", "shop.sellList": "어느 것을 파시겠어요?", "shop.sellAsk": "{品物}이라면 {値段}에 사 드리겠습니다.\n파시겠어요?", "shop.sold": "감사합니다!", "shop.cantSell": "그건 사 드릴 수 없네요.", "shop.nothing": "파실 수 있는 물건이 없는 것 같네요.", "shop.bye": "또 오시기를 기다리겠습니다.", "record.exp": "{名前}님이 다음 레벨이 되려면\n앞으로 {経験値}의 경험이 필요하군요.", "record.max": "더 이상 가르쳐 드릴 것이 없습니다.", "record.ask": "여행 기록을 남기고 가시겠습니까?", "record.slot": "어느 기록장에 적을까요?", "record.over": "이 기록장에는 이전 기록이 있습니다.\n덮어써도 괜찮겠습니까?", "record.done": "확실히 기록했습니다.", "record.quit": "여행을 여기서 중단하고\n타이틀로 돌아가시겠습니까?", "record.bye": "가시는 길 조심하세요.", "store.menu": "맡기겠나? 찾아가겠나?", "store.depList": "무엇을 맡기겠나?", "store.depNum": "{品物}을(를) 몇 개 맡기겠나?", "store.deposited": "{品物}, 확실히 맡았네.", "store.depNone": "맡길 만한 물건은 가지고 있지 않은 것 같군.", "store.wdList": "어느 것을 돌려줄까?", "store.wdNum": "{品物}을(를) 몇 개 가져가겠나?", "store.returned": "{品物}을(를) 돌려주었네.", "store.wdNone": "아직 아무것도 맡지 않았네.", "store.have": "같은 물건을 이미 가지고 있는 것 같군.", "store.full": "더 이상은 가질 수 없을 걸세.", "store.bye": "언제든지 또 오게."};
+function sysText(n,key,vars={}){const t=(NPC_TYPES[n.type]||{}).texts||{},v=(n.sys&&n.sys[key]!=null&&n.sys[key]!=='')?n.sys[key]:((KO()&&SYS_KO[n.type+'.'+key])||(t[key]||[])[1]||'');
   return v.replace(/\{経験値\}/g,vars.exp??'').replace(/\{値段\}/g,vars.price??'').replace(/\{品物\}/g,vars.item??'').replace(/\{状態\}/g,vars.st??'').replace(/\{数\}/g,vars.n??'').replace(/\{集める物\}/g,vars.coin??'')}
 // 設定項目ごとの、初期値と編集欄
 const NPC_FIELDS={
@@ -1697,6 +1699,8 @@ function renderDB(){applyWinTheme();renderTowns();renderRecipes();renderEffects(
       <div style="display:grid;gap:6px;margin:6px 0"><label>窓の色（会話・メニューなどの窓）<select data-wint="k">${WIN_THEMES.map(([k,n])=>`<option value="${k}"${((P.winTheme||{}).k||'black')===k?' selected':''}>${n}</option>`).join('')}</select></label>
        ${(P.winTheme||{}).k==='custom'?`<div class="row" style="gap:6px 12px;align-items:center"><label style="display:flex;gap:6px;align-items:center">上の色<input type="color" data-wint="c1" value="${esc(P.winTheme.c1||'#1c2878')}" style="width:3em;padding:0"></label><label style="display:flex;gap:6px;align-items:center">下の色<input type="color" data-wint="c2" value="${esc(P.winTheme.c2||'#080a30')}" style="width:3em;padding:0"></label><select data-wint="dir"><option value="180deg"${(P.winTheme.dir||'180deg')==='180deg'?' selected':''}>上から下へ</option><option value="90deg"${P.winTheme.dir==='90deg'?' selected':''}>左から右へ</option><option value="135deg"${P.winTheme.dir==='135deg'?' selected':''}>斜めに</option></select></div>`:''}
        <div id="winPv" style="position:relative;height:64px;max-width:360px"><div class="gw" style="inset:0;display:flex;align-items:center;padding:0 14px">サチ：「この色なら、文字も読みやすいね。」</div></div></div>
+      <label>ゲームの言語（システムの文）／ 게임 언어 (시스템 메시지)<select data-glang="1"><option value=""${P.lang!=='ko'?' selected':''}>日本語</option><option value="ko"${P.lang==='ko'?' selected':''}>한국어</option></select></label>
+      <p class="note" style="margin:0">メニュー・戦闘・道具などの決まった文の言語です。会話や名前は自分で書いた言葉のまま出ます。<br>메뉴・전투・도구 등 정해진 문장의 언어입니다. 대화와 이름은 직접 쓴 그대로 나옵니다. 한글이 보이는 폰트는 아래 「ゲームのフォント」에서 읽어 들일 수 있습니다.</p>
       <div style="display:grid;gap:6px;margin:6px 0"><span>ゲームのフォント（1つだけ）</span>
        ${P.gfont&&P.gfont.asset?`<div class="row" style="gap:6px;align-items:center"><b style="flex:1;min-width:8em">${esc(P.gfont.name||'フォント')}（${(+P.gfont.size||0)>=1048576?((+P.gfont.size)/1048576).toFixed(1)+'MB':Math.ceil((+P.gfont.size||0)/1024)+'KB'}）</b><button type="button" id="gfDel">外す</button></div>
        <label>使う所<select data-gf="scope"><option value="docs"${(P.gfont.scope||'docs')==='docs'?' selected':''}>手紙・本だけ</option><option value="talk"${P.gfont.scope==='talk'?' selected':''}>会話と手紙・本</option><option value="all"${P.gfont.scope==='all'?' selected':''}>ゲーム全体（メニューも）</option></select></label>
@@ -2275,12 +2279,12 @@ function townDevelop(id,done){const S=G.S,t=townById(id),gold=()=>{$('#hud').cla
   const ask=()=>{closeAll();gold();G.mode='menu';const m=$('#msg');m.innerHTML=pageHTML({text:`${t.name}をどう発展させますか？`});m.hidden=false;
     menu($('#sub'),[...opts.map(o=>({t:`${o.label||o.name}（${townCost(o)}）`})),{t:'やめる'}],j=>{if(j>=opts.length){say(['またいつでも相談してくれ。'],done);return}const o=opts[j];
       const lack=(+o.gold&&S.gold<+o.gold)||(o.k1&&haveN(o.k1)<(+o.n1||1))||(o.k2&&haveN(o.k2)<(+o.n2||1));
-      if(lack){say([{text:`${o.label||o.name}には、${townCost(o)}が必要だ。\nまだ足りない。`,se:'buzzer'}],done);return}
+      if(lack){say([{text:J(`${o.label||o.name}には、${townCost(o)}が必要だ。\nまだ足りない。`,`${o.label||o.name}에는 ${ki(townCost(o))} 필요하다.\n아직 부족하다.`),se:'buzzer'}],done);return}
       S.gold-=(+o.gold||0);if(o.k1)take(o.k1,+o.n1||1);if(o.k2)take(o.k2,+o.n2||1);gold();S.townSt=S.townSt||{};S.townSt[id]=o.id;applyTowns();refreshNpcs();
-      say([{text:o.msg?fill(o.msg):`${t.name}は「${o.name}」になった！`,se:'get'},...checkTitles([])],done)},()=>say(['またいつでも相談してくれ。'],done))};ask()}
+      say([{text:o.msg?fill(o.msg):J(`${t.name}は「${o.name}」になった！`,`${ke(t.name)} 「${o.name}」${pj(o.name,'이','가')} 되었다!`),se:'get'},...checkTitles([])],done)},()=>say([J('またいつでも相談してくれ。','언제든지 또 상담하러 와 줘.')],done))};ask()}
 const haveN=k=>isGear(k)?(hasItem(k)?1:0):+(G.S.bag||{})[k]||0;
 // 試作版155：調合。P.recipes=[{id,out,outN,ins:[{k,n}],place:''(どこでも)|'場所の名前',flag:''(覚える条件)}]
-const craftLabel=()=>(P.craftName||'').trim()||'調合';
+const craftLabel=()=>(P.craftName||'').trim()||J('調合','조합');
 function recipesAt(place){return (P.recipes||[]).filter(r=>r.out&&(r.place||'')===(place||'')&&(!r.flag||(G.S.flags||[]).includes(r.flag)))}
 // 試作版157：調合のレベル。P.craftLv={on,max,need,base,up,down,fail}。S.craftLv/S.craftExp
 // 試作版183：窓の色（P.winTheme={k,c1,c2,dir}）。.gw の背景を CSS 変数 --gwbg で差し替える。文字が読めるよう、どれも暗めでほぼ不透明
@@ -2300,23 +2304,23 @@ function craftLvNow(){return Math.max(1,+(G.S&&G.S.craftLv)||1)}
 function craftRate(r){const c=CL();if(!c.on)return 100;const d=craftLvNow()-Math.max(1,+r.lv||1);return Math.max(5,Math.min(100,(+c.base||0)+(d>=0?d*(+c.up||0):d*(+c.down||0))+fxSum('craft')))}
 function craftExpNeed(lv){const c=CL(),n=+c.need||5;return Math.max(1,Math.round(c.curve==='sq'?n*lv*lv:c.curve==='exp'?n*Math.pow(1.6,lv-1):n*lv))}
 function craftGainExp(n,out){const c=CL(),S=G.S;if(!c.on)return;S.craftLv=craftLvNow();if(S.craftLv>=(+c.max||10))return;S.craftExp=(+S.craftExp||0)+n;
-  while(S.craftLv<(+c.max||10)&&S.craftExp>=craftExpNeed(S.craftLv)){S.craftExp-=craftExpNeed(S.craftLv);S.craftLv++;out.push({text:`${craftLabel()}の腕が上がった！（レベル${S.craftLv}）`,se:'levelup'})}}
+  while(S.craftLv<(+c.max||10)&&S.craftExp>=craftExpNeed(S.craftLv)){S.craftExp-=craftExpNeed(S.craftLv);S.craftLv++;out.push({text:J(`${craftLabel()}の腕が上がった！（レベル${S.craftLv}）`,`${craftLabel()} 실력이 올랐다! (레벨 ${S.craftLv})`),se:'levelup'})}}
 function recipeOK(r){return (r.ins||[]).every(x=>!x.k||haveN(x.k)>=(+x.n||1))}
 function craftMenu(place,done,start=0){const L=recipesAt(place),d=$('#desc');done=done||backToField;
-  if(!L.length){say([place?'ここで作れる物はまだない。':'作り方をまだ知らない。'],done);return}
+  if(!L.length){say([place?J('ここで作れる物はまだない。','여기서 만들 수 있는 것은 아직 없다.'):J('作り方をまだ知らない。','아직 만드는 법을 모른다.')],done);return}
   closeAll();G.mode='menu';$('#hud').classList.remove('pty');$('#hud').innerHTML=CL().on?`<span>${esc(craftLabel())}</span><span>Lv${craftLvNow()}</span>`:`<span>${esc(place||craftLabel())}</span><span>${L.length}</span>`;
-  const nm=r=>keyName(r.out)+((+r.outN||1)>1?'×'+(+r.outN||1):''),mat=r=>(r.ins||[]).filter(x=>x.k).map(x=>`${keyName(x.k)} ${haveN(x.k)}/${+x.n||1}`).join('　')||'材料なし';
-  const showD=i=>{const r=L[i];if(!r){d.hidden=true;return}d.textContent='材料：'+mat(r)+(CL().on?`\n成功率：${craftRate(r)}%`:'');d.hidden=false;d.classList.remove('bt');d.style.left='';d.style.right='';d.style.top='';d.style.bottom='3%'};
+  const nm=r=>keyName(r.out)+((+r.outN||1)>1?'×'+(+r.outN||1):''),mat=r=>(r.ins||[]).filter(x=>x.k).map(x=>`${keyName(x.k)} ${haveN(x.k)}/${+x.n||1}`).join('　')||J('材料なし','재료 없음');
+  const showD=i=>{const r=L[i];if(!r){d.hidden=true;return}d.textContent=J('材料：','재료: ')+mat(r)+(CL().on?J(`\n成功率：${craftRate(r)}%`,`\n성공률: ${craftRate(r)}%`):'');d.hidden=false;d.classList.remove('bt');d.style.left='';d.style.right='';d.style.top='';d.style.bottom='3%'};
   const close=()=>{d.hidden=true;closeAll();hud();done()};
   const w=menu($('#sub'),L.map(r=>({t:(recipeOK(r)?'　':'×')+nm(r)})),i=>{const r=L[i];d.hidden=true;
-    if(!recipeOK(r)){say([{text:`${nm(r)}を作るには、材料が足りない。\n（${mat(r)}）`,se:'buzzer'}],()=>craftMenu(place,done,i));return}
+    if(!recipeOK(r)){say([{text:J(`${nm(r)}を作るには、材料が足りない。\n（${mat(r)}）`,`${ku(nm(r))} 만들려면 재료가 부족하다.\n(${mat(r)})`),se:'buzzer'}],()=>craftMenu(place,done,i));return}
     for(const x of r.ins||[])if(x.k)take(x.k,+x.n||1);const cnt=cntOf();cnt.crafts=(+cnt.crafts||0)+1;const c=CL(),ok=!c.on||Math.random()*100<craftRate(r),out=[];
     // 試作版165：調合事故。大事な物以外から何かがランダムにできる。レシピの「事故が起きない」か、できる物が大事な物なら起きない
     const A=P.craftAcc||{},pool=P.items.map((it,j)=>({it,k:'i'+j})).filter(o=>o.it.lock!=='key'&&o.k!==r.out);
     if(A.on&&!r.safe&&(keyObj(r.out)||{}).lock!=='key'&&pool.length&&Math.random()*100<(+A.rate||1)){const o=pool[Math.floor(Math.random()*pool.length)];give(o.k,1);cnt.craftAcc=(+cnt.craftAcc||0)+1;
-      out.push({text:`あれっ……？　何かがおかしい！`,se:'surprise'},{text:A.msg?fill(String(A.msg).replace(/\{作る物\}/g,keyName(r.out)).replace(/\{できた物\}/g,keyName(o.k))):`${keyName(r.out)}を作るつもりが、\n${keyName(o.k)}ができてしまった！`,se:A.se||'magic',cut:A.cut||'',cside:A.cside||'c',csz:A.csz||''});craftGainExp(1,out);checkTitles(out);say(out,()=>{battleCut(null);craftMenu(place,done,i)});return}
-    if(ok){give(r.out,+r.outN||1);cnt.craftsOk=(+cnt.craftsOk||0)+1;cnt.craftOk=cnt.craftOk||{};cnt.craftOk[r.out]=(+cnt.craftOk[r.out]||0)+(+r.outN||1);out.push({text:r.msg?fill(r.msg):`${nm(r)}を作った！`,se:r.se||'get',cut:r.cut||'',cside:r.cside||'l',csz:r.csz||''});craftGainExp(Math.max(0,r.exp==null?2:+r.exp),out)}
-    else{if(c.fail)give(c.fail,1);const F=P.craftFail||{};out.push({text:F.msg?fill(String(F.msg).replace(/\{作る物\}/g,keyName(r.out)).replace(/\{できた物\}/g,c.fail?keyName(c.fail):'')):`${keyName(r.out)}を作ろうとしたが、失敗してしまった……。${c.fail?`\n${keyName(c.fail)}ができた。`:''}`,se:F.se||'buzzer',cut:F.cut||'',cside:F.cside||'c',csz:F.csz||''});craftGainExp(1,out)}
+      out.push({text:J(`あれっ……？　何かがおかしい！`,`어라……?　뭔가 이상하다!`),se:'surprise'},{text:A.msg?fill(String(A.msg).replace(/\{作る物\}/g,keyName(r.out)).replace(/\{できた物\}/g,keyName(o.k))):J(`${keyName(r.out)}を作るつもりが、\n${keyName(o.k)}ができてしまった！`,`${ku(keyName(r.out))} 만들려고 했는데\n${ki(keyName(o.k))} 만들어져 버렸다!`),se:A.se||'magic',cut:A.cut||'',cside:A.cside||'c',csz:A.csz||''});craftGainExp(1,out);checkTitles(out);say(out,()=>{battleCut(null);craftMenu(place,done,i)});return}
+    if(ok){give(r.out,+r.outN||1);cnt.craftsOk=(+cnt.craftsOk||0)+1;cnt.craftOk=cnt.craftOk||{};cnt.craftOk[r.out]=(+cnt.craftOk[r.out]||0)+(+r.outN||1);out.push({text:r.msg?fill(r.msg):J(`${nm(r)}を作った！`,`${ku(nm(r))} 만들었다!`),se:r.se||'get',cut:r.cut||'',cside:r.cside||'l',csz:r.csz||''});craftGainExp(Math.max(0,r.exp==null?2:+r.exp),out)}
+    else{if(c.fail)give(c.fail,1);const F=P.craftFail||{};out.push({text:F.msg?fill(String(F.msg).replace(/\{作る物\}/g,keyName(r.out)).replace(/\{できた物\}/g,c.fail?keyName(c.fail):'')):J(`${keyName(r.out)}を作ろうとしたが、失敗してしまった……。${c.fail?`\n${keyName(c.fail)}ができた。`:''}`,`${ku(keyName(r.out))} 만들려고 했지만 실패하고 말았다…….${c.fail?`\n${ki(keyName(c.fail))} 만들어졌다.`:''}`),se:F.se||'buzzer',cut:F.cut||'',cside:F.cside||'c',csz:F.csz||''});craftGainExp(1,out)}
     checkTitles(out);say(out,()=>{battleCut(null);craftMenu(place,done,i)})},close,Math.min(start,L.length-1));
   const r0=w.render.bind(w);w.render=()=>{r0();showD(w.cur)};w.render()}
 let rcpSel=0;
@@ -2477,7 +2481,7 @@ $('#testBox')&&$('#testBox').addEventListener('change',e=>{const t=e.target,d=t.
   else if(d.tstf){TEST.flags=(TEST.flags||[]).filter(x=>x!==d.tstf);if(t.checked)TEST.flags.push(d.tstf);saveTest()}});
 $('#testBox')&&$('#testBox').addEventListener('click',e=>{if(e.target.id==='testNow'){G.S=null;G.E=null;newGame();G.ver=-1;enterPlay()}});
 function enterPlay(){renderTest();G.active=true;if(!G.S){if($('#title').hidden)titleScreen();else playBgm((P.bgm||{}).title||'')}else{sync();if(!G.E)playBgm(sceneBgm())}hud();if(!G.raf)G.raf=requestAnimationFrame(loop)}
-const W=()=>P.weapons[G.S.weapon]||{name:'素手',pow:0},AR=()=>(P.armors||[])[G.S.armor]||{name:'なし',def:0},AC=()=>(P.accs||[])[G.S.acc]||{name:'なし',mag:0},magT=()=>Math.floor(((+G.S.mag||0)+(+AC().mag||0)+plusBonus('c'))*statMul()),
+const W=()=>P.weapons[G.S.weapon]||{name:J('素手','맨손'),pow:0},AR=()=>(P.armors||[])[G.S.armor]||{name:J('なし','없음'),def:0},AC=()=>(P.accs||[])[G.S.acc]||{name:J('なし','없음'),mag:0},magT=()=>Math.floor(((+G.S.mag||0)+(+AC().mag||0)+plusBonus('c'))*statMul()),
   // 特技の威力：基本＋乱数＋魔力×倍率（回復は1/4）。合う種類が決まっていて、装備中の武器の種類が違えば半分
   skillPow=s=>{const S=G.S;let v=+s.base+r(+s.rnd)+Math.floor(magT()*(+s.mag||0)*(+s.heal?0.25:1))+Math.floor(atk()*(+s.atkr||0));const c=s.cats||[];if(c.length&&!c.includes(W().cat||(G.S.weapon?'':(P.wcats||[])[0])))v>>=1;return Math.max(0,v)},atk=()=>Math.floor((G.S.str+(+W().pow||0)+plusBonus('w'))*statMul()*(dying()?1+fxSum('desperate')/100:1)),def=()=>Math.floor((G.S.vit+(+AR().def||0)+plusBonus('a'))*statMul());
 const fill=t=>String(t).replaceAll('{名前}',G.S.name).replaceAll('{称号}',titleOf()).replace(/\{#([^}]+)\}/g,(m,nm)=>{const v=(P.vars||[]).find(x=>x.name===nm);return v?String(varVal(v.id)):m});
@@ -2505,6 +2509,14 @@ function free(x,y,self){const t=tileAt(x,y);const S0=G.S;
   const n=G.npcs.find(n=>npcSolid(n,x,y)||(n.mv&&n.mv.tx===x&&n.mv.ty===y));return !n||n===self}
 
 // ---- 窓（メニュー・メッセージ）
+// 試作版197：ゲーム中のシステム文の言語（P.lang：''＝日本語、'ko'＝韓国語）。J(日本語,韓国語)。pj＝韓国語の助詞（パッチムで選ぶ）
+function KO(){return typeof P!=='undefined'&&!!P&&P.lang==='ko'}
+function J(a,b){return KO()?b:a}
+function pj(w,a,b){const c=String(w==null?'':w).trim().slice(-1),k=c.charCodeAt(0);let f=null;const ro=a==='으로';
+  if(k>=0xAC00&&k<=0xD7A3){const t=(k-0xAC00)%28;f=ro?(t!==0&&t!==8):t!==0}else if(/[0-9]/.test(c))f=ro?'036'.includes(c):'013678'.includes(c);
+  return f==null?(ro?'(으)로':a+'('+b+')'):f?a:b}
+const ke=w=>w+pj(w,'은','는'),ki=w=>w+pj(w,'이','가'),ku=w=>w+pj(w,'을','를'),kr=w=>w+pj(w,'으로','로');
+const FXT_KO={pre:'선제공격 확률',noamb:'기습당하지 않음',flee:'도주 성공률',rare:'희귀 몬스터 출현율',enc:'적 조우율',crit:'회심의 일격 확률',double:'연속 공격 확률',drain:'피해 흡수',astate:'상태 이상 부여',elemup:'속성 위력',mpsave:'특기 MP 소비',desperate:'빈사 시 공격력',evade:'회피율',reflect:'피해 반사',guts:'근성',str:'힘',vit:'내구',spd:'민첩',mag:'마력',maxhp:'최대HP',maxmp:'최대MP',regen:'매 턴 HP 회복',regenmp:'매 턴 MP 회복',walk:'걸을 때마다 HP 회복',stat:'능력치',gold:'돈 획득',exp:'경험치 획득',drop:'드롭 확률',craft:'조합 성공률'};
 const FXT=[['pre','先制攻撃の確率 +%'],['noamb','奇襲されない',0],['flee','逃走の成功率 +%（100で必ず）'],['rare','レアモンスターの出現率 +%（100で2倍）'],['enc','敵と出会う確率 ±%（−50で半分、＋100で2倍）'],
   ['crit','会心の一撃の確率 +%'],['double','連続攻撃の確率 %'],['drain','与えた傷を吸収 %'],['astate','攻撃に状態異常をのせる 確率%',1,'state'],['elemup','属性の威力 +%',1,'elem'],
   ['mpsave','特技のMP消費 −%'],['desperate','瀕死のとき攻撃力 +%'],['evade','敵の攻撃をかわす確率 %'],['reflect','受けた傷を跳ね返す %'],['guts','根性（戦闘ごとに1回、HP1で耐える）',0],
@@ -2513,7 +2525,7 @@ const FXN=Object.fromEntries(FXT.map(x=>[x[0],x]));
 function applyBonus(){const S=G.S;if(!S)return;S.bonus=S.bonus||{};for(const k of ['str','vit','spd','mag','maxhp','maxmp']){const want=fxSum(k),had=+S.bonus[k]||0;if(want===had)continue;const d=want-had;S[k]=(+S[k]||0)+d;S.bonus[k]=want;
   if(k==='maxhp'){S.hp=Math.max(d>0?1:0,Math.min(S.maxhp,S.hp+(d>0?d:0)));if(S.hp<1&&S.maxhp>0)S.hp=1}if(k==='maxmp')S.mp=Math.max(0,Math.min(S.maxmp,S.mp+(d>0?d:0)))}}
 function gearOn(){return G.S?[W(),AR(),AC(),G.S.__view?null:curTitle(),G.S.meal&&G.S.meal.steps>0?G.S.meal:null].filter(Boolean):[]}
-function fxText(f){const d=FXN[f.t];if(!d)return'';let b=d[1].split(/[ （]/)[0];if(f.s)b=(f.t==='astate'?((stateOf(f.s)||{}).name||''):f.s)+'：'+b;if(d[2]===0)return b;const v=+f.v||0;return`${b}${v>=0?'+':''}${v}${/%/.test(d[1])?'%':''}`}
+function fxText(f){const d=FXN[f.t];if(!d)return'';let b=KO()&&FXT_KO[f.t]?FXT_KO[f.t]:d[1].split(/[ （]/)[0];if(f.s)b=(f.t==='astate'?((stateOf(f.s)||{}).name||''):f.s)+'：'+b;if(d[2]===0)return b;const v=+f.v||0;return`${b}${v>=0?'+':''}${v}${/%/.test(d[1])?'%':''}`}
 function mealText(m){return (m.fx||[]).map(fxText).filter(Boolean).join('・')}
 function fxList(t){const o=[];for(const g of gearOn())for(const f of g.fx||[])if(f.t===t)o.push(f);return o}
 function fxSum(t,sub){return fxList(t).filter(f=>sub==null||f.s===sub).reduce((a,f)=>a+(+f.v||0),0)}
@@ -2550,10 +2562,10 @@ function hud(){const S=heroS();if(!S)return;const L=partyActors();if(L.length>1&
   $('#hud').classList.remove('pty');withActor(S,()=>{applyBonus();const ps=(S.st||[]).length,dg=dying();$('#hud').hidden=false;$('#hud').innerHTML=`<span>HP</span><span${dg?' class="dng"':ps?' class="psn"':''}>${S.hp}</span><span>MP</span><span>${S.mp}</span>`})}
 // 状態異常をつける・治す
 function immuneBy(id){return [AC(),AR()].find(g=>(g.immune||[]).includes(id))}
-function blockState(id,cb){const g=immuneBy(id);if(!g||!stateOf(id))return false;cb(`\n${g.name}が${stateOf(id).name}を防いだ！`);return true}
+function blockState(id,cb){const g=immuneBy(id);if(!g||!stateOf(id))return false;cb(J(`\n${g.name}が${stateOf(id).name}を防いだ！`,`\n${ki(g.name)} ${ku(stateOf(id).name)} 막아냈다!`));return true}
 function addState(id){const S=G.S;if(!stateOf(id)||S.st.includes(id))return false;S.st.push(id);hud();return true}
 function cureState(id,msgs){const S=G.S;const b=S.st.length,had=S.st.some(x=>(stateOf(x)||{}).noequip),wasF=S.st.includes('faint');S.st=id?S.st.filter(x=>x!==id):S.st.filter(x=>x==='faint');if(wasF&&!S.st.includes('faint')&&S.hp<=0)S.hp=S.maxhp;const out=[];
-  if(had&&!S.st.some(x=>(stateOf(x)||{}).noequip))for(const t of Object.keys(GEAR)){const g=GEAR[t],x=P[g.list][S[g.eq]];if(S[g.eq]&&x&&x.cursed){S[g.eq]=0;out.push(`${x.name}が外れた。`)}}
+  if(had&&!S.st.some(x=>(stateOf(x)||{}).noequip))for(const t of Object.keys(GEAR)){const g=GEAR[t],x=P[g.list][S[g.eq]];if(S[g.eq]&&x&&x.cursed){S[g.eq]=0;out.push(J(`${x.name}が外れた。`,`${ki(x.name)} 풀렸다.`))}}
   hud();return msgs?out:S.st.length<b}
 function closeAll(){ui.stack=[];['#menu','#sub','#stat','#msg','#bpic','#title','#desc','#evbg','#readw'].forEach(s=>$(s).hidden=true);G.mode=G.E?'battle':'walk'}
 function pop(){const w=ui.stack.pop();if(w&&w.el){w.el.hidden=true}}
@@ -2620,26 +2632,26 @@ function readDoc(p,done){if(GF_PENDING){GF_READY.then(()=>readDoc(p,done));retur
 const sayLines=(lines,done)=>{const pg=[];for(let i=0;i<lines.length;i+=3)pg.push(lines.slice(i,i+3).join('\n'));say(pg,done)};
 
 // ---- フィールドのメニュー（原作と同じ6つ）
-const FIELD=['会話','状態','道具','特技','装備','調査','日記','称号','並び替え'];
+const FIELD_JA=['会話','状態','道具','特技','装備','調査','日記','称号','並び替え'],FIELD_KO=['대화','상태','도구','특기','장비','조사','일기','칭호','순서 변경'];
 function diaryMenu(){const S=G.S,el=$('#stat');
   const qs=(P.quests||[]).map(q=>({q,st:questState(q)})).filter(x=>x.st.i>=0),act=qs.filter(x=>!x.st.done),dn=qs.filter(x=>x.st.done);
   const qh=x=>`<div class="q"><b class="${x.st.done?'dn':''}">${x.st.done?'✔ ':'◆ '}${esc(x.q.name)}</b><p>${esc(fill(x.st.stage.text||''))}</p></div>`;
   const chunk=(a,n)=>{const o=[];for(let i=0;i<a.length;i+=n)o.push(a.slice(i,i+n));return o.length?o:[[]]};
-  const pages=[...chunk([...act,...dn],3).map((c,i,A)=>({t:`依頼（進行中 ${act.length}・達成 ${dn.length}）`,n:`${i+1}/${A.length}`,h:c.length?c.map(qh).join(''):'<p class="hint">まだ依頼はありません。</p>'})),
-    ...chunk((S.diary||[]).slice().reverse(),3).map((c,i,A)=>({t:`記録（${(S.diary||[]).length}）`,n:`${i+1}/${A.length}`,h:c.length?c.map(d=>`<div class="q"><small>${esc(d.map||'')}${d.min!=null?`　${Math.floor(d.min/60)}時間${d.min%60}分`:''}</small><p>${esc(d.t)}</p></div>`).join(''):'<p class="hint">まだ何も書いていません。</p>'}))];
+  const pages=[...chunk([...act,...dn],3).map((c,i,A)=>({t:J(`依頼（進行中 ${act.length}・達成 ${dn.length}）`,`의뢰 (진행 중 ${act.length}・달성 ${dn.length})`),n:`${i+1}/${A.length}`,h:c.length?c.map(qh).join(''):J('<p class="hint">まだ依頼はありません。</p>','<p class="hint">아직 의뢰가 없습니다.</p>')})),
+    ...chunk((S.diary||[]).slice().reverse(),3).map((c,i,A)=>({t:J(`記録（${(S.diary||[]).length}）`,`기록 (${(S.diary||[]).length})`),n:`${i+1}/${A.length}`,h:c.length?c.map(d=>J(`<div class="q"><small>${esc(d.map||'')}${d.min!=null?`　${Math.floor(d.min/60)}時間${d.min%60}分`:''}</small><p>${esc(d.t)}</p></div>`,`<div class="q"><small>${esc(d.map||'')}${d.min!=null?`　${Math.floor(d.min/60)}시간 ${d.min%60}분`:''}</small><p>${esc(d.t)}</p></div>`)).join(''):J('<p class="hint">まだ何も書いていません。</p>','<p class="hint">아직 아무것도 적지 않았습니다.</p>')}))];
   let pg=0;$('#menu').hidden=true;
-  const show=()=>{const p=pages[pg];el.classList.add('dy');el.classList.remove('pic');el.innerHTML=`<span class="st"><span>${p.t}</span><span>${p.n}</span></span>${p.h}<p class="hint">◀ ▶ でページ／ 決定・取消で閉じる</p>`;el.hidden=false;fitText(el)};
+  const show=()=>{const p=pages[pg];el.classList.add('dy');el.classList.remove('pic');el.innerHTML=J(`<span class="st"><span>${p.t}</span><span>${p.n}</span></span>${p.h}<p class="hint">◀ ▶ でページ／ 決定・取消で閉じる</p>`,`<span class="st"><span>${p.t}</span><span>${p.n}</span></span>${p.h}<p class="hint">◀ ▶ 페이지／ 결정・취소로 닫기</p>`);el.hidden=false;fitText(el)};
   const close=()=>{el.classList.remove('dy');pop();closeAll();hud();fieldMenu()};
   const w={el,key(k){if(k==='right'||k==='down'){if(pg<pages.length-1){pg++;show()}}else if(k==='left'||k==='up'){if(pg>0){pg--;show()}}else if(k==='ok'||k==='cancel')close()}};
   el.onclick=()=>{if(top()===w)w.key('ok')};ui.stack.push(w);show()}
-function titleMenu(){const S=G.S,own=(P.titles||[]).filter(t=>(S.titles||[]).includes(t.id));if(!own.length){say(['称号をまだ持っていない。'],backToField);return}
-  $('#menu').hidden=true;const items=[{t:'（付けない）'},...own.map(t=>({t:(t.id===S.title?'＊':'　')+t.name}))],d=$('#desc');
+function titleMenu(){const S=G.S,own=(P.titles||[]).filter(t=>(S.titles||[]).includes(t.id));if(!own.length){say([J('称号をまだ持っていない。','아직 칭호가 없다.')],backToField);return}
+  $('#menu').hidden=true;const items=[{t:J('（付けない）','(달지 않음)')},...own.map(t=>({t:(t.id===S.title?'＊':'　')+t.name}))],d=$('#desc');
   const showD=i=>{const t=own[i-1];if(!t||!t.desc){d.hidden=true;return}d.textContent=t.desc;d.hidden=false;d.classList.remove('bt');d.style.left='';d.style.right='';d.style.top='';d.style.bottom='3%'};
   const w=menu($('#sub'),items,i=>{S.title=i===0?'':own[i-1].id;w.items.forEach((it,q)=>{if(q>0)it.t=(own[q-1].id===S.title?'＊':'　')+own[q-1].name});w.render();hud()},()=>{d.hidden=true;closeAll();hud();fieldMenu()},Math.max(0,own.findIndex(t=>t.id===S.title)+1));
-  const r0=w.render.bind(w);w.render=()=>{r0();showD(w.cur)};w.render();$('#hud').innerHTML=`<span>称号</span><span>${own.length}/${(P.titles||[]).length}</span>`}
-function orderMenu(){const L=()=>partyActors();if(L().length<=1){say(['ひとり旅だ。'],backToField);return}$('#menu').hidden=true;
+  const r0=w.render.bind(w);w.render=()=>{r0();showD(w.cur)};w.render();$('#hud').innerHTML=J(`<span>称号</span><span>${own.length}/${(P.titles||[]).length}</span>`,`<span>칭호</span><span>${own.length}/${(P.titles||[]).length}</span>`)}
+function orderMenu(){const L=()=>partyActors();if(L().length<=1){say([J('ひとり旅だ。','혼자 하는 여행이다.')],backToField);return}$('#menu').hidden=true;
   const first=()=>menu($('#sub'),L().map(a=>({t:a.name})),i=>{const A=L(),a=A[i];menu($('#sub'),A.map((b,j)=>({t:(j===i?'＊':'　')+b.name})),j=>{const H=heroS(),o=H.order;[o[i],o[j]]=[o[j],o[i]];pop();pop();hud();first()},()=>{pop()})},()=>{pop();closeAll();hud();fieldMenu()});first()}
-function fieldMenu(){restoreHero();G.mode='menu';const FL=recipesAt('').length?[...FIELD,craftLabel()]:FIELD;
+function fieldMenu(){restoreHero();G.mode='menu';const FIELD=KO()?FIELD_KO:FIELD_JA,FL=recipesAt('').length?[...FIELD,craftLabel()]:FIELD;
   menu($('#menu'),FL.map(t=>({t})),i=>{if(i===9){craftMenu('',()=>fieldMenu());return}
     if(i===0)talk();else if(i===1)pickActor(a=>{G.S=a;status()});else if(i===2)items(false);else if(i===3)pickActor(a=>{G.S=a;skillsField()},null,{alive:true});else if(i===4)pickActor(a=>{G.S=a;equip()});else if(i===5)search();else if(i===6)diaryMenu();else if(i===7)titleMenu();else if(i===8)orderMenu()},
     ()=>{pop();G.mode='walk'})}
@@ -2649,7 +2661,7 @@ function npcTalkAt(x,y){return G.npcs.find(n=>!n.prop&&(npcCovers(n,x,y)||(n.mv&
 function npcFront(x,y,d){const[dx,dy]=DIRS[d];let n=npcTalkAt(x+dx,y+dy);if(!n&&(TILES[tileAt(x+dx,y+dy)]||{}).ctr)n=npcTalkAt(x+2*dx,y+2*dy);return n}
 function talk(){const S=G.S;let n=npcFront(S.x,S.y,S.dir);
   if(!n)for(let d=0;d<4;d++){n=npcFront(S.x,S.y,d);if(n){S.dir=d;break}}
-  if(!n){say(['周りには誰もいない。'],backToField);return}
+  if(!n){say([J('周りには誰もいない。','주위에 아무도 없다.')],backToField);return}
   talkTo(n)}
 function talkTo(n){const S=G.S;if(n&&n.roar==='talk'&&n.bimg2&&n.roarSe)sfx(n.roarSe);
   if(!n.mv)n.dir=[3,2,1,0][S.dir];G.talkN=n.id;
@@ -2684,13 +2696,13 @@ function placePort(el,im,ps){const W=el.clientWidth,H=el.clientHeight,em=parseFl
 // 状態：ページに分けて表示（項目が増えたらページを足す）
 function status(){const S=G.S,el=$('#stat');el.classList.remove('dy');applyBonus();
   const pages=[
-    {title:'基本',rows:[['名前',S.name],...(!S.__view&&titleOf()?[['称号',titleOf()]]:[]),['状態',[...(dying()?[P.dying.name||'瀕死']:[]),...(S.st||[]).map(id=>(stateOf(id)||{}).name)].filter(Boolean).join('・')||'正常'],['レベル',S.lv],['HP',`${S.hp}/${S.maxhp}`],['MP',`${S.mp}/${S.maxmp}`],['経験値',S.exp],['お金',S.gold],...(!S.__view&&(P.fame||{}).show!==false?[[fameName(),+S.fame||0]]:[]),...(S.meal&&S.meal.steps>0?[['料理',`${S.meal.name}（残り${S.meal.steps}歩）`]]:[]),...(!S.__view&&CL().on?[[craftLabel(),craftLvNow()>=(+CL().max||10)?`Lv${craftLvNow()}（最大）`:`Lv${craftLvNow()}（あと${Math.max(0,craftExpNeed(craftLvNow())-(+S.craftExp||0))}）`]]:[])]},
-    {title:'能力・装備',rows:[['力',Math.floor(S.str*statMul())],['耐久',Math.floor(S.vit*statMul())],['速さ',spdT()],['魔力',magT()],['攻撃力',atk()],['防御力',def()],['武器',W().name],['防具',AR().name],['装飾',AC().name]]}];
+    {title:J('基本','기본'),rows:[[J('名前','이름'),S.name],...(!S.__view&&titleOf()?[[J('称号','칭호'),titleOf()]]:[]),[J('状態','상태'),[...(dying()?[P.dying.name||J('瀕死','빈사')]:[]),...(S.st||[]).map(id=>(stateOf(id)||{}).name)].filter(Boolean).join('・')||J('正常','정상')],[J('レベル','레벨'),S.lv],['HP',`${S.hp}/${S.maxhp}`],['MP',`${S.mp}/${S.maxmp}`],[J('経験値','경험치'),S.exp],[J('お金','돈'),S.gold],...(!S.__view&&(P.fame||{}).show!==false?[[fameName(),+S.fame||0]]:[]),...(S.meal&&S.meal.steps>0?[[J('料理','요리'),J(`${S.meal.name}（残り${S.meal.steps}歩）`,`${S.meal.name} (남은 ${S.meal.steps}걸음)`)]]:[]),...(!S.__view&&CL().on?[[craftLabel(),craftLvNow()>=(+CL().max||10)?J(`Lv${craftLvNow()}（最大）`,`Lv${craftLvNow()} (최대)`):J(`Lv${craftLvNow()}（あと${Math.max(0,craftExpNeed(craftLvNow())-(+S.craftExp||0))}）`,`Lv${craftLvNow()} (앞으로 ${Math.max(0,craftExpNeed(craftLvNow())-(+S.craftExp||0))})`)]]:[])]},
+    {title:J('能力・装備','능력・장비'),rows:[[J('力','힘'),Math.floor(S.str*statMul())],[J('耐久','내구'),Math.floor(S.vit*statMul())],[J('速さ','민첩'),spdT()],[J('魔力','마력'),magT()],[J('攻撃力','공격력'),atk()],[J('防御力','방어력'),def()],[J('武器','무기'),W().name],[J('防具','방어구'),AR().name],[J('装飾','장신구'),AC().name]]}];
   let pg=0;
   const ps=(+P.player.portScale||100)/100;
   const show=()=>{const p=pages[pg];
     const sp=(dying()&&asset(P.dying.portrait)?P.dying:null)||(S.st||[]).map(stateOf).find(x=>x&&x.portrait&&asset(x.portrait)),pic=pg===0&&asset(sp?sp.portrait:S.__view?(allyDef(S.ally)||{}).portrait:P.player.portrait);el.classList.toggle('pic',!!pic);
-    el.innerHTML=`<span class="st">${p.title}</span>`+p.rows.map(([a,b])=>a==='称号'?`<span style="grid-column:1/-1;display:flex;gap:1em;min-width:0"><span style="flex:none">${a}</span><span class="v" style="flex:1;min-width:0;white-space:nowrap">${esc(b)}</span></span>`:`<span>${a}</span><span class="v">${esc(b)}</span>`).join('')+(pic?`<img class="full" alt="" src="${pic}" style="width:${42*ps}%;height:calc(${100*ps}% - 1em);top:calc(${50-50*ps}% + .5em);right:calc(.5em + ${21*(1-ps)}%);object-position:center top;visibility:hidden">`:'');el.style.paddingRight='';
+    el.innerHTML=`<span class="st">${p.title}</span>`+p.rows.map(([a,b])=>a===J('称号','칭호')?`<span style="grid-column:1/-1;display:flex;gap:1em;min-width:0"><span style="flex:none">${a}</span><span class="v" style="flex:1;min-width:0;white-space:nowrap">${esc(b)}</span></span>`:`<span>${a}</span><span class="v">${esc(b)}</span>`).join('')+(pic?`<img class="full" alt="" src="${pic}" style="width:${42*ps}%;height:calc(${100*ps}% - 1em);top:calc(${50-50*ps}% + .5em);right:calc(.5em + ${21*(1-ps)}%);object-position:center top;visibility:hidden">`:'');el.style.paddingRight='';
     el.hidden=false;fitText(el,true);el.querySelectorAll('.v').forEach(v=>{let f=100;v.style.fontSize='';while(v.scrollWidth>v.clientWidth+1&&f>45){f-=5;v.style.fontSize=f+'%'}});
     const im=el.querySelector('img.full');if(im){const cur=pg;trimPic(pic).then(u=>{if(pg!==cur||!im.isConnected)return;const go=()=>placePort(el,im,ps);if(im.src!==u){im.onload=go;im.src=u}else if(im.complete)go();else im.onload=go})}};
   const w={el,key(k){if(k==='right'||(k==='ok'&&pg<pages.length-1)){if(pg<pages.length-1){pg++;show()}}
@@ -2716,7 +2728,7 @@ function give(k,n=1){giveRaw(k,n);refreshNpcs()}
 function take(k,n=1){takeRaw(k,n);refreshNpcs()}
 function giveRaw(k,n=1){const S=G.S;if(isGear(k)){const g=GEAR[k[0]],i=+k.slice(1);S[g.own]=S[g.own]||[];if(!S[g.own].includes(i))S[g.own].push(i)}else S.bag[k]=Math.min(99,(S.bag[k]||0)+n)}
 function takeRaw(k,n=1){const S=G.S;if(isGear(k)){if(S.plus)delete S.plus[k];const g=GEAR[k[0]],i=+k.slice(1);S[g.own]=(S[g.own]||[]).filter(x=>x!==i);if(S[g.eq]===i)S[g.eq]=0}else{S.bag[k]=(S.bag[k]||0)-n;if(S.bag[k]<=0)delete S.bag[k]}}
-const bagHud=()=>{$('#hud').innerHTML=`<span>持ち物</span><span>${bagKinds()}/${bagMax()}</span>`};
+const bagHud=()=>{$('#hud').innerHTML=J(`<span>持ち物</span><span>${bagKinds()}/${bagMax()}</span>`,`<span>소지품</span><span>${bagKinds()}/${bagMax()}</span>`)};
 const note=t=>{const m=$('#msg');m.innerHTML=pageHTML(t);m.hidden=false};
 // 一覧の窓：メッセージ窓が出ていればその上で止め、カーソルが隠れないようにスクロールする。続きがあれば▲▼を出す
 function fitList(el){const L=el.querySelector('.lst');if(!L)return;
@@ -2748,8 +2760,8 @@ const DESC_MAX=40;
 function showDesc(k){const el=$('#desc'),o=keyObj(k);if(!o){el.hidden=true;return}
   const d=String(o.desc||'').slice(0,DESC_MAX),ex=[];
   if(isGear(k)&&k[0]!=='w'){const g=GEAR[k[0]];ex.push(`${g.statName} ${k[0]==='c'?'+':''}${+o[g.stat]||0}`)}
-  if(k[0]==='w'){const cat=o.cat||(k==='w0'?(P.wcats||[])[0]:'');ex.push(`${cat?cat+'　':''}攻撃力 ${+o.pow||0}`);
-    const fit=cat?P.skills.filter(s=>(s.cats||[]).includes(cat)).map(s=>s.name):[];if(fit.length)ex.push('合う特技：'+fit.join('・'))}
+  if(k[0]==='w'){const cat=o.cat||(k==='w0'?(P.wcats||[])[0]:'');ex.push(J(`${cat?cat+'　':''}攻撃力 ${+o.pow||0}`,`${cat?cat+'　':''}공격력 ${+o.pow||0}`));
+    const fit=cat?P.skills.filter(s=>(s.cats||[]).includes(cat)).map(s=>s.name):[];if(fit.length)ex.push(J('合う特技：','맞는 특기: ')+fit.join('・'))}
   if(!d&&!ex.length){el.hidden=true;return}el.innerHTML=esc(d)+ex.map(x=>`<span class="dp">${esc(x)}</span>`).join('');el.hidden=false;el.classList.toggle('bt',!!G.E);el.style.top=$('#menu').hidden?'3%':'';el.style.left='';el.style.right='';el.style.width='';
   // 戦闘中は、敵の絵の左の列（ステータスの下）に出す
   // 戦闘中は、メッセージ窓の場所に出す（敵の絵と一覧に重ねない）
@@ -2758,7 +2770,7 @@ function showDesc(k){const el=$('#desc'),o=keyObj(k);if(!o){el.hidden=true;retur
   const m=$('#msg'),scr=$('#screen'),gap=scr.clientHeight*.02,bottom=m.hidden?scr.clientHeight*.97:m.offsetTop-gap;el.style.maxHeight=Math.max(40,bottom-el.offsetTop)+'px';fitText(el)}
 // 数を選ぶ窓：上下で±1、左右で±10
 function qty(el,max,onOk,onCancel){let v=1;
-  const w={el,render(){el.innerHTML=`<button class="opt" data-q="1">▲</button><div class="qn">${v} / ${max}</div><button class="opt" data-q="-1">▼</button><button class="opt" data-q="0">決定</button>`;el.hidden=false},
+  const w={el,render(){el.innerHTML=J(`<button class="opt" data-q="1">▲</button><div class="qn">${v} / ${max}</div><button class="opt" data-q="-1">▼</button><button class="opt" data-q="0">決定</button>`,`<button class="opt" data-q="1">▲</button><div class="qn">${v} / ${max}</div><button class="opt" data-q="-1">▼</button><button class="opt" data-q="0">결정</button>`);el.hidden=false},
     key(k){if(k==='up')v=v>=max?1:v+1;else if(k==='down')v=v<=1?max:v-1;else if(k==='right')v=Math.min(max,v+10);else if(k==='left')v=Math.max(1,v-10);
       else if(k==='ok'){onOk(v);return}else if(k==='cancel'){onCancel&&onCancel();return}w.render()}};
   el.onclick=e=>{const b=e.target.closest('[data-q]');if(!b||top()!==w)return;const q=+b.dataset.q;if(q===0)onOk(v);else w.key(q>0?'up':'down')};
@@ -2766,56 +2778,56 @@ function qty(el,max,onOk,onCancel){let v=1;
 const TAVG={};
 function tileAvg(t){if(TAVG[t])return TAVG[t];const c=TC[t]||TC[0];let col=[80,80,80];try{const d=c.getContext?c.getContext('2d').getImageData(0,0,c.width,c.height).data:null;if(d){let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=16){if(d[i+3]<128)continue;r+=d[i];g+=d[i+1];b+=d[i+2];n++}if(n)col=[r/n|0,g/n|0,b/n|0]}}catch(e){}return TAVG[t]=col}
 function showMapItem(it){const S=G.S,M=mapById(it.map)||P.maps[0],m=M.map,el=$('#mapView'),c=$('#mvc'),here=S.map===M.id;
-  closeAll();G.mode='menu';$('#hud').hidden=true;el.hidden=false;$('#mvName').textContent=M.name;$('#mvNote').innerHTML=here?'<b style="color:#ff3b3b">●</b>が現在地':'（今いる場所はこの地図に載っていない）';
+  closeAll();G.mode='menu';$('#hud').hidden=true;el.hidden=false;$('#mvName').textContent=M.name;$('#mvNote').innerHTML=here?J('<b style="color:#ff3b3b">●</b>が現在地','<b style="color:#ff3b3b">●</b>가 현재 위치'):J('（今いる場所はこの地図に載っていない）','(지금 있는 곳은 이 지도에 없다)');
   const small=m.w*m.h<=6000,ps=small?16:1;c.width=m.w*ps;c.height=m.h*ps;const g=c.getContext('2d');
   if(small){for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++){const i=y*m.w+x;g.drawImage(TC[m.t[i]]||TC[0],x*ps,y*ps,ps,ps);const rf=(m.r||[])[i];if(rf>=0)g.drawImage(TC[rf]||TC[0],x*ps,y*ps,ps,ps)}}
   else{const id=g.createImageData(m.w,m.h),D=id.data;for(let i=0;i<m.t.length;i++){const rf=(m.r||[])[i],col=tileAvg(rf>=0?rf:m.t[i]);D[i*4]=col[0];D[i*4+1]=col[1];D[i*4+2]=col[2];D[i*4+3]=255}g.putImageData(id,0,0)}
   const base=g.getImageData(0,0,c.width,c.height);let on=true;
   const blink=()=>{if(el.hidden)return;g.putImageData(base,0,0);if(here&&on){const r=Math.max(ps*.45,Math.max(m.w,m.h)/90);g.fillStyle='#ff3b3b';g.strokeStyle='#fff';g.lineWidth=Math.max(1,r/3);g.beginPath();g.arc((S.x+.5)*ps,(S.y+.5)*ps,r,0,7);g.fill();g.stroke()}on=!on;setTimeout(blink,450)};blink();
   const w={el,key(k){if(k==='ok'||k==='cancel'){el.hidden=true;ui.stack=ui.stack.filter(x=>x!==w);backToField()}}};el.onclick=()=>{if(top()===w)w.key('ok')};ui.stack=[w]}
-function useItemOn(k,ta){const me=G.S,nm=keyName(k),r2=withActor(ta,()=>useItem(k));if(ta!==me&&ta.name!==me.name&&r2&&r2.text)r2.text=r2.text.replace(`${ta.name}は${nm}を使った。`,`${me.name}は${ta.name}に${nm}を使った。`);return r2}
+function useItemOn(k,ta){const me=G.S,nm=keyName(k),r2=withActor(ta,()=>useItem(k));if(ta!==me&&ta.name!==me.name&&r2&&r2.text)r2.text=r2.text.replace(J(`${ta.name}は${nm}を使った。`,`${ke(ta.name)} ${ku(nm)} 사용했다.`),J(`${me.name}は${ta.name}に${nm}を使った。`,`${ke(me.name)} ${ta.name}에게 ${ku(nm)} 사용했다.`));return r2}
 function useItem(k){const it=keyObj(k),r=useItem0(k);if(r&&it&&it.cut&&r.se!=='buzzer'&&!/何も起こらなかった/.test(r.text||''))Object.assign(r,{cut:it.cut,cside:it.cside||'l',csz:it.csz||''});return r}
-function useItem0(k){const S=G.S,it=keyObj(k);if(S.hp<=0&&(+it.kind===1||+it.kind===2||+it.kind===5||+it.kind===8))return{text:`${S.name}は気絶していて、使えない。`,se:'buzzer'};take(k);const v=+it.val||0;
-  if(+it.kind===8){const old=S.meal&&S.meal.steps>0?S.meal.name:'',n=Math.max(1,+it.msteps||100);S.meal={name:it.name,fx:JSON.parse(JSON.stringify(it.fx||[])),steps:n};applyBonus();let hl='';if(v>0){const b=S.hp;S.hp=Math.min(S.maxhp,S.hp+v);if(S.hp>b)hl=`\nHPが${S.hp-b}回復した。`}hud();const ef=mealText(S.meal);
-    return{text:`${S.name}は${it.name}を食べた。${hl}${ef?`\n${ef}（${n}歩のあいだ）`:''}${old&&old!==it.name?`\n（${old}の効果は消えた）`:''}`,se:'heal'}}
+function useItem0(k){const S=G.S,it=keyObj(k);if(S.hp<=0&&(+it.kind===1||+it.kind===2||+it.kind===5||+it.kind===8))return{text:J(`${S.name}は気絶していて、使えない。`,`${ke(S.name)} 기절해 있어서 사용할 수 없다.`),se:'buzzer'};take(k);const v=+it.val||0;
+  if(+it.kind===8){const old=S.meal&&S.meal.steps>0?S.meal.name:'',n=Math.max(1,+it.msteps||100);S.meal={name:it.name,fx:JSON.parse(JSON.stringify(it.fx||[])),steps:n};applyBonus();let hl='';if(v>0){const b=S.hp;S.hp=Math.min(S.maxhp,S.hp+v);if(S.hp>b)hl=J(`\nHPが${S.hp-b}回復した。`,`\nHP가 ${S.hp-b} 회복되었다.`)}hud();const ef=mealText(S.meal);
+    return{text:J(`${S.name}は${it.name}を食べた。${hl}${ef?`\n${ef}（${n}歩のあいだ）`:''}${old&&old!==it.name?`\n（${old}の効果は消えた）`:''}`,`${ke(S.name)} ${ku(it.name)} 먹었다.${hl}${ef?`\n${ef} (${n}걸음 동안)`:''}${old&&old!==it.name?`\n(${old}의 효과는 사라졌다)`:''}`),se:'heal'}}
   if(+it.kind===5){const st=it.stat||'str',nm=(STATK.find(x=>x[0]===st)||[0,'力'])[1];S[st]=(+S[st]||0)+v;if(st==='maxhp')S.hp=Math.min(S.maxhp,S.hp+v);if(st==='maxmp')S.mp=Math.min(S.maxmp,S.mp+v);hud();
-    return{text:`${S.name}は${it.name}を使った。\n${nm}が${v}${v>=0?'上がった！':'下がった……'}`,se:v>=0?'levelup':'buzzer'}}
-  if(+it.kind===4){const cs=(S.st||[]).filter(x=>(stateOf(x)||{}).noequip);let un=[];for(const id of cs)un.push(...cureState(id,true));const ok=cs.length>0;return{text:`${S.name}は${it.name}を使った。\n${ok?'呪いが解けた！'+(un.length?'\n'+un.join(''):''):'しかし、何も起こらなかった。'}`,se:ok?'heal':''}}
-  if(+it.kind===3){const ok=cureState(it.cure||'');return{text:`${S.name}は${it.name}を使った。\n${ok?(it.cure?(stateOf(it.cure)||{}).name+'が治った。':'体が元に戻った。'):'しかし、何も起こらなかった。'}`,se:ok?'heal':''}}
-  if(+it.kind===2){const b=S.mp;S.mp=Math.min(S.maxmp,S.mp+v);hud();return{text:`${S.name}は${it.name}を使った。\nMPが${S.mp-b}回復した。`,se:'heal'}}
-  const b=S.hp;S.hp=Math.min(S.maxhp,S.hp+v);hud();return{text:`${S.name}は${it.name}を使った。\nHPが${S.hp-b}回復した。`,se:'heal'}}
+    return{text:J(`${S.name}は${it.name}を使った。\n${nm}が${v}${v>=0?'上がった！':'下がった……'}`,`${ke(S.name)} ${ku(it.name)} 사용했다.\n${ki(nm)} ${v}${v>=0?' 올랐다!':' 내려갔다……'}`),se:v>=0?'levelup':'buzzer'}}
+  if(+it.kind===4){const cs=(S.st||[]).filter(x=>(stateOf(x)||{}).noequip);let un=[];for(const id of cs)un.push(...cureState(id,true));const ok=cs.length>0;return{text:J(`${S.name}は${it.name}を使った。\n${ok?'呪いが解けた！'+(un.length?'\n'+un.join(''):''):'しかし、何も起こらなかった。'}`,`${ke(S.name)} ${ku(it.name)} 사용했다.\n${ok?'저주가 풀렸다!'+(un.length?'\n'+un.join(''):''):'그러나 아무 일도 일어나지 않았다.'}`),se:ok?'heal':''}}
+  if(+it.kind===3){const ok=cureState(it.cure||'');return{text:J(`${S.name}は${it.name}を使った。\n${ok?(it.cure?(stateOf(it.cure)||{}).name+'が治った。':'体が元に戻った。'):'しかし、何も起こらなかった。'}`,`${ke(S.name)} ${ku(it.name)} 사용했다.\n${ok?(it.cure?ki((stateOf(it.cure)||{}).name)+' 나았다.':'몸이 원래대로 돌아왔다.'):'그러나 아무 일도 일어나지 않았다.'}`),se:ok?'heal':''}}
+  if(+it.kind===2){const b=S.mp;S.mp=Math.min(S.maxmp,S.mp+v);hud();return{text:J(`${S.name}は${it.name}を使った。\nMPが${S.mp-b}回復した。`,`${ke(S.name)} ${ku(it.name)} 사용했다.\nMP가 ${S.mp-b} 회복되었다.`),se:'heal'}}
+  const b=S.hp;S.hp=Math.min(S.maxhp,S.hp+v);hud();return{text:J(`${S.name}は${it.name}を使った。\nHPが${S.hp-b}回復した。`,`${ke(S.name)} ${ku(it.name)} 사용했다.\nHP가 ${S.hp-b} 회복되었다.`),se:'heal'}}
 function items(inBattle,start=0){const S=G.S;
   const list=[...bagList().map(x=>({key:x.key,t:`${x.name}　×${x.n}`})),...(inBattle?[]:allGear().map(k=>({key:k,t:gearLabel(k)})))];
-  if(!list.length){say(['何も持っていない。'],inBattle?battleMenu:backToField);return}
+  if(!list.length){say([J('何も持っていない。','아무것도 가지고 있지 않다.')],inBattle?battleMenu:backToField);return}
   closeAll();if(inBattle){$('#bpic').hidden=false;G.mode='battle'}else{G.mode='menu';bagHud()}
   const back=inBattle?battleMenu:()=>{closeAll();hud();fieldMenu()};
   menu($('#sub'),list,j=>{const k=list[j].key,name=keyName(k),again=()=>items(inBattle,j);
-    if(inBattle){if(!+keyObj(k).kind||+keyObj(k).kind===6||+keyObj(k).kind===7){say(['今は使っても意味がない。'],again);return}closeAll();if(partyActors().length>1){const me=G.S;pickActor(ta=>{G.S=me;act(()=>useItemOn(k,ta),ta)},()=>{G.S=me;items(true)});return}act(()=>useItem(k));return}
+    if(inBattle){if(!+keyObj(k).kind||+keyObj(k).kind===6||+keyObj(k).kind===7){say([J('今は使っても意味がない。','지금은 사용해도 의미가 없다.')],again);return}closeAll();if(partyActors().length>1){const me=G.S;pickActor(ta=>{G.S=me;act(()=>useItemOn(k,ta),ta)},()=>{G.S=me;items(true)});return}act(()=>useItem(k));return}
     const gr=isGear(k),g=gr&&GEAR[k[0]],wi=gr?+k.slice(1):-1;
-    menu($('#sub'),gr?[{t:isEq(k)?'外す':'装備する'},{t:'捨てる'}]:[{t:'使う'},{t:'捨てる'}],c=>{
-      if(c===0){if(gr){S[g.eq]=isEq(k)?0:wi;say([S[g.eq]?`${name}を身につけた。`:`${name}を外した。`],again);return}
-        if(!+keyObj(k).kind){say([`${name}を使ってみた。\nしかし、何も起こらなかった。`],again);return}
+    menu($('#sub'),gr?[{t:isEq(k)?J('外す','해제한다'):J('装備する','장비한다')},{t:J('捨てる','버린다')}]:[{t:J('使う','사용한다')},{t:J('捨てる','버린다')}],c=>{
+      if(c===0){if(gr){S[g.eq]=isEq(k)?0:wi;say([S[g.eq]?J(`${name}を身につけた。`,`${ku(name)} 장비했다.`):J(`${name}を外した。`,`${ku(name)} 해제했다.`)],again);return}
+        if(!+keyObj(k).kind){say([J(`${name}を使ってみた。\nしかし、何も起こらなかった。`,`${ku(name)} 사용해 보았다.\n그러나 아무 일도 일어나지 않았다.`)],again);return}
         if(+keyObj(k).kind===6){showMapItem(keyObj(k));return}
-        if(+keyObj(k).kind===7){const it=keyObj(k),n=Math.max(1,+it.lsteps||100);take(k,1);S.light={steps:n,r:Math.max(1,Math.min(8,+it.lr||3)),name:it.name};say([{text:`${name}に火をつけた。\n（${n}歩のあいだ照らす）`,se:'ok',cut:it.cut||'',cside:it.cside||'l',csz:it.csz||''}],backToField);return}
+        if(+keyObj(k).kind===7){const it=keyObj(k),n=Math.max(1,+it.lsteps||100);take(k,1);S.light={steps:n,r:Math.max(1,Math.min(8,+it.lr||3)),name:it.name};say([{text:J(`${name}に火をつけた。\n（${n}歩のあいだ照らす）`,`${name}에 불을 붙였다.\n(${n}걸음 동안 비춘다)`),se:'ok',cut:it.cut||'',cside:it.cside||'l',csz:it.csz||''}],backToField);return}
         if(partyActors().length>1){const me=G.S;pickActor(a=>{G.S=me;say([useItemOn(k,a)],backToField)},()=>items(false,j));return}
         say([useItem(k)],backToField);return}
-      if(isEq(k)){say(['身につけている物は捨てられない。'],again);return}
-      if((keyObj(k)||{}).lock==='key'){say(['大事な物なので、捨てられない。'],again);return}
+      if(isEq(k)){say([J('身につけている物は捨てられない。','장비 중인 물건은 버릴 수 없다.')],again);return}
+      if((keyObj(k)||{}).lock==='key'){say([J('大事な物なので、捨てられない。','소중한 물건이라 버릴 수 없다.')],again);return}
       const n=gr?1:S.bag[k];
-      if(n>1){note(`${name}をいくつ捨てますか？`);qty($('#sub'),n,v=>{take(k,v);closeAll();say([`${name}を${v}個捨てた。`],again)},again);return}
-      note(`${name}を捨てますか？`);menu($('#sub'),[{t:'はい'},{t:'いいえ'}],y=>{if(y){again();return}take(k);closeAll();say([`${name}を捨てた。`],again)},again)},again)},
+      if(n>1){note(J(`${name}をいくつ捨てますか？`,`${ku(name)} 몇 개 버리겠습니까?`));qty($('#sub'),n,v=>{take(k,v);closeAll();say([J(`${name}を${v}個捨てた。`,`${ku(name)} ${v}개 버렸다.`)],again)},again);return}
+      note(J(`${name}を捨てますか？`,`${ku(name)} 버리겠습니까?`));menu($('#sub'),[{t:J('はい','예')},{t:J('いいえ','아니요')}],y=>{if(y){again();return}take(k);closeAll();say([J(`${name}を捨てた。`,`${ku(name)} 버렸다.`)],again)},again)},again)},
     back,Math.min(start,list.length-1))}
 const learned=()=>[...new Set(G.S.skills||[])].filter(i=>P.skills[i]).sort((a,b)=>a-b).map(i=>P.skills[i]);
-function skillsField(){const sl=stFlag('noskill');if(sl){say([{text:`${G.S.name}は${sl.name}で特技が使えない！`,se:'buzzer'}]);return}const S=G.S,sk=learned();
-  if(!sk.length){say(['特技をまだ覚えていない。'],backToField);return}
+function skillsField(){const sl=stFlag('noskill');if(sl){say([{text:J(`${G.S.name}は${sl.name}で特技が使えない！`,`${ke(G.S.name)} ${sl.name} 때문에 특기를 쓸 수 없다!`),se:'buzzer'}]);return}const S=G.S,sk=learned();
+  if(!sk.length){say([J('特技をまだ覚えていない。','아직 특기를 배우지 않았다.')],backToField);return}
   menu($('#sub'),sk.map(s=>({t:`${s.name}（${mpCost(s)}）`,dis:!+s.heal})),i=>{const s=sk[i];
-    if(!+s.heal){say(['これは戦闘中に使う特技だ。'],()=>{})}
-    else if(S.mp<mpCost(s))say([{text:'MPが足りない。',se:'buzzer'}],()=>{});
-    else{const doSk=Tg=>{const who=Tg!==S?Tg.name+'の':'';if(+s.heal===2){const ok=withActor(Tg,()=>cureState(s.cure||''));if(ok)S.mp-=mpCost(s);hud();say([{text:`${s.name}！\n${who}${ok?(s.cure?(stateOf(s.cure)||{}).name+'が治った。':'体が元に戻った。'):'治すものがない。'}`,se:ok?'heal':'buzzer'}],backToField);return}
-        if(Tg.hp<=0){say([{text:`${Tg.name}は気絶していて、効かない。`,se:'buzzer'}],backToField);return}S.mp-=mpCost(s);const v=skillPow(s),b=Tg.hp;Tg.hp=Math.min(Tg.maxhp,Tg.hp+v);hud();say([{text:`${s.name}！\n${who}HPが${Tg.hp-b}回復した。`,se:'heal'}],backToField)};
+    if(!+s.heal){say([J('これは戦闘中に使う特技だ。','이것은 전투 중에 쓰는 특기다.')],()=>{})}
+    else if(S.mp<mpCost(s))say([{text:J('MPが足りない。','MP가 부족하다.'),se:'buzzer'}],()=>{});
+    else{const doSk=Tg=>{const who=Tg!==S?Tg.name+J('の','의 '):'';if(+s.heal===2){const ok=withActor(Tg,()=>cureState(s.cure||''));if(ok)S.mp-=mpCost(s);hud();say([{text:J(`${s.name}！\n${who}${ok?(s.cure?(stateOf(s.cure)||{}).name+'が治った。':'体が元に戻った。'):'治すものがない。'}`,`${s.name}!\n${who}${ok?(s.cure?ki((stateOf(s.cure)||{}).name)+' 나았다.':'몸이 원래대로 돌아왔다.'):'치료할 것이 없다.'}`),se:ok?'heal':'buzzer'}],backToField);return}
+        if(Tg.hp<=0){say([{text:J(`${Tg.name}は気絶していて、効かない。`,`${ke(Tg.name)} 기절해 있어서 효과가 없다.`),se:'buzzer'}],backToField);return}S.mp-=mpCost(s);const v=skillPow(s),b=Tg.hp;Tg.hp=Math.min(Tg.maxhp,Tg.hp+v);hud();say([{text:J(`${s.name}！\n${who}HPが${Tg.hp-b}回復した。`,`${s.name}!\n${who}HP가 ${Tg.hp-b} 회복되었다.`),se:'heal'}],backToField)};
       if(partyActors().length>1){const me=S;pickActor(ta=>{G.S=me;doSk(ta)},()=>{G.S=me;skillsField()})}else doSk(S)}},()=>{pop();restoreHero();const w2=top();if(w2&&w2.el&&w2.el.id==='menu'){w2.el.hidden=false;hud()}})}
 function equip(inBattle,slot=0){const S=G.S,el=$('#hud');
-  const showAD=()=>{applyBonus();el.innerHTML=`<span>攻撃力</span><span>${atk()}</span><span>防御力</span><span>${def()}</span><span>魔力</span><span>${magT()}</span>`};showAD();
+  const showAD=()=>{applyBonus();el.innerHTML=J(`<span>攻撃力</span><span>${atk()}</span><span>防御力</span><span>${def()}</span><span>魔力</span><span>${magT()}</span>`,`<span>공격력</span><span>${atk()}</span><span>방어력</span><span>${def()}</span><span>마력</span><span>${magT()}</span>`)};showAD();
   const types=Object.keys(GEAR),slotT=t=>`${GEAR[t].label}：${keyName(t+S[GEAR[t].eq])}`;
   const back=()=>{closeAll();hud();if(inBattle)battleMenu();else fieldMenu()};
   if(!inBattle)$('#menu').hidden=true;$('#desc').hidden=true;
@@ -2823,31 +2835,31 @@ function equip(inBattle,slot=0){const S=G.S,el=$('#hud');
     // 持っている物だけ。同じ物をもう一度選ぶと外す
     const others=partyActors().filter(a=>a.ally!==S.ally).map(a=>a[g.eq]).filter(Boolean),ids=[0,...gearOf(t).filter(i=>i===S[g.eq]||!others.includes(i))],label=i=>(i===S[g.eq]?'＊':'　')+(i?keyName(t+i):(P[g.list][i]||{}).name);
     const w=menu($('#sub'),ids.map(i=>({t:label(i),key:t+i})),k=>{const i=ids[k],cur=P[g.list][S[g.eq]];
-      {const lk=stFlag('noequip');if(lk){say([{text:`${lk.name}のせいで、装備を変えられない！`,se:'buzzer'}],()=>{});return}}
-      S[g.eq]=i===S[g.eq]?0:i;w.items.forEach((it,q)=>it.t=label(ids[q]));w.render();showAD();const nw=P[g.list][S[g.eq]];if(S[g.eq]&&nw&&nw.cursed){const cs=(P.states||[]).find(x=>x.noequip);if(cs&&!S.st.includes(cs.id))S.st.push(cs.id);hud();say([{text:`${nw.name}は呪われていた！\n${cs?cs.name+'にかかり、':''}装備を変えられなくなってしまった……`,se:'buzzer'}],()=>{})}},
+      {const lk=stFlag('noequip');if(lk){say([{text:J(`${lk.name}のせいで、装備を変えられない！`,`${lk.name} 때문에 장비를 바꿀 수 없다!`),se:'buzzer'}],()=>{});return}}
+      S[g.eq]=i===S[g.eq]?0:i;w.items.forEach((it,q)=>it.t=label(ids[q]));w.render();showAD();const nw=P[g.list][S[g.eq]];if(S[g.eq]&&nw&&nw.cursed){const cs=(P.states||[]).find(x=>x.noequip);if(cs&&!S.st.includes(cs.id))S.st.push(cs.id);hud();say([{text:J(`${nw.name}は呪われていた！\n${cs?cs.name+'にかかり、':''}装備を変えられなくなってしまった……`,`${ke(nw.name)} 저주받아 있었다!\n${cs?ki(cs.name)+' 걸려 ':''}장비를 바꿀 수 없게 되어 버렸다……`),se:'buzzer'}],()=>{})}},
       ()=>{equip(inBattle,j)},Math.max(0,ids.indexOf(S[g.eq])))},back,slot)}
 function search(){const S=G.S,M=RM(),m=M.map,[dx,dy]=DIRS[S.dir];
   for(const[x,y]of[[S.x+dx,S.y+dy],[S.x,S.y]]){const t=tileAt(x,y),d=TILES[t];
     // 「調査したとき」のイベントがあれば、タイルの変化（宝箱が開くなど）を静かに済ませてからイベントへ
     const sp=(M.evspots||[]).find(p=>p.x===x&&p.y===y),ev=sp&&(P.events||[]).find(e=>e.id===sp.ev&&e.trigger==='search');
-    if(d&&d.search&&d.search.need&&!hasItem(d.search.need)){say([{text:d.search.lock||'カギがかかっている。',se:'buzzer'}],backToField);return}
+    if(d&&d.search&&d.search.need&&!hasItem(d.search.need)){say([{text:d.search.lock||J('カギがかかっている。','열쇠가 잠겨 있다.'),se:'buzzer'}],backToField);return}
     const useKey=()=>{if(d&&d.search&&d.search.need&&d.search.use)take(d.search.need,1)};
     if(ev&&!(ev.once&&S.done.includes(ev.id))&&condOK(ev.cond)){if(d&&d.search){useKey();const i=y*m.w+x;setCell(i,d.search.to);if(+d.base===13){const c=cntOf();c.chests=(+c.chests||0)+1}sfx('gate')}runEvent(ev);return}
     if(d&&d.search){useKey();const i=y*m.w+x;setCell(i,d.search.to);if(+d.base===13){const c=cntOf();c.chests=(+c.chests||0)+1}say([{text:d.search.msg,se:'gate'},...(d.search.get?[{kind:'give',key:d.search.get,n:+d.search.n||1}]:[]),...checkTitles([])],backToField);return}}
-  say(['足元を調べてみた……\n何も見つからない。'],backToField)}
+  say([J('足元を調べてみた……\n何も見つからない。','발밑을 조사해 보았다……\n아무것도 찾지 못했다.')],backToField)}
 // 店：あいさつ → 買う／売る／やめる。売値は半額
 const stoneKey=()=>{const i=P.items.findIndex(x=>x.name==='強化石');return 'i'+(i<0?0:i)};
 function smith(n,pages){const S=G.S,el=$('#hud'),sk=n.stone||stoneKey(),sn=keyName(sk);S.plus=S.plus||{};
-  const show=()=>{el.innerHTML=`<span>お金</span><span>${S.gold}</span><span>${esc(sn)}</span><span>${S.bag[sk]||0}</span>`};const fresh=()=>{closeAll();show();G.mode='menu'};
+  const show=()=>{el.innerHTML=J(`<span>お金</span><span>${S.gold}</span><span>${esc(sn)}</span><span>${S.bag[sk]||0}</span>`,`<span>돈</span><span>${S.gold}</span><span>${esc(sn)}</span><span>${S.bag[sk]||0}</span>`)};const fresh=()=>{closeAll();show();G.mode='menu'};
   const note=t=>{const m=$('#msg');m.innerHTML=pageHTML(t);m.hidden=false};
   const cost=k=>{const p=+S.plus[k]||0;return{gold:(n.smithGold==null?50:+n.smithGold)*(p+1),st:1+Math.floor(p/3)}};let ci=0;
   const list=()=>{fresh();const L=allGear().filter(k=>plusMax(k[0],keyObj(k))>0);if(!L.length){say([sysText(n,'none')],backToField);return}note(sysText(n,'menu'));
-    menu($('#sub'),L.map(k=>{const p=+S.plus[k]||0,mx=plusMax(k[0],keyObj(k)),c=cost(k);return{t:p>=mx?`${keyName(k)}　（上限）`:`${keyName(k)}　${c.gold}両・${c.st}個`,key:k}}),j=>{ci=j;const k=L[j],x=keyObj(k),t=k[0],p=+S.plus[k]||0,mx=plusMax(t,x);fresh();
+    menu($('#sub'),L.map(k=>{const p=+S.plus[k]||0,mx=plusMax(k[0],keyObj(k)),c=cost(k);return{t:p>=mx?J(`${keyName(k)}　（上限）`,`${keyName(k)}　(한계)`):J(`${keyName(k)}　${c.gold}両・${c.st}個`,`${keyName(k)}　${c.gold}냥・${c.st}개`),key:k}}),j=>{ci=j;const k=L[j],x=keyObj(k),t=k[0],p=+S.plus[k]||0,mx=plusMax(t,x);fresh();
       if(p>=mx){say([sysText(n,'max')],list);return}const c=cost(k);note(sysText(n,'ask',{item:keyName(k),price:c.gold,coin:sn,n:c.st}));
-      menu($('#sub'),[{t:'はい'},{t:'いいえ'}],q=>{if(q){list();return}fresh();if(S.gold<c.gold||(S.bag[sk]||0)<c.st){say([{text:sysText(n,'poor',{coin:sn}),se:'buzzer'}],list);return}
-        S.gold-=c.gold;take(sk,c.st);S.plus[k]=p+1;show();sfx('crit');const out=[{text:sysText(n,'done')+`\n${keyName(k)}になった！（${PSTAT[t]==='pow'?'攻撃力':PSTAT[t]==='def'?'防御力':'魔力'}+${plusStep(t,x)}）`,se:'levelup'}];
+      menu($('#sub'),[{t:J('はい','예')},{t:J('いいえ','아니요')}],q=>{if(q){list();return}fresh();if(S.gold<c.gold||(S.bag[sk]||0)<c.st){say([{text:sysText(n,'poor',{coin:sn}),se:'buzzer'}],list);return}
+        S.gold-=c.gold;take(sk,c.st);S.plus[k]=p+1;show();sfx('crit');const out=[{text:sysText(n,'done')+J(`\n${keyName(k)}になった！（${PSTAT[t]==='pow'?'攻撃力':PSTAT[t]==='def'?'防御力':'魔力'}+${plusStep(t,x)}）`,`\n${keyName(k)}${pj(keyName(k),'이','가')} 되었다! (${PSTAT[t]==='pow'?'공격력':PSTAT[t]==='def'?'방어력':'마력'}+${plusStep(t,x)})`),se:'levelup'}];
         if(p+1>=mx&&x.evolve!==''&&x.evolve!=null&&P[GEAR[t].list][+x.evolve]){const g=GEAR[t],i=+k.slice(1),j2=+x.evolve,old=keyName(k);delete S.plus[k];S[g.own]=(S[g.own]||[]).filter(v=>v!==i);if(!S[g.own].includes(j2))S[g.own].push(j2);if(S[g.eq]===i)S[g.eq]=j2;S.plus[t+j2]=0;
-          out.push({text:sysText(n,'evolve',{item:old}),se:'levelup'},`${old}は\n「${P[g.list][j2].name}」に変わった！`)}
+          out.push({text:sysText(n,'evolve',{item:old}),se:'levelup'},J(`${old}は\n「${P[g.list][j2].name}」に変わった！`,`${ke(old)}\n「${P[g.list][j2].name}」${pj(P[g.list][j2].name,'으로','로')} 바뀌었다!`))}
         hud();say(out,list)},list)},()=>{fresh();say([sysText(n,'bye')],backToField)},Math.min(ci,L.length-1))};
   show();if(pages.some(hasAny))say(pages,list);else list()}
 function exchange(n,pages){const S=G.S,el=$('#hud'),ck=n.coin||'i0',cn=keyName(ck)||'？',have=()=>S.bag[ck]||0;
@@ -2858,32 +2870,32 @@ function exchange(n,pages){const S=G.S,el=$('#hud'),ck=n.coin||'i0',cn=keyName(c
   const list=()=>{fresh();if(!prizes.length){say([sysText(n,'none')],backToField);return}note(sysText(n,'menu',{coin:cn,n:have()}));
     menu($('#sub'),prizes.map(z=>({t:`${z.g.name}　${z.cost}`,key:z.key})),j=>{ci=j;const z=prizes[j];fresh();const why=canGet(z.key);if(why){say([sysText(n,why)],list);return}
       note(sysText(n,'ask',{item:z.g.name,price:z.cost,coin:cn}));
-      menu($('#sub'),[{t:'はい'},{t:'いいえ'}],k=>{if(k){list();return}fresh();if(have()<+z.cost){say([{text:sysText(n,'poor',{coin:cn}),se:'buzzer'}],list);return}
-        take(ck,+z.cost);give(z.key);show();say([{text:sysText(n,'done'),se:'get'},`${z.g.name}を手に入れた！`],list)},list)},bye,Math.min(ci,prizes.length-1))};
+      menu($('#sub'),[{t:J('はい','예')},{t:J('いいえ','아니요')}],k=>{if(k){list();return}fresh();if(have()<+z.cost){say([{text:sysText(n,'poor',{coin:cn}),se:'buzzer'}],list);return}
+        take(ck,+z.cost);give(z.key);show();say([{text:sysText(n,'done'),se:'get'},J(`${z.g.name}を手に入れた！`,`${ku(z.g.name)} 손에 넣었다!`)],list)},list)},bye,Math.min(ci,prizes.length-1))};
   show();if(pages.some(hasAny))say(pages,list);else list()}
 function shop(n,pages){const S=G.S,el=$('#hud');
-  const gold=()=>{el.innerHTML=`<span>お金</span><span>${S.gold}</span>`};
+  const gold=()=>{el.innerHTML=J(`<span>お金</span><span>${S.gold}</span>`,`<span>돈</span><span>${S.gold}</span>`)};
   const fresh=()=>{closeAll();gold();G.mode='menu'};
   const note=t=>{const m=$('#msg');m.innerHTML=pageHTML(t);m.hidden=false};
   const goods=(n.goods||[]).map(k=>goodsList().find(g=>g.key===k)).filter(Boolean);let bi=0,si=0;// 一覧のカーソル位置を覚えておく
   const bye=()=>{fresh();say([sysText(n,'bye')],backToField)};
-  const main=()=>{fresh();note(sysText(n,'menu'));menu($('#sub'),[{t:'買う'},{t:'売る'},{t:'やめる'}],i=>[buy,sell,bye][i](),bye)};
+  const main=()=>{fresh();note(sysText(n,'menu'));menu($('#sub'),[{t:J('買う','산다')},{t:J('売る','판다')},{t:J('やめる','그만둔다')}],i=>[buy,sell,bye][i](),bye)};
   const buy=()=>{fresh();if(!goods.length){say([sysText(n,'empty')],main);return}
     note(sysText(n,'buyList'));
     menu($('#sub'),goods.map(g=>({t:`${g.name}　${g.price}`,key:g.key})),j=>{bi=j;const g=goods[j],wi=isGear(g.key)?1:-1;fresh();
       const why=canGet(g.key);if(why){say([sysText(n,why)],buy);return}
       note(sysText(n,'buyAsk',{item:g.name,price:g.price}));
-      menu($('#sub'),[{t:'はい'},{t:'いいえ'}],k=>{if(k){buy();return}fresh();
+      menu($('#sub'),[{t:J('はい','예')},{t:J('いいえ','아니요')}],k=>{if(k){buy();return}fresh();
         if(S.gold<g.price){say([{text:sysText(n,'poor'),se:'buzzer'}],buy);return}
         S.gold-=g.price;give(g.key);gold();sfx('coin');
-        say([wi>=0?`${sysText(n,'bought')}\n（${g.name}は「装備」で身につけられる）`:sysText(n,'bought')],buy)},buy)},main,Math.min(bi,goods.length-1))};
+        say([wi>=0?J(`${sysText(n,'bought')}\n（${g.name}は「装備」で身につけられる）`,`${sysText(n,'bought')}\n(${ke(g.name)} 「장비」에서 장비할 수 있다)`):sysText(n,'bought')],buy)},buy)},main,Math.min(bi,goods.length-1))};
   const sell=()=>{fresh();const list=[...allGear().map(k=>({key:k,name:keyName(k),eq:isEq(k)})),...bagList().map(x=>({key:x.key,name:`${x.name}（${x.n}）`}))].map(x=>({...x,price:Math.floor(keyPrice(x.key)/2)}));
     if(!list.length){say([sysText(n,'nothing')],main);return}
     note(sysText(n,'sellList'));
     menu($('#sub'),list.map(x=>({t:`${x.eq?'＊':''}${x.name}　${(keyObj(x.key)||{}).lock?'――':x.price}`,key:x.key})),j=>{si=j;const x=list[j];fresh();
       if((keyObj(x.key)||{}).lock){say([sysText(n,'cantSell')],sell);return}
       note(sysText(n,'sellAsk',{item:x.name.replace(/（.*）/,''),price:x.price}));
-      menu($('#sub'),[{t:'はい'},{t:'いいえ'}],k=>{if(k){sell();return}fresh();
+      menu($('#sub'),[{t:J('はい','예')},{t:J('いいえ','아니요')}],k=>{if(k){sell();return}fresh();
         take(x.key);
         S.gold+=x.price;gold();sfx('coin');say([sysText(n,'sold')],sell)},sell)},main,Math.min(si,list.length-1))};
   gold();if(pages.some(hasAny))say(pages,main);else main()}
@@ -2892,7 +2904,7 @@ function shop(n,pages){const S=G.S,el=$('#hud');
 const SAVE_KEY=PLAYER?'rpg-game-'+(P.gameId||P.title||'game')+'-saves':'wuxia-maker-v2-saves';
 function loadSaves(){let a=[];try{a=JSON.parse(localStorage.getItem(SAVE_KEY))||[]}catch(e){}return [0,1,2].map(i=>a[i]||null)}
 const two=n=>String(n).padStart(2,'0');
-function slotLabel(i,s){if(!s)return`${i+1}　（空き）`;const d=new Date(s.time);return`${i+1}　Lv${s.lv} ${s.name}　${d.getMonth()+1}/${d.getDate()} ${two(d.getHours())}:${two(d.getMinutes())}`}
+function slotLabel(i,s){if(!s)returnJ(`${i+1}　（空き）`,`${i+1}　(비어 있음)`);const d=new Date(s.time);return`${i+1}　Lv${s.lv} ${s.name}　${d.getMonth()+1}/${d.getDate()} ${two(d.getHours())}:${two(d.getMinutes())}`}
 function writeSave(i){const S=G.S,a=loadSaves(),st=JSON.parse(JSON.stringify(S));st.mv=null;st.anim=0;
   a[i]={time:Date.now(),name:S.name,lv:S.lv,S:st};try{localStorage.setItem(SAVE_KEY,JSON.stringify(a));return true}catch(e){return false}}
 function loadGame(d){G.S=JSON.parse(JSON.stringify(d.S));G.S.mv=null;if(!mapById(G.S.map))G.S.map=P.maps[0].id;G.S.bag=G.S.bag||{};G.S.done=G.S.done||[];G.S.st=G.S.st||[];G.S.flags=G.S.flags||[];if(!Array.isArray(G.S.skills))G.S.skills=P.skills.map((_,i)=>i);if(G.S.mag==null)G.S.mag=+P.player.mag||0;
@@ -2905,7 +2917,7 @@ function titleScreen(){G.S=null;G.E=null;G.bnpc=null;G.bgmOverride=null;closeAll
   tt.style.background=src?`#000 url(${src}) center/cover no-repeat`:'';tt.classList.toggle('img',!!src);tt.classList.toggle('split',TS.layout==='split');
   tt.hidden=false;const el=$('#ttMenu');
   const saves=loadSaves(),any=saves.some(Boolean);
-  menu(el,[{t:'はじめから'},{t:'つづきから',dis:!any}],i=>{
+  menu(el,[{t:J('はじめから','처음부터')},{t:J('つづきから','이어서'),dis:!any}],i=>{
     if(i===0){newGame();const ev=P.opening&&(P.events||[]).find(e=>e.id===P.opening);if(ev)setTimeout(()=>{if(G.S&&!top())runEvent(ev)},350);return}if(!any)return;
     menu(el,saves.map((s,k)=>({t:slotLabel(k,s),dis:!s})),k=>{if(saves[k])loadGame(saves[k])},()=>titleScreen())},()=>{})}
 // 記録所：次のレベルまでの経験値を教え、記録帳に保存する
@@ -2915,18 +2927,18 @@ function record(n,pages){const S=G.S;S.lastRecord={map:S.map,x:S.x,y:S.y};
   const need=list(P.growth.exp),next=S.lv-1<need.length?need[S.lv-1]:null;
   const info=next!=null?sysText(n,'exp',{exp:Math.max(0,next-S.exp)}):sysText(n,'max');
   // 記録のあと、タイトルに戻るか選べる（中断）
-  const quit=()=>{fresh();note(sysText(n,'quit'));menu($('#sub'),[{t:'はい'},{t:'いいえ'}],y=>y?bye():titleScreen(),bye)};
-  const write=k=>{fresh();if(writeSave(k))say([{text:sysText(n,'done'),se:'save'}],quit);else say(['記録できなかった。\n（ブラウザの保存領域がいっぱいです）'],backToField)};
+  const quit=()=>{fresh();note(sysText(n,'quit'));menu($('#sub'),[{t:J('はい','예')},{t:J('いいえ','아니요')}],y=>y?bye():titleScreen(),bye)};
+  const write=k=>{fresh();if(writeSave(k))say([{text:sysText(n,'done'),se:'save'}],quit);else say([J('記録できなかった。\n（ブラウザの保存領域がいっぱいです）','기록하지 못했다.\n(브라우저 저장 공간이 가득 찼습니다)')],backToField)};
   const slots=()=>{fresh();const sv=loadSaves();note(sysText(n,'slot'));
     menu($('#sub'),sv.map((s,k)=>({t:slotLabel(k,s)})),k=>{if(!sv[k]){write(k);return}
-      fresh();note(sysText(n,'over'));menu($('#sub'),[{t:'はい'},{t:'いいえ'}],y=>y?slots():write(k),slots)},bye)};
-  const ask=()=>{fresh();note(sysText(n,'ask'));menu($('#sub'),[{t:'はい'},{t:'いいえ'}],y=>y?bye():slots(),bye)};
+      fresh();note(sysText(n,'over'));menu($('#sub'),[{t:J('はい','예')},{t:J('いいえ','아니요')}],y=>y?slots():write(k),slots)},bye)};
+  const ask=()=>{fresh();note(sysText(n,'ask'));menu($('#sub'),[{t:J('はい','예')},{t:J('いいえ','아니요')}],y=>y?bye():slots(),bye)};
   say([...pages.filter(hasAny),info],ask)}
 // 倉庫：持ち物を預ける／引き出す。預けた物は全部の倉庫番で共通、数の上限なし
 function storage(n,pages){const S=G.S,st=S.store=S.store||{bag:{},gear:[]};if(!Array.isArray(st.gear))st.gear=(st.weapons||[]).map(i=>'w'+i);
   const fresh=()=>{closeAll();bagHud();G.mode='menu'};let di=0,wi2=0;
   const bye=()=>{fresh();say([sysText(n,'bye')],backToField)};
-  const main=()=>{fresh();note(sysText(n,'menu'));menu($('#sub'),[{t:'預ける'},{t:'引き出す'},{t:'やめる'}],i=>[dep,wd,bye][i](),bye)};
+  const main=()=>{fresh();note(sysText(n,'menu'));menu($('#sub'),[{t:J('預ける','맡긴다')},{t:J('引き出す','찾는다')},{t:J('やめる','그만둔다')}],i=>[dep,wd,bye][i](),bye)};
   const ask=(k,max,textKey,done,back)=>{if(max<=1){done(1);return}note(sysText(n,textKey,{item:keyName(k)}));qty($('#sub'),max,done,back)};
   const dep=()=>{fresh();const list=[...bagList(),...allGear().filter(k=>!isEq(k)).map(k=>({key:k,name:keyName(k),n:1}))];
     if(!list.length){say([sysText(n,'depNone')],main);return}
@@ -2944,29 +2956,29 @@ function storage(n,pages){const S=G.S,st=S.store=S.store||{bag:{},gear:[]};if(!A
         fresh();say([sysText(n,'returned',{item:keyName(x.key)})],wd)},wd)},main,Math.min(wi2,list.length-1))};
   bagHud();if(pages.some(hasAny))say(pages,main);else main()}
 // 宿屋：あいさつ → 値段と「はい／いいえ」 → 暗転して全快
-function clinic(n,pages){const S=G.S,el=$('#hud');const gold=()=>{el.innerHTML=`<span>お金</span><span>${S.gold}</span>`};const many=partyActors().length>1;
+function clinic(n,pages){const S=G.S,el=$('#hud');const gold=()=>{el.innerHTML=J(`<span>お金</span><span>${S.gold}</span>`,`<span>돈</span><span>${S.gold}</span>`)};const many=partyActors().length>1;
   const cost=x=>Math.max(0,Math.round((+x.cost||0)*(n.rate==null?100:+n.rate)/100)),list=()=>partyActors().flatMap(a=>(a.st||[]).map(stateOf).filter(Boolean).map(x=>({...x,who:a,name:(many?a.name+'：':'')+x.name})));
   const ask=()=>{closeAll();gold();G.mode='menu';const L=list();if(!L.length){say([sysText(n,'none')],backToField);return}
     const m=$('#msg');m.innerHTML=pageHTML(sysText(n,'menu'));m.hidden=false;
-    const items=[...L.map(x=>({t:`${x.name}　${cost(x)}`})),...(L.length>1?[{t:`すべて　${L.reduce((a,x)=>a+cost(x),0)}`}]:[]),{t:'やめる'}];
+    const items=[...L.map(x=>({t:`${x.name}　${cost(x)}`})),...(L.length>1?[{t:J(`すべて　${L.reduce((a,x)=>a+cost(x),0)}`,`전부　${L.reduce((a,x)=>a+cost(x),0)}`)}]:[]),{t:J('やめる','그만둔다')}];
     menu($('#sub'),items,i=>{if(i===items.length-1){say([sysText(n,'bye')],backToField);return}
       const tg=i<L.length?[L[i]]:L,price=tg.reduce((a,x)=>a+cost(x),0);if(S.gold<price){say([{text:sysText(n,'poor'),se:'buzzer'}],ask);return}
       S.gold-=price;const un=[];for(const x of tg)un.push(...withActor(x.who,()=>cureState(x.id,true)));gold();hud();
       say([{text:sysText(n,'done',{st:tg.map(x=>x.name).join('・')}),se:'heal'},...un],()=>{list().length?ask():backToField()})},()=>say([sysText(n,'bye')],backToField))};
   gold();if(pages.some(hasAny))say(pages,ask);else ask()}
 function inn(n,pages){const S=G.S,price=+n.price||0,el=$('#hud');
-  const gold=()=>{el.innerHTML=`<span>お金</span><span>${S.gold}</span>`};
+  const gold=()=>{el.innerHTML=J(`<span>お金</span><span>${S.gold}</span>`,`<span>돈</span><span>${S.gold}</span>`)};
   const ask=()=>{closeAll();gold();G.mode='menu';
     const m=$('#msg');m.innerHTML=pageHTML(sysText(n,'ask',{price}));m.hidden=false;
-    menu($('#sub'),[{t:'はい'},{t:'いいえ'}],i=>{
+    menu($('#sub'),[{t:J('はい','예')},{t:J('いいえ','아니요')}],i=>{
       if(i===1){say([sysText(n,'bye')],backToField);return}
       if(S.gold<price){say([{text:sysText(n,'poor'),se:'buzzer'}],backToField);return}
       const sleep=wake=>{S.gold-=price;gold();closeAll();gold();G.mode='menu';
       const f=$('#fade');f.classList.add('on');sfx('inn');
       setTimeout(()=>{if(dayOn()){G.S.tod=Math.round(TOD_START[wake==='night'?'night':'morning']*dayLen());G.tintFade=null;refreshNpcs()}addDay(1);for(const a of partyActors()){if(a.hp<=0&&(a.st||[]).includes('faint'))continue;a.hp=a.maxhp;a.mp=a.maxmp;a.st=(a.st||[]).filter(id=>(stateOf(id)||{}).innNo)}{const c=cntOf();c.inn=(+c.inn||0)+1}hud();f.classList.remove('on');
         setTimeout(()=>say([sysText(n,'rest'),...checkTitles([])],backToField),450)},900)};
-      if(dayOn()&&n.wake==='ask'){closeAll();gold();G.mode='menu';const m=$('#msg');m.innerHTML=pageHTML({text:'いつまで休みますか？'});m.hidden=false;
-        menu($('#sub'),[{t:'朝まで'},{t:'夜まで'}],j=>sleep(j===1?'night':'morning'),()=>say([sysText(n,'bye')],backToField));return}
+      if(dayOn()&&n.wake==='ask'){closeAll();gold();G.mode='menu';const m=$('#msg');m.innerHTML=pageHTML({text:J('いつまで休みますか？','언제까지 쉬겠습니까?')});m.hidden=false;
+        menu($('#sub'),[{t:J('朝まで','아침까지')},{t:J('夜まで','밤까지')}],j=>sleep(j===1?'night':'morning'),()=>say([sysText(n,'bye')],backToField));return}
       sleep(n.wake==='night'?'night':'morning')},
       ()=>say([sysText(n,'bye')],backToField))};
   gold();if(pages.some(hasAny))say(pages,ask);else ask()}
@@ -3053,12 +3065,12 @@ function buildGroup(e,npc,cb,pool){const L=[e];if(e.imgMode!=='scene'){if(cb&&cb
       while(L.length<n)L.push(e.mix&&mates.length&&r(2)===0?pickFreq(mates):e)}}
   const F=L.map(mkFoe),cnt={};F.forEach(f=>cnt[f.name]=(cnt[f.name]||0)+1);const seen={};F.forEach(f=>{if(cnt[f.name]>1){seen[f.name]=(seen[f.name]||0)+1;f.base=f.name;f.name+='ABC'[seen[f.name]-1]}});return F}
 const aliveFoes=()=>(G.EN||[]).filter(e=>e.hp>0&&!e.fled);
-function foesName(L){L=L||aliveFoes();if(L.length===1)return L[0].name;const b=L.map(e=>e.base||e.name);return b.every(x=>x===b[0])?`${b[0]}たち`:L.map(e=>e.name).join('と')}
+function foesName(L){L=L||aliveFoes();if(L.length===1)return L[0].name;const b=L.map(e=>e.base||e.name);return b.every(x=>x===b[0])?J(`${b[0]}たち`,`${b[0]}들`):L.map(e=>e.name).join(J('と',', '))}
 function startBattle(e,npc,cb,pool){G.bcb=cb||null;const isBoss=!!((npc&&npc.noFlee)||(e&&e.boss));{const B=P.bgm||{},t=isBoss&&B.boss?B.boss:B.battle;if(t)playBgm(t)}/* 戦闘の曲がなければマップの曲のまま */$('#screen').classList.add('battle');ui.stack=[];['#menu','#sub','#stat','#msg'].forEach(x=>$(x).hidden=true);restoreHero();G.bq=[];G.ci=0;G.EN=buildGroup(e,npc,cb,pool);G.E=G.EN[0];G.bnpc=npc||null;G.mode='battle';G.bbgImg=curBbg();drawBattle();$('#bpic').hidden=false;battleIntro(isBoss||G.EN.some(x=>x&&x.boss));
   G.gutsUsed=0;G.bturn=0;G.bfired=new Set();{const c=cntOf();c.battles=(+c.battles||0)+1}const BR=P.battleRules||{},rnd=!npc&&!cb,x=r(100),pp=Math.max(0,(+BR.pre||0)+fxSum('pre')),aa=fxHas('noamb')?0:+BR.amb||0;G.bfirst=rnd&&x<pp?'pre':rnd&&x<pp+aa?'amb':null;
-  const ap=G.EN.length>1&&G.EN.every(x=>x.base===G.EN[0].base&&x.base)?`${G.EN[0].base}が${G.EN.length}体現れた！`:`${foesName(G.EN)}が現れた！`;
-  if(G.bfirst==='pre')say([ap,...bLines('start'),{text:`${foesName()}はまだこちらに気づいていない！\n先制攻撃のチャンスだ！`,se:'get'}],battleMenu);
-  else if(G.bfirst==='amb'){G.bfirst=null;say([ap,...bLines('start'),{text:`不意を突かれた！\n${foesName()}が先に襲いかかってきた！`,se:'buzzer'}],()=>{const out=[];foesAct(out);turnEnd(out)})}
+  const ap=G.EN.length>1&&G.EN.every(x=>x.base===G.EN[0].base&&x.base)?J(`${G.EN[0].base}が${G.EN.length}体現れた！`,`${G.EN[0].base} ${G.EN.length}마리가 나타났다!`):J(`${foesName(G.EN)}が現れた！`,`${ki(foesName(G.EN))} 나타났다!`);
+  if(G.bfirst==='pre')say([ap,...bLines('start'),{text:J(`${foesName()}はまだこちらに気づいていない！\n先制攻撃のチャンスだ！`,`${ke(foesName())} 아직 이쪽을 눈치채지 못했다!\n선제공격의 기회다!`),se:'get'}],battleMenu);
+  else if(G.bfirst==='amb'){G.bfirst=null;say([ap,...bLines('start'),{text:J(`不意を突かれた！\n${foesName()}が先に襲いかかってきた！`,`기습을 당했다!\n${ki(foesName())} 먼저 덮쳐 왔다!`),se:'buzzer'}],()=>{const out=[];foesAct(out);turnEnd(out)})}
   else say([ap,...bLines('start')],battleMenu)}
 // 試作版152：戦闘の始まりの軽い演出（P.bIntro）。画面は切り替わらないので、窓が開く・2回光る程度に
 function battleIntro(boss){let k=P.bIntro||'open';if(boss){const kb=P.bIntroBoss||'red';if(kb!=='same')k=kb}const b=$('#bpic'),sc=$('#screen');b.classList.remove('bopen','bfade','bslow');sc.classList.remove('bshake');if(k==='none')return;
@@ -3069,19 +3081,19 @@ function battleIntro(boss){let k=P.bIntro||'open';if(boss){const kb=P.bIntroBoss
 // 戦闘中のセリフ：敵の lines={on:start|turn|hp|defeat,n,who,text}。1回の戦闘で1回ずつ
 const LINE_FX=[['','なし'],['buff','この敵の能力を変える'],['eheal','この敵のHPを回復'],['pheal','味方全員のHPを回復'],['pfull','味方全員を全回復（状態異常・気絶も治す）'],['flee','この敵が去る（戦闘から抜ける）'],['bgm','曲を変える']];
 function lineFx(x,e){const f=x.fx||'';if(!f)return null;
-  if(f==='buff'){const k=x.fs||'atk',v=Math.max(10,+x.fv||150);e[k]=Math.max(0,Math.round((+e[k]||0)*v/100));const nm={atk:'攻撃力',def:'防御力',spd:'素早さ'}[k];return{text:`${e.name}の${nm}が${v>=100?'上がった':'下がった'}！`,se:v>=100?'get':'buzzer'}}
-  if(f==='eheal'){const b=e.hp;e.hp=Math.min(e.maxhp,e.hp+Math.ceil(e.maxhp*(+x.fv||50)/100));return{text:`${e.name}のHPが${e.hp-b}回復した！`,se:'inn'}}
-  if(f==='pheal'){partyActors().forEach(a=>{if(a.hp>0)a.hp=Math.min(a.maxhp,a.hp+Math.ceil(a.maxhp*(+x.fv||50)/100))});hud();return{text:'味方全員のHPが回復した！',se:'inn'}}
-  if(f==='pfull'){partyActors().forEach(a=>{a.st=[];a.hp=a.maxhp;a.mp=a.maxmp});hud();return{text:'味方全員の傷が癒え、力がみなぎった！',se:'inn'}}
-  if(f==='flee'){e.fled=true;return{text:`${e.name}は去っていった。`,fx:'vanish',tgt:e}}
+  if(f==='buff'){const k=x.fs||'atk',v=Math.max(10,+x.fv||150);e[k]=Math.max(0,Math.round((+e[k]||0)*v/100));const nm={atk:J('攻撃力','공격력'),def:J('防御力','방어력'),spd:J('素早さ','민첩')}[k];return{text:J(`${e.name}の${nm}が${v>=100?'上がった':'下がった'}！`,`${e.name}의 ${ki(nm)} ${v>=100?'올랐다':'내려갔다'}!`),se:v>=100?'get':'buzzer'}}
+  if(f==='eheal'){const b=e.hp;e.hp=Math.min(e.maxhp,e.hp+Math.ceil(e.maxhp*(+x.fv||50)/100));return{text:J(`${e.name}のHPが${e.hp-b}回復した！`,`${e.name}의 HP가 ${e.hp-b} 회복되었다!`),se:'inn'}}
+  if(f==='pheal'){partyActors().forEach(a=>{if(a.hp>0)a.hp=Math.min(a.maxhp,a.hp+Math.ceil(a.maxhp*(+x.fv||50)/100))});hud();return{text:J('味方全員のHPが回復した！','아군 전원의 HP가 회복되었다!'),se:'inn'}}
+  if(f==='pfull'){partyActors().forEach(a=>{a.st=[];a.hp=a.maxhp;a.mp=a.maxmp});hud();return{text:J('味方全員の傷が癒え、力がみなぎった！','아군 전원의 상처가 낫고 힘이 넘쳐흘렀다!'),se:'inn'}}
+  if(f==='flee'){e.fled=true;return{text:J(`${e.name}は去っていった。`,`${ke(e.name)} 떠나갔다.`),fx:'vanish',tgt:e}}
   if(f==='bgm'){if(x.fb)playBgm(x.fb);return null}return null}
 function bLines(when){const out=[];G.bfired=G.bfired||new Set();(G.EN||[]).forEach((e,i)=>{const L=e.lines||[];L.forEach((x,j)=>{const key=(e._i>=0?e._i:'n'+i)+':'+j;if(G.bfired.has(key)||!String(x.text||'').trim()&&!x.fx)return;
     const dead=e.dead||e.hp<=0,ok=x.on==='defeat'?when==='end'&&dead&&!e.fled:dead||e.fled?false:x.on==='start'?when==='start':x.on==='turn'?when==='end'&&G.bturn+1===(+x.n||1):x.on==='hp'?when==='end'&&e.hp<=e.maxhp*(+x.n||50)/100:false;
     if(!ok)return;G.bfired.add(key);const nm=e.name;if(String(x.text||'').trim()){const sub=t=>fill(String(t).replace(/\{名前\}/g,nm).replace(/\{主人公\}/g,'{名前}')),dw=sub(x.who||'')||nm;
       // 試作版150：空行でページを分ける。ページの頭が「名前：」なら、そのページだけ話す人が変わる（主人公との掛け合いなど）
       for(const pg of String(x.text).split(/\n[ \t　]*\n/)){const t=pg.replace(/^\n+|\n+$/g,'');if(!t.trim())continue;const m=t.match(/^([^\n：:]{1,16})[：:][ 　]*/);out.push(m?{who:sub(m[1]),text:sub(t.slice(m[0].length))}:{who:dw,text:sub(t)})}}{const r2=lineFx(x,e);if(r2)out.push(r2)}})});return out}
-function deaths(out){for(const e of G.EN||[])if(e.hp<=0&&!e.dead&&!e.fled){e.dead=1;if((G.EN||[]).length>1)out.push({text:`${e.name}を倒した！`,fx:e.boss?'crumble':'vanish',tgt:e,se:'defeat'})}}
-function foesAct(out){for(const e of G.EN||[]){if(e.hp<=0||e.fled)continue;const al=partyActors().filter(a=>a.hp>0);if(!al.length)break;const tg=al[r(al.length)];G.S=tg;G.E=e;const p=enemyTurn();if(p&&typeof p==='object'){if(!p.tgt)p.tgt=e;if(G.EN.length>1&&!String(p.text).startsWith(e.name))p.text=`${e.name}の攻撃！\n`+p.text}out.push(p);if(tg.hp<=0){tg.st=[...(tg.st||[]).filter(x=>x!=='faint'),'faint'];if(partyActors().length>1)out.push({text:`${tg.name}は気絶した！`,se:'defeat'})}deaths(out)}restoreHero()}
+function deaths(out){for(const e of G.EN||[])if(e.hp<=0&&!e.dead&&!e.fled){e.dead=1;if((G.EN||[]).length>1)out.push({text:J(`${e.name}を倒した！`,`${ku(e.name)} 쓰러뜨렸다!`),fx:e.boss?'crumble':'vanish',tgt:e,se:'defeat'})}}
+function foesAct(out){for(const e of G.EN||[]){if(e.hp<=0||e.fled)continue;const al=partyActors().filter(a=>a.hp>0);if(!al.length)break;const tg=al[r(al.length)];G.S=tg;G.E=e;const p=enemyTurn();if(p&&typeof p==='object'){if(!p.tgt)p.tgt=e;if(G.EN.length>1&&!String(p.text).startsWith(e.name))p.text=J(`${e.name}の攻撃！\n`,`${e.name}의 공격!\n`)+p.text}out.push(p);if(tg.hp<=0){tg.st=[...(tg.st||[]).filter(x=>x!=='faint'),'faint'];if(partyActors().length>1)out.push({text:J(`${tg.name}は気絶した！`,`${ke(tg.name)} 기절했다!`),se:'defeat'})}deaths(out)}restoreHero()}
 const partyUp=()=>partyActors().some(a=>a.hp>0);
 function turnEnd(out){restoreHero();G.bq=[];G.ci=0;if(aliveFoes().length&&partyUp()){stateTick(out);deaths(out)}restoreHero();hud();G.bturn=(+G.bturn||0)+1;if(partyUp())out.push(...bLines('end'));const al=aliveFoes();if(al.length)G.E=al[0];
   if(!al.length){say(out,(G.EN||[]).some(e=>e.dead)?win:endBattle);return}say(out,partyUp()?battleMenu:lose)}
@@ -3089,85 +3101,85 @@ function chooseFoe(go,back){const al=aliveFoes();if(al.length===1){G.E=al[0];go(
   menu($('#sub'),al.map(e=>({t:e.name})),i=>{G.E=al[i];go()},()=>{pop();(back||battleMenu)()})}
 // 会心率：主人公は P.player.crit、仲間は仲間の設定の crit（どちらも空なら5%）に、装備・称号の「会心の一撃の確率」を足す
 function baseCrit(){const S=G.S,d=S&&S.ally?(P.allies||[]).find(a=>a.id===S.ally):null,v=d?d.crit:P.player.crit;return v==null||v===''?5:+v}
-function pAttackOnce(){const E=G.E;G.efxSrc=W();G.efxSkill=false;if(r(100)<baseCrit()+fxSum('crit')){const h=hitEnemy(atk(),W().elem||'',true);return{text:`会心の一撃！\n${E.name}に${h.d}の傷を与えた。${h.note}`,fx:'hit',se:'crit'}}
-  {const bl=(G.S.st||[]).map(stateOf).reduce((a,x)=>Math.max(a,x&&+x.miss||0),0);if(r(20)===0||r(100)<bl)return{text:`${G.S.name}の攻撃は外れた。`,se:'miss'}}const h0=hitEnemy(dmg(atk(),eDef()),W().elem||'',false);return{text:`${E.name}に${h0.d}の傷を与えた。${h0.note}`,fx:'hit',se:'hit'}}
+function pAttackOnce(){const E=G.E;G.efxSrc=W();G.efxSkill=false;if(r(100)<baseCrit()+fxSum('crit')){const h=hitEnemy(atk(),W().elem||'',true);return{text:J(`会心の一撃！\n${E.name}に${h.d}の傷を与えた。${h.note}`,`회심의 일격!\n${E.name}에게 ${h.d}의 피해를 주었다.${h.note}`),fx:'hit',se:'crit'}}
+  {const bl=(G.S.st||[]).map(stateOf).reduce((a,x)=>Math.max(a,x&&+x.miss||0),0);if(r(20)===0||r(100)<bl)return{text:J(`${G.S.name}の攻撃は外れた。`,`${G.S.name}의 공격은 빗나갔다.`),se:'miss'}}const h0=hitEnemy(dmg(atk(),eDef()),W().elem||'',false);return{text:J(`${E.name}に${h0.d}の傷を与えた。${h0.note}`,`${E.name}에게 ${h0.d}의 피해를 주었다.${h0.note}`),fx:'hit',se:'hit'}}
 function pAttack(){const E=G.E,out=[],one=()=>{const a=pAttackOnce();out.push(a);if(a.se==='miss'||E.hp<=0)return;
-    for(const f of fxList('astate')){const x=stateOf(f.s);if(x&&!(E.st||[]).includes(f.s)&&r(100)<(+f.v||0)){E.st=[...(E.st||[]),f.s];a.text+=`\n${E.name}は${x.name}におかされた！`}}};
-  one();if(E.hp>0&&r(100)<fxSum('double')){out.push({text:'さらにもう一撃！',se:'hit'});one()}return out}
+    for(const f of fxList('astate')){const x=stateOf(f.s);if(x&&!(E.st||[]).includes(f.s)&&r(100)<(+f.v||0)){E.st=[...(E.st||[]),f.s];a.text+=J(`\n${E.name}は${x.name}におかされた！`,`\n${ke(E.name)} ${x.name}에 걸렸다!`)}}};
+  one();if(E.hp>0&&r(100)<fxSum('double')){out.push({text:J('さらにもう一撃！','한 번 더 공격!'),se:'hit'});one()}return out}
 function battleMenu(){if(!G.E)return;restoreHero();const L=partyActors().filter(a=>a.hp>0);G.ci=G.ci||0;if(G.ci>=L.length){execTurn();return}const cur=L[G.ci];closeAll();$('#bpic').hidden=false;hud();G.S=cur;G.mode='battle';
-  const el=$('#msg');el.innerHTML=`<div class="pg"><span class="full">${esc(foesName())}が立ちはだかる。</span><span class="full">${esc(G.S.name)}、どうする？</span></div>`;el.hidden=false;
-  menu($('#sub'),['戦闘','特技','道具','逃走','装備'].map(t=>({t})),i=>{
+  const el=$('#msg');el.innerHTML=J(`<div class="pg"><span class="full">${esc(foesName())}が立ちはだかる。</span><span class="full">${esc(G.S.name)}、どうする？</span></div>`,`<div class="pg"><span class="full">${esc(ki(foesName()))} 앞을 가로막는다.</span><span class="full">${esc(G.S.name)}, 어떻게 할까?</span></div>`);el.hidden=false;
+  menu($('#sub'),[J('戦闘','싸운다'),J('特技','특기'),J('道具','도구'),J('逃走','도망친다'),J('装備','장비')].map(t=>({t})),i=>{
     if(i===0)chooseFoe(()=>act(pAttack));
     else if(i===1)bSkills();else if(i===2)items(true);else if(i===3)flee();else if(i===4)equip(true)},()=>{if(G.ci>0){G.ci--;G.bq.pop();battleMenu()}})}
 // 特技を使ったときの1行目：設定があればそれ、なければ「特技名！」（敵なら「敵の特技名！」）
-function skHead(k,who,foe){const t=String(k.say||'').trim();if(t)return fill(t.replace(/\{名前\}/g,who))+'\n';return foe?`${who}の${k.name}！\n`:`${k.name}！\n`}
-function bSkills(){const S=G.S,sk=learned();const sl=stFlag('noskill');if(sl){say([{text:`${S.name}は${sl.name}で特技が使えない！`,se:'buzzer'}],battleMenu);return}if(!sk.length){say(['特技をまだ覚えていない。'],battleMenu);return}$('#msg').hidden=true;
+function skHead(k,who,foe){const t=String(k.say||'').trim();if(t)return fill(t.replace(/\{名前\}/g,who))+'\n';return foe?J(`${who}の${k.name}！\n`,`${who}의 ${k.name}!\n`):`${k.name}！\n`}
+function bSkills(){const S=G.S,sk=learned();const sl=stFlag('noskill');if(sl){say([{text:J(`${S.name}は${sl.name}で特技が使えない！`,`${ke(S.name)} ${sl.name} 때문에 특기를 쓸 수 없다!`),se:'buzzer'}],battleMenu);return}if(!sk.length){say([J('特技をまだ覚えていない。','아직 특기를 배우지 않았다.')],battleMenu);return}$('#msg').hidden=true;
   menu($('#sub'),sk.map(s=>({t:`${s.name}（${mpCost(s)}）`})),i=>{const s=sk[i];
-    if(S.mp<mpCost(s)){say([{text:'MPが足りない。',se:'buzzer'}],battleMenu);return}
-    const atkSk=!+s.heal;G.efxSrc=s;G.efxSkill=true;if(atkSk&&+s.all){act(()=>{S.mp-=mpCost(s);const out=[];let first=true;for(const e of aliveFoes()){G.E=e;const h=hitEnemy(skillPow(s),s.elem||'',false);out.push({text:(first?skHead(s,S.name):'')+`${e.name}に${h.d}の傷。${h.note}`,fx:'hit',tgt:e,se:'hit',...(first?{cut:s.cut,cside:'l'}:{})});first=false}return out});return}
+    if(S.mp<mpCost(s)){say([{text:J('MPが足りない。','MP가 부족하다.'),se:'buzzer'}],battleMenu);return}
+    const atkSk=!+s.heal;G.efxSrc=s;G.efxSkill=true;if(atkSk&&+s.all){act(()=>{S.mp-=mpCost(s);const out=[];let first=true;for(const e of aliveFoes()){G.E=e;const h=hitEnemy(skillPow(s),s.elem||'',false);out.push({text:(first?skHead(s,S.name):'')+J(`${e.name}に${h.d}の傷。${h.note}`,`${e.name}에게 ${h.d}의 피해.${h.note}`),fx:'hit',tgt:e,se:'hit',...(first?{cut:s.cut,cside:'l'}:{})});first=false}return out});return}
     const fnSk=()=>{S.mp-=mpCost(s);let v=skillPow(s);
-      const Tg=G.T||S;if(+s.heal===2){const ok=withActor(Tg,()=>cureState(s.cure||''));return{text:`${skHead(s,S.name)}${Tg!==S?Tg.name+'の':''}${ok?(s.cure?(stateOf(s.cure)||{}).name+'が治った。':'体が元に戻った。'):'しかし、何も起こらなかった。'}`,se:ok?'heal':'',cut:s.cut,cside:'l'}}
-      if(+s.heal){if(Tg.hp<=0)return{text:`${skHead(s,S.name)}しかし、${Tg.name}は気絶していて効かない。`,se:'miss'};const b=Tg.hp;Tg.hp=Math.min(Tg.maxhp,Tg.hp+v);return{text:`${skHead(s,S.name)}${Tg!==S?Tg.name+'の':''}HPが${Tg.hp-b}回復した。`,se:'heal',cut:s.cut,cside:'l'}}const h=hitEnemy(v,s.elem||'',false);return{text:`${skHead(s,S.name)}${G.E.name}に${h.d}の傷。${h.note}`,fx:'hit',se:'hit',cut:s.cut,cside:'l'}};const doIt=()=>act(fnSk);
+      const Tg=G.T||S;if(+s.heal===2){const ok=withActor(Tg,()=>cureState(s.cure||''));return{text:J(`${skHead(s,S.name)}${Tg!==S?Tg.name+'の':''}${ok?(s.cure?(stateOf(s.cure)||{}).name+'が治った。':'体が元に戻った。'):'しかし、何も起こらなかった。'}`,`${skHead(s,S.name)}${Tg!==S?Tg.name+'의 ':''}${ok?(s.cure?ki((stateOf(s.cure)||{}).name)+' 나았다.':'몸이 원래대로 돌아왔다.'):'그러나 아무 일도 일어나지 않았다.'}`),se:ok?'heal':'',cut:s.cut,cside:'l'}}
+      if(+s.heal){if(Tg.hp<=0)return{text:J(`${skHead(s,S.name)}しかし、${Tg.name}は気絶していて効かない。`,`${skHead(s,S.name)}그러나 ${ke(Tg.name)} 기절해 있어서 효과가 없다.`),se:'miss'};const b=Tg.hp;Tg.hp=Math.min(Tg.maxhp,Tg.hp+v);return{text:J(`${skHead(s,S.name)}${Tg!==S?Tg.name+'の':''}HPが${Tg.hp-b}回復した。`,`${skHead(s,S.name)}${Tg!==S?Tg.name+'의 ':''}HP가 ${Tg.hp-b} 회복되었다.`),se:'heal',cut:s.cut,cside:'l'}}const h=hitEnemy(v,s.elem||'',false);return{text:J(`${skHead(s,S.name)}${G.E.name}に${h.d}の傷。${h.note}`,`${skHead(s,S.name)}${G.E.name}에게 ${h.d}의 피해.${h.note}`),fx:'hit',se:'hit',cut:s.cut,cside:'l'}};const doIt=()=>act(fnSk);
     if(atkSk)chooseFoe(doIt,bSkills);else if(partyActors().length>1){const me=G.S;pickActor(ta=>{G.S=me;G.bq=G.bq||[];G.bq.push({a:me,fn:fnSk,tg:G.E,ta});G.ci=(G.ci||0)+1;battleMenu()},()=>{G.S=me;bSkills()},{alive:false})}else doIt()},()=>{pop();battleMenu()})}
 function playerRes(elem){if(!elem)return 100;let m=null;for(const g of [W(),AR(),AC()]){const v=(g.res||{})[elem];if(v!=null)m=m==null?+v:Math.min(m,+v)}return m==null?100:m}
-function hurtPlayer(v,elem){const S=G.S,pc=playerRes(elem);v=Math.max(0,Math.floor(v*pc/100));if(godOn()){return{d:v,note:'\n（テスト：HPは減らない）'}}let note=!elem||pc===100?'':pc===0?'\nまったく効かない！':pc<100?'\n装備が守ってくれた！':'\nひどく効いた！';
-  if(v>=S.hp&&S.hp>1&&fxHas('guts')&&!G.gutsUsed){G.gutsUsed=1;v=S.hp-1;note+='\n根性で踏みとどまった！'}S.hp=Math.max(0,S.hp-v);
-  const rf=fxSum('reflect');if(rf>0&&v>0&&G.E&&G.E.hp>0){const x=Math.max(1,Math.floor(v*rf/100));G.E.hp-=x;note+=`\n${G.E.name}に${x}の傷を跳ね返した！`}
+function hurtPlayer(v,elem){const S=G.S,pc=playerRes(elem);v=Math.max(0,Math.floor(v*pc/100));if(godOn()){return{d:v,note:J('\n（テスト：HPは減らない）','\n(테스트: HP는 줄지 않는다)')}}let note=!elem||pc===100?'':pc===0?J('\nまったく効かない！','\n전혀 통하지 않는다!'):pc<100?J('\n装備が守ってくれた！','\n장비가 지켜 주었다!'):J('\nひどく効いた！','\n매우 효과적이다!');
+  if(v>=S.hp&&S.hp>1&&fxHas('guts')&&!G.gutsUsed){G.gutsUsed=1;v=S.hp-1;note+=J('\n根性で踏みとどまった！','\n근성으로 버텼다!')}S.hp=Math.max(0,S.hp-v);
+  const rf=fxSum('reflect');if(rf>0&&v>0&&G.E&&G.E.hp>0){const x=Math.max(1,Math.floor(v*rf/100));G.E.hp-=x;note+=J(`\n${G.E.name}に${x}の傷を跳ね返した！`,`\n${G.E.name}에게 ${x}의 피해를 되돌렸다!`)}
   return{d:v,note}}
 function hitEnemy(v,elem,crit){const E=G.E;if(E)E._efx=pickEfx(G.efxSrc,elem,G.efxSkill);let note='';if(elem)v=Math.floor(v*(1+fxSum('elemup',elem)/100));
-  if(elem){const p=(E.res||{})[elem],pc=p==null?100:+p;v=Math.floor(v*pc/100);if(pc===0)note='\nまったく効いていない！';else if(pc>=150)note='\n弱点を突いた！';else if(pc<=50)note='\nあまり効いていない……'}
+  if(elem){const p=(E.res||{})[elem],pc=p==null?100:+p;v=Math.floor(v*pc/100);if(pc===0)note=J('\nまったく効いていない！','\n전혀 효과가 없다!');else if(pc>=150)note=J('\n弱点を突いた！','\n약점을 찔렀다!');else if(pc<=50)note=J('\nあまり効いていない……','\n별로 효과가 없다……')}
   if(+E.cap>0&&!(crit&&E.capCrit))v=Math.min(v,+E.cap);v=Math.max(0,v);E.hp-=v;
-  const dr=fxSum('drain'),S=G.S;if(dr>0&&v>0&&S.hp<S.maxhp){const b=S.hp;S.hp=Math.min(S.maxhp,S.hp+Math.max(1,Math.floor(v*dr/100)));note+=`\n${S.name}はHPを${S.hp-b}吸い取った。`}return{d:v,note}}
+  const dr=fxSum('drain'),S=G.S;if(dr>0&&v>0&&S.hp<S.maxhp){const b=S.hp;S.hp=Math.min(S.maxhp,S.hp+Math.max(1,Math.floor(v*dr/100)));note+=J(`\n${S.name}はHPを${S.hp-b}吸い取った。`,`\n${ke(S.name)} HP를 ${S.hp-b} 흡수했다.`)}return{d:v,note}}
 function enemyTurn(){const E=G.E,S=G.S;
-  if(+E.run>0&&!G.bnpc&&!G.bcb&&r(100)<+E.run){E.fled=1;E.gone=1;drawBattle();return{text:`${E.name}は逃げ出した！`,se:'flee'}}
-  {const ec=eFlag('confuse');if(ec){const k=r(3);if(k===1)return{text:`${E.name}は${ec.name}している……`,se:'miss'};if(k===2){const d=Math.max(1,dmg(eAtk(),+E.def));E.hp-=d;return{text:`${E.name}は${ec.name}して自分を攻撃した！\n${E.name}に${d}の傷。`,fx:'hit',se:'hit'}}}}
+  if(+E.run>0&&!G.bnpc&&!G.bcb&&r(100)<+E.run){E.fled=1;E.gone=1;drawBattle();return{text:J(`${E.name}は逃げ出した！`,`${ke(E.name)} 도망쳤다!`),se:'flee'}}
+  {const ec=eFlag('confuse');if(ec){const k=r(3);if(k===1)return{text:J(`${E.name}は${ec.name}している……`,`${ke(E.name)} ${ec.name} 상태다……`),se:'miss'};if(k===2){const d=Math.max(1,dmg(eAtk(),+E.def));E.hp-=d;return{text:J(`${E.name}は${ec.name}して自分を攻撃した！\n${E.name}に${d}の傷。`,`${ke(E.name)} ${ec.name} 상태라 자신을 공격했다!\n${E.name}에게 ${d}의 피해.`),fx:'hit',se:'hit'}}}}
   // 特技：上から順に確率を調べ、当たったものを使う（回復はHPが減っているときだけ）
   for(const k of eFlag('noskill')?[]:E.skills||[]){if(k.kind==='heal'&&E.hp>=E.maxhp)continue;if(!(r(100)<(+k.rate||0)))continue;const v=(+k.base||0)+r(+k.rnd||0);
-    if(k.kind==='heal'){const b=E.hp;E.hp=Math.min(E.maxhp,E.hp+v);return{text:`${skHead(k,E.name,1)}${E.name}のHPが${E.hp-b}回復した。`,se:'heal',cut:k.cut,cside:'r'}}
-    if(r(100)<fxSum('evade'))return{text:`${skHead(k,E.name,1)}${S.name}は身をかわした！`,se:'miss',cut:k.cut,cside:'r'};
-    const hp_=hurtPlayer(v,k.elem||'');let ex='';if(S.hp>0&&hp_.d>0&&k.state&&r(100)<(+k.srate||0)&&!blockState(k.state,m=>ex+=m)&&addState(k.state))ex=`\n${S.name}は${stateOf(k.state).name}におかされた！`;
-    return{text:`${skHead(k,E.name,1)}${S.name}は${hp_.d}の傷を受けた。${hp_.note}${ex}`,se:'crit',cut:k.cut,cside:'r'}}
-  if(chance(+E.miss))return{text:`${E.name}の攻撃はそれた。`,se:'miss'};
-  if(r(100)<fxSum('evade'))return{text:`${S.name}は身をかわした！`,se:'miss'};
-  let d,pre='';if(chance(+E.crit)){pre=`${E.name}の痛恨の一撃！\n`;d=eAtk()}else d=dmg(eAtk(),def());const hp_=hurtPlayer(d,E.elem||'');d=hp_.d;pre+='';let ex=hp_.note;if(S.hp>0&&d>0&&E.inflict&&r(100)<(+E.irate||0)&&!blockState(E.inflict,m=>ex+=m)&&addState(E.inflict))ex+=`\n${S.name}は${stateOf(E.inflict).name}におかされた！`;return{text:`${pre}${S.name}は${d}の傷を受けた。${ex}`,se:pre?'crit':'damage'}}
+    if(k.kind==='heal'){const b=E.hp;E.hp=Math.min(E.maxhp,E.hp+v);return{text:J(`${skHead(k,E.name,1)}${E.name}のHPが${E.hp-b}回復した。`,`${skHead(k,E.name,1)}${E.name}의 HP가 ${E.hp-b} 회복되었다.`),se:'heal',cut:k.cut,cside:'r'}}
+    if(r(100)<fxSum('evade'))return{text:J(`${skHead(k,E.name,1)}${S.name}は身をかわした！`,`${skHead(k,E.name,1)}${ke(S.name)} 몸을 피했다!`),se:'miss',cut:k.cut,cside:'r'};
+    const hp_=hurtPlayer(v,k.elem||'');let ex='';if(S.hp>0&&hp_.d>0&&k.state&&r(100)<(+k.srate||0)&&!blockState(k.state,m=>ex+=m)&&addState(k.state))ex=J(`\n${S.name}は${stateOf(k.state).name}におかされた！`,`\n${ke(S.name)} ${stateOf(k.state).name}에 걸렸다!`);
+    return{text:J(`${skHead(k,E.name,1)}${S.name}は${hp_.d}の傷を受けた。${hp_.note}${ex}`,`${skHead(k,E.name,1)}${ke(S.name)} ${hp_.d}의 피해를 입었다.${hp_.note}${ex}`),se:'crit',cut:k.cut,cside:'r'}}
+  if(chance(+E.miss))return{text:J(`${E.name}の攻撃はそれた。`,`${E.name}의 공격은 빗나갔다.`),se:'miss'};
+  if(r(100)<fxSum('evade'))return{text:J(`${S.name}は身をかわした！`,`${ke(S.name)} 몸을 피했다!`),se:'miss'};
+  let d,pre='';if(chance(+E.crit)){pre=J(`${E.name}の痛恨の一撃！\n`,`${E.name}의 통한의 일격!\n`);d=eAtk()}else d=dmg(eAtk(),def());const hp_=hurtPlayer(d,E.elem||'');d=hp_.d;pre+='';let ex=hp_.note;if(S.hp>0&&d>0&&E.inflict&&r(100)<(+E.irate||0)&&!blockState(E.inflict,m=>ex+=m)&&addState(E.inflict))ex+=J(`\n${S.name}は${stateOf(E.inflict).name}におかされた！`,`\n${ke(S.name)} ${stateOf(E.inflict).name}에 걸렸다!`);return{text:J(`${pre}${S.name}は${d}の傷を受けた。${ex}`,`${pre}${ke(S.name)} ${d}의 피해를 입었다.${ex}`),se:pre?'crit':'damage'}}
 function act(fn,ta){G.bq=G.bq||[];G.bq.push({a:G.S,fn,tg:G.E,ta});G.ci=(G.ci||0)+1;battleMenu()}
 function execTurn(){const Q=G.bq||[];G.bq=[];G.ci=0;restoreHero();const out=[];closeAll();$('#bpic').hidden=false;
   const pre=G.bfirst==='pre';G.bfirst=null;const fast=Math.max(...aliveFoes().map(e=>+e.spd||0)),pf=Math.max(0,...Q.map(q=>withActor(q.a,spdT)));const first=pre||(pf>fast?r(3)!==0:r(3)===0);
   const runQ=()=>{for(const q of Q){if(!aliveFoes().length)break;if(q.a.hp<=0)continue;G.S=q.a;G.T=q.ta||null;const S=q.a;let fn=q.fn;const cf=stFlag('confuse');
-      if(cf){const f0=fn;fn=()=>{const k=r(3);if(k===0)return f0();if(k===1)return{text:`${S.name}は${cf.name}している……\n何もできなかった。`,se:'miss'};
-        const d=Math.max(1,dmg(atk(),def()));if(!godOn())S.hp=Math.max(0,S.hp-d);if(S.hp<=0)S.st=[...S.st.filter(x=>x!=='faint'),'faint'];return{text:`${S.name}は${cf.name}して自分を攻撃した！\n${d}の傷を受けた。`,fx:'hit',se:'damage'}}}
+      if(cf){const f0=fn;fn=()=>{const k=r(3);if(k===0)return f0();if(k===1)return{text:J(`${S.name}は${cf.name}している……\n何もできなかった。`,`${ke(S.name)} ${cf.name} 상태다……\n아무것도 할 수 없었다.`),se:'miss'};
+        const d=Math.max(1,dmg(atk(),def()));if(!godOn())S.hp=Math.max(0,S.hp-d);if(S.hp<=0)S.st=[...S.st.filter(x=>x!=='faint'),'faint'];return{text:J(`${S.name}は${cf.name}して自分を攻撃した！\n${d}の傷を受けた。`,`${ke(S.name)} ${cf.name} 상태라 자신을 공격했다!\n${d}의 피해를 입었다.`),fx:'hit',se:'damage'}}}
       if(q.tg&&(q.tg.hp<=0||q.tg.fled)){const al=aliveFoes();if(al.length)G.E=al[0]}else if(q.tg)G.E=q.tg;const t0=G.E;
       for(const p of [].concat(fn())){if(p&&typeof p==='object'&&p.fx&&!p.tgt)p.tgt=p.tgt||t0;out.push(p)}deaths(out)}G.T=null;restoreHero()};
   if(first){runQ();if(aliveFoes().length&&!pre)foesAct(out)}else{foesAct(out);if(partyUp()&&aliveFoes().length)runQ()}
   turnEnd(out)}
 // ターンの終わり：状態異常でHPが減る
 function stateTick(out){for(const a of partyActors()){if(a.hp<=0)continue;G.S=a;const S=a;
-  {const h=fxSum('regen'),m=fxSum('regenmp');if(h>0&&S.hp<S.maxhp){const b=S.hp;S.hp=Math.min(S.maxhp,S.hp+h);out.push({text:`${S.name}のHPが${S.hp-b}回復した。`,se:'heal'})}if(m>0&&S.mp<S.maxmp){const b=S.mp;S.mp=Math.min(S.maxmp,S.mp+m);out.push(`${S.name}のMPが${S.mp-b}回復した。`)}}
+  {const h=fxSum('regen'),m=fxSum('regenmp');if(h>0&&S.hp<S.maxhp){const b=S.hp;S.hp=Math.min(S.maxhp,S.hp+h);out.push({text:`${S.name}のHPが${S.hp-b}回復した。`,se:'heal'})}if(m>0&&S.mp<S.maxmp){const b=S.mp;S.mp=Math.min(S.maxmp,S.mp+m);out.push(J(`${S.name}のMPが${S.mp-b}回復した。`,`${S.name}의 MP가 ${S.mp-b} 회복되었다.`))}}
   if(a!==partyActors()[0]&&false){}}restoreHero();
-  for(const E of (G.EN||[]).filter(e=>e.hp>0&&!e.fled))for(const id of [...(E.st||[])]){const x=stateOf(id);if(!x)continue;if(+x.battlePct>0&&E.hp>0){const d=Math.max(1,Math.floor(E.maxhp*(+x.battlePct)/100));E.hp-=d;out.push({text:`${E.name}は${x.name}で${d}の傷を受けた。`,se:'hit',fx:'hit',tgt:E})}
-    if(E.hp>0&&+x.turnCure>0&&r(100)<+x.turnCure){E.st=E.st.filter(v=>v!==id);out.push(`${E.name}の${x.name}が治った。`)}}for(const a of partyActors()){if(a.hp<=0)continue;G.S=a;const S=a;for(const id of [...(S.st||[])]){const x=stateOf(id);if(x&&+x.turnCure>0&&r(100)<+x.turnCure){S.st=S.st.filter(v=>v!==id);out.push(`${S.name}の${x.name}が治った。`)}}for(const id of S.st||[]){const x=stateOf(id);if(!x||!(+x.battlePct>0))continue;const d=Math.max(1,Math.floor(S.maxhp*(+x.battlePct)/100));if(!godOn())S.hp=Math.max(0,S.hp-d);
-  out.push({text:`${S.name}は${x.name}で${d}の傷を受けた。`,se:'damage'});if(S.hp<=0){S.st=[...S.st.filter(x=>x!=='faint'),'faint'];if(partyActors().length>1)out.push({text:`${S.name}は気絶した！`,se:'defeat'});break}}}restoreHero()}
-function flee(){if((G.bnpc&&G.bnpc.noFlee)||G.bcb||(G.EN||[]).some(x=>x&&x.noFlee&&!x.dead&&!x.fled&&x.hp>0)){say(['この相手からは逃げられない！'],battleMenu);return}G.bq=[];G.ci=0;const S=G.S,d=spdT()-Math.max(...aliveFoes().map(e=>+e.spd||0)),pre=G.bfirst==='pre';G.bfirst=null;const ok=pre||r(100)<fxSum('flee')||(d<=0?r(3)===0:d<=20?r(2)===0:true);closeAll();$('#bpic').hidden=false;
-  restoreHero();if(ok){const c=cntOf();c.flees=(+c.flees||0)+1;say([{text:'うまく逃げ出した。',se:'flee'}],endBattle)}else{const out=['逃げられなかった！'];foesAct(out);turnEnd(out)}}
+  for(const E of (G.EN||[]).filter(e=>e.hp>0&&!e.fled))for(const id of [...(E.st||[])]){const x=stateOf(id);if(!x)continue;if(+x.battlePct>0&&E.hp>0){const d=Math.max(1,Math.floor(E.maxhp*(+x.battlePct)/100));E.hp-=d;out.push({text:J(`${E.name}は${x.name}で${d}の傷を受けた。`,`${ke(E.name)} ${x.name}${pj(x.name,'으로','로')} ${d}의 피해를 입었다.`),se:'hit',fx:'hit',tgt:E})}
+    if(E.hp>0&&+x.turnCure>0&&r(100)<+x.turnCure){E.st=E.st.filter(v=>v!==id);out.push(J(`${E.name}の${x.name}が治った。`,`${E.name}의 ${ki(x.name)} 나았다.`))}}for(const a of partyActors()){if(a.hp<=0)continue;G.S=a;const S=a;for(const id of [...(S.st||[])]){const x=stateOf(id);if(x&&+x.turnCure>0&&r(100)<+x.turnCure){S.st=S.st.filter(v=>v!==id);out.push(J(`${S.name}の${x.name}が治った。`,`${S.name}의 ${ki(x.name)} 나았다.`))}}for(const id of S.st||[]){const x=stateOf(id);if(!x||!(+x.battlePct>0))continue;const d=Math.max(1,Math.floor(S.maxhp*(+x.battlePct)/100));if(!godOn())S.hp=Math.max(0,S.hp-d);
+  out.push({text:J(`${S.name}は${x.name}で${d}の傷を受けた。`,`${ke(S.name)} ${x.name}${pj(x.name,'으로','로')} ${d}의 피해를 입었다.`),se:'damage'});if(S.hp<=0){S.st=[...S.st.filter(x=>x!=='faint'),'faint'];if(partyActors().length>1)out.push({text:J(`${S.name}は気絶した！`,`${ke(S.name)} 기절했다!`),se:'defeat'});break}}}restoreHero()}
+function flee(){if((G.bnpc&&G.bnpc.noFlee)||G.bcb||(G.EN||[]).some(x=>x&&x.noFlee&&!x.dead&&!x.fled&&x.hp>0)){say([J('この相手からは逃げられない！','이 상대에게서는 도망칠 수 없다!')],battleMenu);return}G.bq=[];G.ci=0;const S=G.S,d=spdT()-Math.max(...aliveFoes().map(e=>+e.spd||0)),pre=G.bfirst==='pre';G.bfirst=null;const ok=pre||r(100)<fxSum('flee')||(d<=0?r(3)===0:d<=20?r(2)===0:true);closeAll();$('#bpic').hidden=false;
+  restoreHero();if(ok){const c=cntOf();c.flees=(+c.flees||0)+1;say([{text:J('うまく逃げ出した。','무사히 도망쳤다.'),se:'flee'}],endBattle)}else{const out=[J('逃げられなかった！','도망칠 수 없었다!')];foesAct(out);turnEnd(out)}}
 function endBattle(){battleCut();restoreHero();G.bq=[];G.ci=0;G.bfirst=null;if(G.S)G.S.st=(G.S.st||[]).filter(id=>{const x=stateOf(id);return !(x&&x.endCure)});$('#screen').classList.remove('battle');G.E=null;G.EN=null;G.bnpc=null;G.bcb=null;closeAll();hud();if(G.S)playBgm(sceneBgm())}
 // 成長の幅：「4」なら 1〜4、「2-5」なら 2〜5、「0-2」なら 0〜2（上がらないこともある）
 function growRoll(cell){const m=/^\s*(-?\d+)\s*[-〜~～]\s*(\d+)\s*$/.exec(String(cell||''));let lo,hi;if(m){lo=+m[1];hi=+m[2]}else{lo=1;hi=Math.max(1,+cell||1)}if(hi<lo)[lo,hi]=[hi,lo];return lo+r(hi-lo+1)}
 function levelUpOnce(S){S.lv++;const band=Math.min(9,(S.lv-1)/5|0),g=k=>{const l=String(P.growth[k]||'1').split(',');return growRoll(l[band]!=null&&l[band].trim()!==''?l[band]:l[l.length-1])};
   const a=g('str'),b=g('vit'),c=g('spd'),q=P.growth.mag?g('mag'):0,h=g('hp'),m=g('mp');S.str+=a;S.vit+=b;S.spd+=c;S.mag=(S.mag||0)+q;S.maxhp+=h;S.maxmp+=m;return{a,b,c,q,h,m}}
 function win(){restoreHero();if((P.bgm||{}).win)playBgm(P.bgm.win,true);const S=G.S,D=(G.EN||[G.E]).filter(e=>e.dead||e.hp<=0&&!e.fled),E=D[0]||G.E,sum=k=>D.reduce((a,e)=>a+(+e[k]||0),0);
-  const gx=Math.max(0,Math.floor(sum('exp')*(1+fxSum('exp')/100))),gg=Math.max(0,Math.floor(sum('gold')*(1+fxSum('gold')/100))),lines=[`経験値${gx}、お金${gg}を手に入れた。`],ups=[];S.gold+=gg;const tl=[];const PA=partyActors().filter(a=>a.hp>0);for(const a of PA)a.exp=(+a.exp||0)+gx;
-  {const c=cntOf();for(const e of D){c.killAll=(+c.killAll||0)+1;if(e._i>=0)c.kill[e._i]=(+c.kill[e._i]||0)+1}}const fm=sum('fame');if(fm){lines.push(`${fameName()}が${Math.abs(fm)}${fm>0?'上がった。':'下がった。'}`);addFame(fm,tl)}
+  const gx=Math.max(0,Math.floor(sum('exp')*(1+fxSum('exp')/100))),gg=Math.max(0,Math.floor(sum('gold')*(1+fxSum('gold')/100))),lines=[J(`経験値${gx}、お金${gg}を手に入れた。`,`경험치 ${gx}, 돈 ${gg}${pj(gg,'을','를')} 손에 넣었다.`)],ups=[];S.gold+=gg;const tl=[];const PA=partyActors().filter(a=>a.hp>0);for(const a of PA)a.exp=(+a.exp||0)+gx;
+  {const c=cntOf();for(const e of D){c.killAll=(+c.killAll||0)+1;if(e._i>=0)c.kill[e._i]=(+c.kill[e._i]||0)+1}}const fm=sum('fame');if(fm){lines.push(J(`${fameName()}が${Math.abs(fm)}${fm>0?'上がった。':'下がった。'}`,`${ki(fameName())} ${Math.abs(fm)}${fm>0?' 올랐다.':' 내려갔다.'}`));addFame(fm,tl)}
   const need=list(P.growth.exp);
   for(const A of PA)while(A.lv-1<need.length&&A.exp>=need[A.lv-1]){const{a,b,c,q,h,m}=levelUpOnce(A);
-    ups.push({text:`${PA.length>1||A!==S?A.name+'は':''}レベル${A.lv}に上がった！\n力+${a}　耐久+${b}\n速さ+${c}　魔力+${q}`,se:'levelup'},`最大HP+${h}　最大MP+${m}`)}
+    ups.push({text:J(`${PA.length>1||A!==S?A.name+'は':''}レベル${A.lv}に上がった！\n力+${a}　耐久+${b}\n速さ+${c}　魔力+${q}`,`${PA.length>1||A!==S?ke(A.name)+' ':''}레벨 ${A.lv}${pj(A.lv,'으로','로')} 올랐다!\n힘+${a}　내구+${b}\n민첩+${c}　마력+${q}`),se:'levelup'},J(`最大HP+${h}　最大MP+${m}`,`최대HP+${h}　최대MP+${m}`))}
   const npc=G.bnpc;
-  const pg=(G.EN||[]).length>1?[{text:`${foesName(D)}をやっつけた！`,se:'defeat'}]:[{text:`${E.name}を倒した。`,fx:E.boss?'crumble':'vanish',tgt:E,se:'defeat'}];for(let k=0;k<lines.length;k+=3)pg.push(lines.slice(k,k+3).join('\n'));pg.push(...ups);checkTitles(tl);pg.push(...tl);
+  const pg=(G.EN||[]).length>1?[{text:J(`${foesName(D)}をやっつけた！`,`${ku(foesName(D))} 물리쳤다!`),se:'defeat'}]:[{text:J(`${E.name}を倒した。`,`${ku(E.name)} 쓰러뜨렸다.`),fx:E.boss?'crumble':'vanish',tgt:E,se:'defeat'}];for(let k=0;k<lines.length;k+=3)pg.push(lines.slice(k,k+3).join('\n'));pg.push(...ups);checkTitles(tl);pg.push(...tl);
   // 落とす物：確率で手に入る。持てないときは置いていく、同じ武器ならお金に換える
-  for(const E of D)if(E.drop&&keyObj(E.drop)&&r(100)<(+E.rate||0)*(1+fxSum('drop')/100)){const k=E.drop,nm=keyName(k),why=canGet(k),d=[`${E.name}は${nm}を落としていった。`];
-    if(!why){give(k);d.push(`${nm}を手に入れた！`);d.se='get'}else if(why==='have'){const p=Math.floor(keyPrice(k)/2);S.gold+=p;d.push(`同じ物を持っているので、お金${p}に換えた。`)}
-    else if(why==='full')d.push(`しかし、${nm}はこれ以上持てない。`);else d.push('しかし、持ち物がいっぱいで拾えなかった。');pg.push({text:d.join('\n'),se:d.se})}
+  for(const E of D)if(E.drop&&keyObj(E.drop)&&r(100)<(+E.rate||0)*(1+fxSum('drop')/100)){const k=E.drop,nm=keyName(k),why=canGet(k),d=[J(`${E.name}は${nm}を落としていった。`,`${ke(E.name)} ${ku(nm)} 떨어뜨리고 갔다.`)];
+    if(!why){give(k);d.push(J(`${nm}を手に入れた！`,`${ku(nm)} 손에 넣었다!`));d.se='get'}else if(why==='have'){const p=Math.floor(keyPrice(k)/2);S.gold+=p;d.push(J(`同じ物を持っているので、お金${p}に換えた。`,`같은 물건을 가지고 있어서 돈 ${p}${pj(p,'으로','로')} 바꾸었다.`))}
+    else if(why==='full')d.push(J(`しかし、${nm}はこれ以上持てない。`,`그러나 ${ke(nm)} 더 이상 가질 수 없다.`));else d.push(J('しかし、持ち物がいっぱいで拾えなかった。','그러나 소지품이 가득 차서 줍지 못했다.'));pg.push({text:d.join('\n'),se:d.se})}
   const cb=G.bcb;say(pg,()=>{endBattle();if(cb){cb.win();return}if(npc){G.npcs=G.npcs.filter(n=>n.id!==npc.id);G.S.defeated.push(npc.id);if(npc.winFlag)setFlag(npc.winFlag,true);const a=(npc.afterMsgs||[]).filter(hasAny);if(a.length)say(a,backToField)}})}
-function lose(){restoreHero();const S=G.S,cb=G.bcb;if(cb&&cb.loseOk){say(['力尽きた……。'],()=>{for(const a of partyActors()){a.hp=a.maxhp;a.mp=a.maxmp;a.st=(a.st||[]).filter(id=>id!=='faint'&&(stateOf(id)||{}).innNo)}endBattle();cb.lose()});return}const LR=S.lastRecord&&mapById(S.lastRecord.map)?S.lastRecord:{map:P.start.map,x:P.start.x,y:P.start.y},many=partyActors().length>1;say([many?'全員、力尽きた……。':'力尽きた……。',{text:`${S.name}は${S.lastRecord?'最後に記録した場所':'旅立ちの場所'}で目を覚ました。\nお金が半分になってしまった……`,se:'damage'}],()=>{S.gold=S.gold>>1;for(const a of partyActors()){const hero=a===S;a.st=(a.st||[]).filter(id=>id!=='faint'&&(stateOf(id)||{}).innNo);if(hero){a.hp=1}else{a.hp=0;a.st.push('faint')}}S.map=LR.map;S.x=LR.x;S.y=LR.y;S.mv=null;G.ver=-1;sync();endBattle()})}
+function lose(){restoreHero();const S=G.S,cb=G.bcb;if(cb&&cb.loseOk){say([J('力尽きた……。','쓰러지고 말았다…….')],()=>{for(const a of partyActors()){a.hp=a.maxhp;a.mp=a.maxmp;a.st=(a.st||[]).filter(id=>id!=='faint'&&(stateOf(id)||{}).innNo)}endBattle();cb.lose()});return}const LR=S.lastRecord&&mapById(S.lastRecord.map)?S.lastRecord:{map:P.start.map,x:P.start.x,y:P.start.y},many=partyActors().length>1;say([many?J('全員、力尽きた……。','전원 쓰러지고 말았다…….'):J('力尽きた……。','쓰러지고 말았다…….'),{text:J(`${S.name}は${S.lastRecord?'最後に記録した場所':'旅立ちの場所'}で目を覚ました。\nお金が半分になってしまった……`,`${ke(S.name)} ${S.lastRecord?'마지막으로 기록한 곳':'여행을 떠난 곳'}에서 눈을 떴다.\n돈이 절반이 되어 버렸다……`),se:'damage'}],()=>{S.gold=S.gold>>1;for(const a of partyActors()){const hero=a===S;a.st=(a.st||[]).filter(id=>id!=='faint'&&(stateOf(id)||{}).innNo);if(hero){a.hp=1}else{a.hp=0;a.st.push('faint')}}S.map=LR.map;S.x=LR.x;S.y=LR.y;S.mv=null;G.ver=-1;sync();endBattle()})}
 
 // ---- 入力
 function press(k){if(!G.active)return;const w=top();
@@ -3191,7 +3203,7 @@ addEventListener('keyup',e=>{const k=KEYS[e.key];if(k in DKEY&&G.held===DKEY[k])
 $('#bA').addEventListener('pointerdown',e=>{e.preventDefault();press('ok')});$('#bA').addEventListener('contextmenu',e=>e.preventDefault());$('#bB').addEventListener('contextmenu',e=>e.preventDefault());
 $('#bB').addEventListener('pointerdown',e=>{e.preventDefault();press('cancel')});
 $('#restart').onclick=()=>titleScreen();
-const muteLabel=()=>{$('#mute').textContent=seMuted?'音：切':'音：入';$('#mute').setAttribute('aria-pressed',String(!seMuted))};muteLabel();
+const muteLabel=()=>{$('#mute').textContent=seMuted?J('音：切','소리: 끔'):J('音：入','소리: 켬');$('#mute').setAttribute('aria-pressed',String(!seMuted))};muteLabel();
 $('#mute').onclick=()=>{seMuted=!seMuted;try{localStorage.setItem('wuxia-maker-mute',seMuted?'1':'0')}catch(e){}muteLabel();sfx('ok');BGM_EL.volume=bgmVol();if(MIDI.master&&ACTX)MIDI.master.gain.setTargetAtTime(bgmVol(),ACTX.currentTime,.05);if(!seMuted&&BGM_EL.paused&&BGM_NOW){const p=BGM_EL.play();if(p&&p.catch)p.catch(()=>{})}};
 
 // ---- 移動と描画
@@ -3284,23 +3296,23 @@ function execCmd(p,next){const S=G.S;
   if(p.kind==='tint'){setTint(p.k&&p.k!=='none'?{k:p.k,c:p.c,s:p.s==null?100:+p.s}:null,p.sec==null?1:+p.sec);next();return}
   if(p.kind==='npc'){const id=p.who==='self'||((p.who==null||p.who==='')&&p.__talk)?G.talkN:p.who===''?null:p.who;if(id!=null){const nf=a=>(a||[]).filter(h=>String(h)!==String(id));S.hid=nf(S.hid);S.shown=nf(S.shown);(p.on!==true?S.hid:S.shown).push(id);refreshNpcs()}next();return}
   if(p.kind==='flag'){if(p.flag)setFlag(p.flag,!!p.on);const L=checkTitles([]);if(L.length){say(L,next);return}next();return}
-  if(p.kind==='party'){const d=allyDef(p.ally);if(!d){next();return}if(p.on!==false){const r2=joinAlly(p.ally);hud();if(r2==='full'){say(['これ以上、仲間を連れていけない。'],next);return}if(r2){next();return}say([{text:`${d.name}が仲間に加わった！`,se:'levelup'}],next);return}
-    if(leaveAlly(p.ally)){hud();say([`${d.name}が仲間から外れた。`],next);return}next();return}
-  if(p.kind==='diary'){const tx=fill(p.text||'').trim();if(tx){S.diary=S.diary||[];const M=mapById(S.map);S.diary.push({t:tx,map:M?M.name:'',min:Math.floor((+cntOf().time||0)/60)})}const L=p.quiet||!tx?[]:[{text:'（日記に書き留めた）',se:'get'}];checkTitles(L);if(L.length){say(L,next);return}next();return}
+  if(p.kind==='party'){const d=allyDef(p.ally);if(!d){next();return}if(p.on!==false){const r2=joinAlly(p.ally);hud();if(r2==='full'){say([J('これ以上、仲間を連れていけない。','더 이상 동료를 데려갈 수 없다.')],next);return}if(r2){next();return}say([{text:J(`${d.name}が仲間に加わった！`,`${ki(d.name)} 동료가 되었다!`),se:'levelup'}],next);return}
+    if(leaveAlly(p.ally)){hud();say([J(`${d.name}が仲間から外れた。`,`${ki(d.name)} 동료에서 빠졌다.`)],next);return}next();return}
+  if(p.kind==='diary'){const tx=fill(p.text||'').trim();if(tx){S.diary=S.diary||[];const M=mapById(S.map);S.diary.push({t:tx,map:M?M.name:'',min:Math.floor((+cntOf().time||0)/60)})}const L=p.quiet||!tx?[]:[{text:J('（日記に書き留めた）','(일기에 적어 두었다)'),se:'get'}];checkTitles(L);if(L.length){say(L,next);return}next();return}
   if(p.kind==='vset'){const v=varById(p.var);if(v&&!v.auto){S.vars=S.vars||{};const cur=varVal(v.id),n=+p.n||0;S.vars[v.id]=p.op==='set'?n:p.op==='sub'?cur-n:cur+n}const L=checkTitles([]);if(L.length){say(L,next);return}next();return}
   if(p.kind==='title'){const L=[];if(p.on!==false)earnTitle(p.title,L);else if((S.titles||[]).includes(p.title))loseTitle(p.title,L);if(L.length){say(L,next);return}next();return}
-  if(p.kind==='fame'){const n=+p.n||0;if(!n){next();return}const L=p.quiet?[]:[{text:`${fameName()}が${Math.abs(n)}${n>0?'上がった！':'下がった……'}`,se:n>0?'get':'buzzer'}];addFame(n,L);if(!L.length){next();return}say(L,next);return}
+  if(p.kind==='fame'){const n=+p.n||0;if(!n){next();return}const L=p.quiet?[]:[{text:J(`${fameName()}が${Math.abs(n)}${n>0?'上がった！':'下がった……'}`,`${ki(fameName())} ${Math.abs(n)}${n>0?' 올랐다!':' 내려갔다……'}`),se:n>0?'get':'buzzer'}];addFame(n,L);if(!L.length){next();return}say(L,next);return}
   if(p.kind==='bgm'){G.bgmOverride=p.track==='map'?null:(p.track||'');playBgm(sceneBgm());next();return}
   if(p.kind==='warp'){warpTo(p,next);return}
-  if(p.kind==='give'){if(p.key==='gold'){const n=Math.max(0,+p.n||0);S.gold+=n;say([{text:`お金を${n}手に入れた！`,se:'get'}],next);return}
+  if(p.kind==='give'){if(p.key==='gold'){const n=Math.max(0,+p.n||0);S.gold+=n;say([{text:J(`お金を${n}手に入れた！`,`돈을 ${n} 손에 넣었다!`),se:'get'}],next);return}
     if(!keyObj(p.key)){next();return}const nm=keyName(p.key),n=isGear(p.key)?1:Math.max(1,Math.min(99,+p.n||1)),why=canGet(p.key);
-    if(!why||why==='bagfull'){give(p.key,n);say([{text:isGear(p.key)||n===1?`${nm}を手に入れた！`:`${nm}を${n}個手に入れた！`,se:'get'}],next)}else say([`${nm}を受け取ったが、もう持ちきれない。`],next);return}
-  if(p.kind==='take'){if(p.key==='gold'){const n=Math.min(S.gold,Math.max(0,+p.n||0));S.gold-=n;say([{text:`お金を${n}渡した。`,se:'coin'}],next);return}
-    if(!keyObj(p.key)){next();return}const nm=keyName(p.key);if(!hasItem(p.key)){say([`${nm}を持っていない。`],next);return}
-    const n=isGear(p.key)?1:Math.min(S.bag[p.key]||0,Math.max(1,+p.n||1));take(p.key,n);say([isGear(p.key)||n===1?`${nm}を渡した。`:`${nm}を${n}個渡した。`],next);return}
-  if(p.kind==='state'){const x=stateOf(p.state);if(p.on){if(x&&addState(p.state)){say([{text:`${S.name}は${x.name}におかされた！`,se:'damage'}],next);return}next();return}
-    if(cureState(p.state||'')){say([{text:p.state&&x?`${x.name}が治った。`:'体が元に戻った。',se:'heal'}],next);return}next();return}
-  if(p.kind==='skill'){const k=P.skills[+p.skill];if(!k){next();return}if(!S.skills.includes(+p.skill))S.skills.push(+p.skill);say([{text:`${S.name}は「${k.name}」を覚えた！`,se:'levelup'}],next);return}
+    if(!why||why==='bagfull'){give(p.key,n);say([{text:isGear(p.key)||n===1?J(`${nm}を手に入れた！`,`${ku(nm)} 손에 넣었다!`):J(`${nm}を${n}個手に入れた！`,`${ku(nm)} ${n}개 손에 넣었다!`),se:'get'}],next)}else say([J(`${nm}を受け取ったが、もう持ちきれない。`,`${ku(nm)} 받았지만 더 이상 가질 수 없다.`)],next);return}
+  if(p.kind==='take'){if(p.key==='gold'){const n=Math.min(S.gold,Math.max(0,+p.n||0));S.gold-=n;say([{text:J(`お金を${n}渡した。`,`돈을 ${n} 건넸다.`),se:'coin'}],next);return}
+    if(!keyObj(p.key)){next();return}const nm=keyName(p.key);if(!hasItem(p.key)){say([J(`${nm}を持っていない。`,`${ku(nm)} 가지고 있지 않다.`)],next);return}
+    const n=isGear(p.key)?1:Math.min(S.bag[p.key]||0,Math.max(1,+p.n||1));take(p.key,n);say([isGear(p.key)||n===1?J(`${nm}を渡した。`,`${ku(nm)} 건넸다.`):J(`${nm}を${n}個渡した。`,`${ku(nm)} ${n}개 건넸다.`)],next);return}
+  if(p.kind==='state'){const x=stateOf(p.state);if(p.on){if(x&&addState(p.state)){say([{text:J(`${S.name}は${x.name}におかされた！`,`${ke(S.name)} ${x.name}에 걸렸다!`),se:'damage'}],next);return}next();return}
+    if(cureState(p.state||'')){say([{text:p.state&&x?J(`${x.name}が治った。`,`${ki(x.name)} 나았다.`):J('体が元に戻った。','몸이 원래대로 돌아왔다.'),se:'heal'}],next);return}next();return}
+  if(p.kind==='skill'){const k=P.skills[+p.skill];if(!k){next();return}if(!S.skills.includes(+p.skill))S.skills.push(+p.skill);say([{text:J(`${S.name}は「${k.name}」を覚えた！`,`${ke(S.name)} 「${k.name}」${pj(k.name,'을','를')} 배웠다!`),se:'levelup'}],next);return}
   next()}
 const isCmd=p=>p&&typeof p==='object'&&p.kind&&p.kind!=='msg';
 const hasAny=p=>hasText(p)||isCmd(p);
@@ -3315,7 +3327,7 @@ function runEvent(ev){const S=G.S;let stopped=false;closeAll();cutTok++;$('#evcu
         showBg();if(pg.length)say(pg,next);else next();return}
       i++;
       if(p.kind==='choice'){showBg();const m=$('#msg');m.innerHTML=pageHTML({who:p.who||'',text:p.text||''});m.hidden=!hasText(p);
-        menu($('#sub'),[{t:p.yesL||'はい'},{t:p.noL||'いいえ'}],k=>{showBg();runList(k===0?p.yes||[]:p.no||[],next)},()=>{showBg();runList(p.no||[],next)});return}
+        menu($('#sub'),[{t:p.yesL||J('はい','예')},{t:p.noL||J('いいえ','아니요')}],k=>{showBg();runList(k===0?p.yes||[]:p.no||[],next)},()=>{showBg();runList(p.no||[],next)});return}
       if(p.kind==='end'){finish(!p.again);return}
       if(p.kind==='bgm'){execCmd(p,next);return}
       if(p.kind==='move'){closeAll();G.mode='menu';$('#hud').hidden=true;$('#evbg').hidden=false;moveCmd(p,next);return}
@@ -3329,8 +3341,8 @@ function runEvent(ev){const S=G.S;let stopped=false;closeAll();cutTok++;$('#evcu
       next()};
     next()};
   showBg();runList(ev.pages||[],()=>finish(true),true)}
-function mealStep(){const out=[];for(const a of partyActors()){const m=a&&a.meal;if(!m||!(m.steps>0))continue;m.steps--;if(m.steps<=0){a.meal=null;withActor(a,applyBonus);out.push(`${a.name}の${m.name}の効果が切れた。`)}}if(out.length)hud();return out}
-function afterStep(){stepStates();{const S=G.S,L=[...(G.mealMsg||[]),...mealStep()];G.mealMsg=null;if(L.length){if(RM().warps.some(p=>p.x===S.x&&p.y===S.y))G.mealMsg=L;else{G.held=-1;say(L,backToField);return}}}{const S=G.S;if(S.light&&S.light.steps>0&&!S.tint&&baseTint()){S.light.steps--;if(S.light.steps<=0){const nm=S.light.name||'明かり';S.light=null;G.held=-1;say([`${nm}の火が消えた。`],backToField);return}}}if(mapDay()){const S=G.S,a=curTod();S.tod=((+S.tod||0)+1)%dayLen();if(!S.tod)addDay(1);if(curTod()!==a){G.tintFade={from:tintRGB(a==='day'?null:TOD_TINT[a]),t0:performance.now(),dur:3000};refreshNpcs()}}const S=G.S,M=RM(),m=M.map,z=m.z[S.y*m.w+S.x],pool=P.enemies.filter(e=>+e.zone===z&&enemyTodOK(e));{const c=cntOf();c.steps=(+c.steps||0)+1}
+function mealStep(){const out=[];for(const a of partyActors()){const m=a&&a.meal;if(!m||!(m.steps>0))continue;m.steps--;if(m.steps<=0){a.meal=null;withActor(a,applyBonus);out.push(J(`${a.name}の${m.name}の効果が切れた。`,`${a.name}의 ${m.name} 효과가 끝났다.`))}}if(out.length)hud();return out}
+function afterStep(){stepStates();{const S=G.S,L=[...(G.mealMsg||[]),...mealStep()];G.mealMsg=null;if(L.length){if(RM().warps.some(p=>p.x===S.x&&p.y===S.y))G.mealMsg=L;else{G.held=-1;say(L,backToField);return}}}{const S=G.S;if(S.light&&S.light.steps>0&&!S.tint&&baseTint()){S.light.steps--;if(S.light.steps<=0){const nm=S.light.name||J('明かり','불빛');S.light=null;G.held=-1;say([J(`${nm}の火が消えた。`,`${nm}의 불이 꺼졌다.`)],backToField);return}}}if(mapDay()){const S=G.S,a=curTod();S.tod=((+S.tod||0)+1)%dayLen();if(!S.tod)addDay(1);if(curTod()!==a){G.tintFade={from:tintRGB(a==='day'?null:TOD_TINT[a]),t0:performance.now(),dur:3000};refreshNpcs()}}const S=G.S,M=RM(),m=M.map,z=m.z[S.y*m.w+S.x],pool=P.enemies.filter(e=>+e.zone===z&&enemyTodOK(e));{const c=cntOf();c.steps=(+c.steps||0)+1}
   S.veh=S.veh||{};
   if(S.ride){const v=vehById(S.ride),t=m.t[S.y*m.w+S.x];if(!v){S.ride=null}else if(!(v.tiles||[]).includes(t)){const f=G.stepFrom||{x:S.x,y:S.y};S.veh[v.id]={map:S.map,x:f.x,y:f.y};S.ride=null;playBgm(sceneBgm())}else S.veh[v.id]={map:S.map,x:S.x,y:S.y}}
   else{const v=vehAt(S.x,S.y);if(v){S.ride=v.id;S.veh[v.id]={map:S.map,x:S.x,y:S.y};playBgm(sceneBgm())}}
