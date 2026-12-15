@@ -70,7 +70,8 @@ main{max-width:1240px;margin:auto;padding:0 max(4vw,14px) 48px}
 .pal img{width:100%;max-width:56px;aspect-ratio:1;display:block;image-rendering:pixelated}.pal button span{position:absolute;left:4px;top:2px;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000}
 .palname{margin:6px 0 0;font-size:14px;color:var(--acc)}
 .zone b{display:inline-block;width:14px;height:14px;border:1px solid #fff;margin-right:4px;vertical-align:-2px}
-.mapwrap{padding:10px;overflow:hidden}.zoomrow{gap:6px;margin-bottom:6px;align-items:center}.zoomrow button{min-width:44px}#zHand[aria-pressed=true],#zTest[aria-pressed=true]{background:var(--acc);color:#000}
+.mapwrap{padding:10px;overflow:hidden}.zoomrow{gap:6px;margin-bottom:6px;align-items:center}.zoomrow button{min-width:44px}#zHand[aria-pressed=true],#zTest[aria-pressed=true],#zPin[aria-pressed=true]{background:var(--acc);color:#000}
+body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}body.mpin .mapwrap>p.note{display:none}
 #mc{display:block;width:100%;touch-action:none;cursor:crosshair;background:#0b0a1e}#mc.hand{cursor:grab}
 .size input{width:76px}
 .npcform{display:grid;gap:10px}
@@ -180,7 +181,7 @@ main{max-width:1240px;margin:auto;padding:0 max(4vw,14px) 48px}
       <div class="row size"><label>幅 <input id="mw" type="number" min="8" max="1024"></label><label>高さ <input id="mh" type="number" min="8" max="1024"></label><button id="resize">変更</button></div>
       <p class="note">タイルは64×64。草原と山は新しく描いたタイル、ほかは仮のタイルです。</p>
     </div>
-    <div class="mapwrap win"><div class="row zoomrow"><button id="zIn" aria-label="拡大">＋</button><button id="zOut" aria-label="縮小">－</button><button id="zFit">全体</button><button id="zHand" aria-pressed="false">✋ 移動</button><button id="zCopy" aria-pressed="false">⧉ コピー</button><button id="zUndo" aria-label="元に戻す">↶ 戻す</button><button id="zTest" aria-pressed="false">▶ ここからテスト</button><span id="zLbl" class="note" style="margin:0"></span></div><canvas id="mc"></canvas>
+    <div class="mapwrap win"><div class="row zoomrow"><button id="zIn" aria-label="拡大">＋</button><button id="zOut" aria-label="縮小">－</button><button id="zFit">全体</button><button id="zHand" aria-pressed="false">✋ 移動</button><button id="zCopy" aria-pressed="false">⧉ コピー</button><button id="zUndo" aria-label="元に戻す">↶ 戻す</button><button id="zPin" aria-pressed="false">📌 固定</button><button id="zTest" aria-pressed="false">▶ ここからテスト</button><span id="zLbl" class="note" style="margin:0"></span></div><canvas id="mc"></canvas>
       <p class="note" style="margin:6px 0 0">2本指で広げる・縮める・動かすこともできます。「✋ 移動」を押している間は、1本指で見る場所を動かせます（塗りません）。「⧉ コピー」を押して範囲を指でなぞると（地面・屋根・エンカウント）、ボタンが「⧉ 貼る」に変わり、タップした所（左上の角）に何度でも貼れます。別のマップにも貼れます。もう一度押すと終わります。</p></div>
   </div>
 </section>
@@ -1044,7 +1045,7 @@ function buildPalette(){
   $$('[data-z]').forEach(b=>b.onclick=()=>{zoneBrush=+b.dataset.z;$$('[data-z]').forEach(x=>x.setAttribute('aria-pressed',x===b));zo()});zo();
 }
 const cam={x:0,y:0,s:0,key:''};let camFit=1,handMode=false;
-function camView(){const m=P.map,W=Math.max(100,mc.clientWidth||mc.parentElement.clientWidth-20),H=Math.round(Math.min(W*m.h/m.w,innerHeight*(innerWidth<=860?.6:.78)));return{W,H}}
+function camView(){const m=P.map,W=Math.max(100,mc.clientWidth||mc.parentElement.clientWidth-20),H=Math.round(Math.min(W*m.h/m.w,innerHeight*(document.body.classList.contains('mpin')?(innerWidth<=860?.42:.7):innerWidth<=860?.6:.78)));return{W,H}}
 function clampCam(W,H){const m=P.map,vw=W/cam.s,vh=H/cam.s;cam.x=vw>=m.w?(m.w-vw)/2:Math.max(0,Math.min(m.w-vw,cam.x));cam.y=vh>=m.h?(m.h-vh)/2:Math.max(0,Math.min(m.h-vh,cam.y))}
 function zoomAt(f,cx,cy){const{W,H}=camView(),wx=cam.x+cx/cam.s,wy=cam.y+cy/cam.s;cam.s=Math.max(camFit,Math.min(96,cam.s*f));cam.x=wx-cx/cam.s;cam.y=wy-cy/cam.s;clampCam(W,H);drawMap()}
 function drawMap(){if(!TC.length)return;const m=P.map,{W,H}=camView(),dpr=Math.min(3,devicePixelRatio||1);
@@ -1350,6 +1351,9 @@ mc.addEventListener('wheel',e=>{e.preventDefault();const[x,y]=relXY(e);zoomAt(e.
 $('#zIn').onclick=()=>{const{W,H}=camView();zoomAt(1.5,W/2,H/2)};$('#zOut').onclick=()=>{const{W,H}=camView();zoomAt(1/1.5,W/2,H/2)};
 $('#zFit').onclick=()=>{cam.s=camFit;drawMap()};
 $('#zTest').onclick=()=>{testPick=!testPick;$('#zTest').setAttribute('aria-pressed',testPick);$('#zLbl').textContent=testPick?'始めるマスをタップ':''};
+function setPin(v){document.body.classList.toggle('mpin',v);$('#zPin').setAttribute('aria-pressed',v);try{localStorage.setItem('rpgmaker-pin',v?'1':'')}catch(e){}drawMap()}
+$('#zPin').onclick=()=>setPin(!document.body.classList.contains('mpin'));
+try{if(localStorage.getItem('rpgmaker-pin'))setTimeout(()=>setPin(true),0)}catch(e){}
 $('#zHand').onclick=()=>{handMode=!handMode;$('#zHand').setAttribute('aria-pressed',handMode);mc.classList.toggle('hand',handMode)};
 addEventListener('resize',()=>{if(!$('#mc').closest('[hidden]'))drawMap()});
 $('#undo').onclick=()=>{const s=undo.pop();if(!s)return;if(typeof s==='object'){const m=mapById(s.map);if(m){for(let j=s.cells.length-1;j>=0;j--){const[k,i,v]=s.cells[j];m.map[k][i]=v}}stroke=null;drawMap();save();return}const o=JSON.parse(s);P.map=o.map;P.start=o.start;P.npcs=o.npcs;if(o.evspots)P.evspots=o.evspots;if(o.warps)P.warps=o.warps;selNpc=null;showNpcForm();syncSize();drawMap();save()};
