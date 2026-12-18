@@ -1333,7 +1333,7 @@ $('#nPass')&&$('#nPass').addEventListener('click',e=>{const t=e.target.closest('
 $('#nRouteRow').addEventListener('click',e=>{const b=e.target.closest('[data-rt]'),n=selNpc;if(!b||!n)return;const k=b.dataset.rt;let r=n.route||'';if(k==='-')r=r.slice(0,-1);else if(k==='x')r='';else if(r.length<200)r+=k;if(r)n.route=r;else delete n.route;save();npcTrigUI(n)});
 $('#nRouteLoop').addEventListener('change',e=>{const n=selNpc;if(!n)return;if(e.target.checked)delete n.rloop;else n.rloop=false;save()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lookimg]');if(!b)return;let p=null,rr=null;
-  if(b.dataset.cf!=null&&selNpc){p=boxArr(selNpc,b.dataset.cf)[+b.dataset.ci];rr=()=>renderBoxes()}else if(b.dataset.ef){const[ei,lp,pi]=b.dataset.ef.split('|');p=evList(ei,lp)[+pi];rr=()=>{try{renderEvents()}catch(e){}}}
+  if(b.dataset.cf!=null&&selNpc){p=boxArr(selNpc,b.dataset.cf)[+b.dataset.ci];rr=()=>renderBoxes()}else if(b.dataset.ef){const[ei,lp,pi]=b.dataset.ef.split('|');p=evList(ei,lp)[+pi];rr=()=>{try{evRerender(ei);save()}catch(e){}}}
   if(!p)return;pendingPortrait=r=>{if(p.portrait&&asset(p.portrait))dropAsset(p.portrait);p.portrait=r;setTimeout(rr,0)};$('#portraitFile').click()});
 $('#nStamp').onclick=()=>{setStamp(npcStamp?null:selNpc)};
 $('#nProp')&&$('#nProp').addEventListener('change',e=>{const n=selNpc;if(!n)return;if(e.target.checked)n.prop=true;else delete n.prop;save()});
