@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 208）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 209）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -149,3 +149,4 @@
 - v206: タイル lift を -50〜70 に。ly<0 でも c.ov（はみ出し描画）を作る。はみ出し描画のループを1段上(y0-1)から回し、上のマスから下がってきた絵も描く（エディタ・ゲーム両方）。
 - v207: 命令 look {who:'hero'|仲間id, sprite, face, portrait}（''＝変えない、'-'＝戻す、face 'none'＝顔なし）。実行で S.look[who] に入る（セーブに残る）。lookOf(who,k,既定) を leaderSprite・faceFor（{名前}と仲間の名前）・状態画面の立ち絵で使う。立ち絵は [data-lookimg] ボタン→pendingPortrait→#portraitFile。exportData は maps/events を歩いて kind==='look' の portrait も書き出す。NPC会話（CMD_KINDS）とイベント（EVCMD_OPTS）の両方、def 表2つにも追加済み。理由：夏侯惇の独眼竜のように途中で顔グラを変えたい（ユーザー）。
 - v208: イベント命令 branch {cond, yes:[], no:[]}。編集は choice と同じ入れ子の仕組み（evList の lp パス）、条件は condOpts/condParse（data-ek=cond / condn）。実行は runList(condOK(cond)?yes:no, next)。allEntries/mapEntries も branch を辿る。NPC会話の命令には入れていない（NPCは「条件つきの会話」で分岐できるため）。理由：温泉の出入りを1イベントで（ユーザー）。
+- v209: 条件ピッカー。condOpts の先頭 option に data-cond を付け、MutationObserver で見つけた条件 select を隠してボタン（.cpkb）を後ろに置く（cpkEnhance）。押すと #condPick（タブ＝optgroup、町は1つにまとめる／検索は全種類から部分一致、最大300件）。選ぶと元の select の value を変えて input と change を送るので、保存処理は従来のまま。select の中身が innerHTML で入れ替わるとボタンの文字も更新。理由：2日で条件が100超え、長い一覧で探せない（ユーザー）。
