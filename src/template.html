@@ -202,6 +202,7 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
 .dbgrid,.dbg{display:grid;gap:16px}.dbg[hidden]{display:none}
 .evsel{margin-bottom:10px}.evsel select{flex:1;min-width:8em}
 .cp{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:50;display:grid;place-items:center;padding:12px}.cp[hidden]{display:none}.cpw{width:min(96vw,900px);max-height:94vh;display:grid;gap:8px;overflow:auto}
+#tpkTabs button{flex:0 0 auto;padding:4px 10px}#tpkTabs button[aria-pressed=true]{background:var(--acc);color:#000}#tpkList button{padding:3px;display:grid;gap:2px;justify-items:center;align-content:start;min-height:0!important;height:auto!important;max-height:none!important}#tpkList img{width:48px;height:48px;image-rendering:pixelated}#tpkList button.on{outline:3px solid var(--acc)}#tpkList span{max-width:100%;overflow:hidden;font-size:13px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-all;font-family:sans-serif}
 #cpkTabs button{flex:0 0 auto;padding:4px 10px}#cpkTabs button[aria-pressed=true]{background:var(--acc);color:#000}#cpkList button{text-align:left;padding:6px 10px}#cpkList button.on{outline:2px solid var(--acc)}.cpkb{width:100%;text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cpscroll{overflow:auto;max-height:56vh;border:2px solid var(--edge)}#cpc{display:block;width:100%;image-rendering:pixelated;touch-action:manipulation}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:6px}.tgrid button{padding:3px;min-height:0;position:relative;display:grid}.tgrid img{width:100%;aspect-ratio:1;image-rendering:pixelated;display:block}
@@ -546,6 +547,12 @@ td input[type=color]{min-width:48px;padding:2px}
   </div>
 </section>
 </main>
+<div id="tilePick" class="cp" hidden role="dialog" aria-modal="true" aria-label="タイルを選ぶ"><div class="cpw win" style="max-width:720px"><h2 style="margin:0">タイルを選ぶ</h2>
+  <input id="tpkQ" type="search" placeholder="名前か番号で探す" aria-label="タイルを探す">
+  <div id="tpkTabs" class="row" style="gap:4px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px"></div>
+  <div id="tpkExtra" class="row" style="gap:4px;flex-wrap:wrap"></div>
+  <div id="tpkList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));grid-auto-rows:max-content;gap:4px;overflow:auto;max-height:50vh"></div>
+  <div class="row"><span id="tpkN" class="note" style="margin:0;flex:1"></span><button id="tpkClose">やめる</button></div></div></div>
 <div id="condPick" class="cp" hidden role="dialog" aria-modal="true" aria-label="条件を選ぶ"><div class="cpw win" style="max-width:640px"><h2 style="margin:0">条件を選ぶ</h2>
   <input id="cpkQ" type="search" placeholder="名前で探す（例：温泉、鍵、野盗）" aria-label="条件を探す">
   <div id="cpkTabs" class="row" style="gap:4px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px"></div>
@@ -1396,7 +1403,7 @@ function imAnalyze(){const im=IMG2.im,w=Math.min(256,im.width),h=Math.max(1,Math
   const top=[...cnt.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8).filter(([,n],j)=>j===0||n>=w*h*.002);
   const guess=(r,g,b)=>{const f=re=>P.tiles.findIndex(t=>re.test(t.n));let i=-1;if(b>r+20&&b>g)i=f(/海/);if(i<0&&b>r+20&&b>g)i=f(/水|湖|川/);if(i<0&&g>r&&g>=b)i=f(/草/);if(i<0&&r>150&&g>130&&b<120)i=f(/砂|道|土/);if(i<0&&r<90&&g<90&&b<90)i=f(/山|岩|壁/);return i<0?0:i};
   IMG2.cols=top.map(([k])=>{const r=(k>>8&15)*17,g=(k>>4&15)*17,b=(k&15)*17;return{rgb:[r,g,b],tile:guess(r,g,b)}});
-  $('#imCols').innerHTML=IMG2.cols.map((c,j)=>`<div class="row" style="gap:6px;align-items:center"><span style="width:28px;height:28px;border:1px solid #888;background:rgb(${c.rgb})"></span><span>→</span><select data-imc="${j}" style="flex:1">${P.tiles.map((t,i)=>`<option value="${i}"${i===c.tile?' selected':''}>${i}：${esc(t.n)}</option>`).join('')}</select></div>`).join('');
+  $('#imCols').innerHTML=IMG2.cols.map((c,j)=>`<div class="row" style="gap:6px;align-items:center"><span style="width:28px;height:28px;border:1px solid #888;background:rgb(${c.rgb})"></span><span>→</span><select data-tpk="1" data-imc="${j}" style="flex:1">${P.tiles.map((t,i)=>`<option value="${i}"${i===c.tile?' selected':''}>${i}：${esc(t.n)}</option>`).join('')}</select></div>`).join('');
   $('#imSize').hidden=false;$('#imMake').hidden=false}
 $('#imFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const url=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});const im=await load(url);if(!im){$('#imMsg').textContent='画像を読めませんでした';return}
   IMG2.im=im;IMG2.name=f.name.replace(/\.[^.]+$/,'').slice(0,20)||'画像のマップ';const k=Math.min(1,1024/Math.max(im.width,im.height));$('#imW').value=Math.max(8,Math.round(im.width*k));$('#imH').value=Math.max(8,Math.round(im.height*k));$('#imMsg').textContent='';imAnalyze()};
@@ -1834,6 +1841,23 @@ $$('[data-db]').forEach(b=>b.onclick=()=>{showDB(b.dataset.db);const y=$('#data'
 {let k='hero';try{k=localStorage.getItem('wuxia-maker-dbtab')||k}catch(e){}showDB(k)}
 // ---- マップを見ながらマスを選ぶ窓（場所移動の行き先など）
 // 試作版209：条件の選び方。条件の<select>は隠して、押すと「種類のタブ＋検索」の窓で選ぶ（元の select の値を変えて change を送るので、保存の仕組みはそのまま）
+// 試作版226：タイルを選ぶ欄（下地・動き・変わる先など）も、カテゴリーのタブ＋検索＋絵の一覧で選ぶ
+let tpkSel=null,tpkTab='';
+function tpkOpen(sel){tpkSel=sel;const v=sel.value,t=P.tiles[+v];tpkTab=v!==''&&t?((P.tileCats||[]).includes(t.cat)?t.cat:'未分類'):'';$('#tpkQ').value='';$('#tilePick').hidden=false;tpkDraw()}
+function tpkDraw(){const sel=tpkSel;if(!sel)return;const q=$('#tpkQ').value.trim(),cur=sel.value,opts=[...sel.options],ex=opts.filter(o=>!/^\d+$/.test(o.value)),tl=opts.filter(o=>/^\d+$/.test(o.value)).map(o=>+o.value);
+  const cats=['',...tileCatList()];$('#tpkTabs').innerHTML=cats.map(c=>`<button type="button" data-tpkt="${esc(c)}" aria-pressed="${!q&&tpkTab===c}">${c?esc(c):'すべて'}</button>`).join('');
+  $('#tpkExtra').innerHTML=ex.map(o=>`<button type="button" data-tpkv="${esc(o.value)}"${o.value===cur?' style="outline:2px solid var(--acc)"':''}>${esc(o.textContent)}</button>`).join('');
+  const L=tl.filter(i=>{const t=P.tiles[i];if(!t)return false;if(q)return String(i)===q||(t.n||'').includes(q);return inCat(t,tpkTab)});
+  $('#tpkList').innerHTML=L.map(i=>`<button type="button" data-tpkv="${i}"${String(i)===cur?' class="on"':''} title="${i}：${esc(P.tiles[i].n||'')}"><img alt="" src="${tcUrl(TC[i])}"><span>${i} ${esc(P.tiles[i].n||'')}</span></button>`).join('');
+  $('#tpkN').textContent=`${L.length}枚`;{const pb=$('#tpkTabs [aria-pressed=true]');if(pb)pb.scrollIntoView({block:'nearest',inline:'center'})}}
+function tpkPick(v){const sel=tpkSel;$('#tilePick').hidden=true;tpkSel=null;if(!sel)return;sel.value=v;if(sel._tpkb)sel._tpkb.textContent='▼ '+(sel.options[sel.selectedIndex]||{}).textContent;sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}))}
+function tpkEnhance(root){for(const sel of (root||document).querySelectorAll('select[data-tpk]:not([data-tpkd])')){sel.dataset.tpkd='1';sel.style.display='none';const b=document.createElement('button');b.type='button';b.className='cpkb';b.textContent='▼ '+((sel.options[sel.selectedIndex]||{}).textContent||'');b.onclick=()=>tpkOpen(sel);sel.after(b);sel._tpkb=b}}
+new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1&&(n.matches&&n.matches('select[data-tpk]')||n.querySelector&&n.querySelector('select[data-tpk]')))tpkEnhance(n.parentNode||n)}).observe(document.body,{childList:true,subtree:true});
+setTimeout(()=>tpkEnhance(document),0);
+$('#tpkQ').addEventListener('input',tpkDraw);
+$('#tpkTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tpkt]');if(!b)return;tpkTab=b.dataset.tpkt;$('#tpkQ').value='';tpkDraw()});
+$('#tilePick').addEventListener('click',e=>{if(e.target.id==='tilePick'){$('#tilePick').hidden=true;tpkSel=null;return}const b=e.target.closest('[data-tpkv]');if(b)tpkPick(b.dataset.tpkv)});
+$('#tpkClose').onclick=()=>{$('#tilePick').hidden=true;tpkSel=null};
 let cpkSel=null,cpkTab='';
 function cpkGroups(sel){const G0=[];for(const c of sel.children){if(c.tagName==='OPTGROUP'){const lb=c.label.startsWith('町：')?'町':c.label;let g=G0.find(x=>x.label===lb);if(!g)G0.push(g={label:lb,opts:[]});for(const o of c.children)g.opts.push({v:o.value,t:(lb==='町'?c.label.slice(2)+'：':'')+o.textContent})}}return G0}
 function cpkOpen(sel){cpkSel=sel;const G0=cpkGroups(sel),cur=sel.value;cpkTab=(G0.find(g=>g.opts.some(o=>o.v===cur))||G0.find(g=>g.label==='フラグ')||G0[0]||{}).label||'';$('#cpkQ').value='';$('#condPick').hidden=false;cpkDraw()}
@@ -1900,12 +1924,12 @@ function renderTiles(){const G2=$('#tileGrid');if(!G2)return;if(tileSel>=P.tiles
     <div class="f"><label>名前<input data-tf="n" value="${esc(t.n)}"></label>
       <label class="chk"><input type="checkbox" data-tf="w"${t.w?' checked':''}>上を歩ける</label>
       <label class="chk"><input type="checkbox" data-tf="ctr"${t.ctr?' checked':''}>向こう側の人と話せる（カウンター・鉄格子など）</label>
-      <label>動き（2枚以上の絵を交互に出す）<select data-tf="ato"><option value="">動かない</option>${P.tiles.map((x,j)=>j===tileSel?'':`<option value="${j}"${t.anim&&+t.anim.to===j?' selected':''}>${j}：${esc(x.n)} と交互</option>`).join('')}</select></label>
+      <label>動き（2枚以上の絵を交互に出す）<select data-tpk="1" data-tf="ato"><option value="">動かない</option>${P.tiles.map((x,j)=>j===tileSel?'':`<option value="${j}"${t.anim&&+t.anim.to===j?' selected':''}>${j}：${esc(x.n)} と交互</option>`).join('')}</select></label>
       ${t.anim?`<label>切り替わる速さ<input type="number" data-tf="ams" min="80" max="3000" step="10" value="${+t.anim.ms||400}" style="width:6em">ミリ秒ごと（炎なら300前後、水なら600前後）</label>`:''}
-      <label>時間が経つと<select data-tf="gto"><option value="">変わらない</option>${P.tiles.map((x,j)=>j===tileSel?'':`<option value="${j}"${t.grow&&+t.grow.to===j?' selected':''}>${j}：${esc(x.n)} に変わる</option>`).join('')}</select></label>
+      <label>時間が経つと<select data-tpk="1" data-tf="gto"><option value="">変わらない</option>${P.tiles.map((x,j)=>j===tileSel?'':`<option value="${j}"${t.grow&&+t.grow.to===j?' selected':''}>${j}：${esc(x.n)} に変わる</option>`).join('')}</select></label>
       ${t.grow?`<label>何日で<input type="number" data-tf="gdays" min="1" max="999" value="${+t.grow.days||1}" style="width:5em">日（宿に泊まる・昼と夜が一巡すると1日）</label>`:''}
       <label>「調査」したとき<select data-tf="sk"><option value=""${s2?'':' selected'}>何も起きない</option><option value="to"${s2?' selected':''}>別のタイルに変わる（門・扉など）</option></select></label>
-      ${s2?`<label>変わった後のタイル<select data-tf="sto">${P.tiles.map((x,j)=>`<option value="${j}"${+s2.to===j?' selected':''}>${j}：${esc(x.n)}</option>`).join('')}</select></label>
+      ${s2?`<label>変わった後のタイル<select data-tpk="1" data-tf="sto">${P.tiles.map((x,j)=>`<option value="${j}"${+s2.to===j?' selected':''}>${j}：${esc(x.n)}</option>`).join('')}</select></label>
       <label>そのときのメッセージ<textarea data-tf="smsg" rows="2">${esc(s2.msg||'')}</textarea></label>
       <label>開けるのに必要な物<div class="row" style="gap:6px"><select data-tf="sneed" style="flex:1"><option value="">なし（誰でも開けられる）</option>${goodsList().map(g=>`<option value="${g.key}"${s2.need===g.key?' selected':''}>${esc(g.name)}</option>`).join('')}</select></div></label>
       ${s2.need?`<label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-tf="suse"${s2.use?' checked':''}>開けたら、その物はなくなる（使い捨てのカギ）</label>
@@ -1913,7 +1937,7 @@ function renderTiles(){const G2=$('#tileGrid');if(!G2)return;if(tileSel>=P.tiles
       <label>一緒に手に入る物<div class="row" style="gap:6px"><select data-tf="sget" style="flex:1"><option value="">なし</option><option value="gold"${s2.get==='gold'?' selected':''}>お金</option>${goodsList().map(g=>`<option value="${g.key}"${s2.get===g.key?' selected':''}>${esc(g.name)}</option>`).join('')}</select>${s2.get?`<input type="number" data-tf="sn" min="1" max="9999" value="${+s2.n||1}" style="width:5em" aria-label="数">`:''}</div></label>`:''}
       ${t.img?`<label>絵の大きさ <b id="tscV">${+t.scale||100}%</b><input type="range" min="30" max="200" step="5" data-tsc="scale" value="${+t.scale||100}"></label>
       <label>絵の高さ（＋で持ち上げる・－で下げる） <b id="tlfV">${+t.lift||0}</b><input type="range" min="-50" max="70" step="5" data-tsc="lift" value="${+t.lift||0}"></label>`:''}
-      ${t.img?`<label>下地（絵の透明な所に見えるタイル）<select data-tf="under"><option value="">なし（黒）</option>${P.tiles.map((u,j)=>j!==tileSel?`<option value="${j}"${String(t.under??'')===String(j)?' selected':''}>${j}：${esc(u.n)}</option>`:'').join('')}</select></label>
+      ${t.img?`<label>下地（絵の透明な所に見えるタイル）<select data-tpk="1" data-tf="under"><option value="">なし（黒）</option>${P.tiles.map((u,j)=>j!==tileSel?`<option value="${j}"${String(t.under??'')===String(j)?' selected':''}>${j}：${esc(u.n)}</option>`:'').join('')}</select></label>
       <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-tf="flip"${t.flip?' checked':''} style="width:auto;flex:none">絵を左右反転</label>
       <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-tf="top"${t.top?' checked':''} style="width:auto;flex:none">絵をキャラより上に描く（看板・枝など）</label>`:''}
       <label>カテゴリー<select data-tf="cat"><option value="">未分類</option>${(P.tileCats||[]).map(c=>`<option${t.cat===c?' selected':''}>${esc(c)}</option>`).join('')}</select></label>
@@ -2130,7 +2154,7 @@ function renderTowns(){const el=$('#townList');if(!el)return;P.towns=P.towns||[]
       <div class="row" style="gap:6px;flex-wrap:wrap"><label>お金<input type="number" min="0" data-ts="${ti}|${si}|gold" value="${+st.gold||0}" style="width:7em">G</label><label>道具<select data-ts="${ti}|${si}|k1">${go(st.k1)}</select></label><input type="number" min="1" data-ts="${ti}|${si}|n1" value="${+st.n1||1}" style="width:4em" aria-label="数"><label>道具<select data-ts="${ti}|${si}|k2">${go(st.k2)}</select></label><input type="number" min="1" data-ts="${ti}|${si}|n2" value="${+st.n2||1}" style="width:4em" aria-label="数"></div>
       <label>発展したときのメッセージ<textarea data-ts="${ti}|${si}|msg" rows="2" placeholder="空なら「町の名前は「段階の名前」になった！」">${esc(st.msg||'')}</textarea></label>`:''}
       <div class="row" style="gap:6px;flex-wrap:wrap"><label>この段階の町のマップ<select data-ts="${ti}|${si}|map"><option value="">なし</option>${mo(st.map)}</select></label><label>入る場所 横<input type="number" min="0" data-ts="${ti}|${si}|ex" value="${+st.ex||0}" style="width:4.5em"></label><label>縦<input type="number" min="0" data-ts="${ti}|${si}|ey" value="${+st.ey||0}" style="width:4.5em"></label></div>
-      <label>ワールドマップでの町のタイル<select data-ts="${ti}|${si}|tile"><option value="">変えない</option>${P.tiles.map((x,j)=>`<option value="${j}"${st.tile!==''&&st.tile!=null&&+st.tile===j?' selected':''}>${j}：${esc(x.n)}</option>`).join('')}</select></label></div>`).join('')}
+      <label>ワールドマップでの町のタイル<select data-tpk="1" data-ts="${ti}|${si}|tile"><option value="">変えない</option>${P.tiles.map((x,j)=>`<option value="${j}"${st.tile!==''&&st.tile!=null&&+st.tile===j?' selected':''}>${j}：${esc(x.n)}</option>`).join('')}</select></label></div>`).join('')}
     <div class="row"><button data-tsadd="${ti}">段階を追加</button></div></fieldset>`).join('')||'<p class="note">町はまだありません。</p>'}
 $('#townAdd').onclick=()=>{P.towns=P.towns||[];const id='tw'+Date.now().toString(36);P.towns.push({id,name:'新しい町',wmap:'',wx:0,wy:0,stages:[{id:'ts'+Date.now().toString(36),name:'さびれた村',map:'',ex:0,ey:0,tile:''}]});save();renderTowns()};
 $('#townList').addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.tw){const[ti,f]=d.tw.split('|'),x=P.towns[+ti];x[f]=['wx','wy'].includes(f)?Math.max(0,+t.value||0):t.value;save();if(f==='name')renderTowns();return}
