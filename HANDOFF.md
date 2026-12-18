@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 231）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 232）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -175,3 +175,4 @@
 - v229: 店 n.sellVar（売った額を自作の変数に足す）＋町の段階 st.nv/st.nn（必要な実績＝変数≥nn、減らない。townNeed、townCost に表示、lack 判定）。ユーザーの考え：買い取るのは店にも利益があるから。たくさん売れば店や町が繁栄するのが理にかなう。経済を深くはしない方針なので、専用の仕組みは作らず変数につないだ（条件・称号・イベントにもそのまま使える）。
 - v230: 状態異常タブを1つずつ表示（stSel、#stChips の data-stsel）。全身絵の大きさ x.portScale / P.dying.portScale（scRow、空なら P.player.portScale）。仲間ごとの状態異常の全身絵 x.allyP={仲間id:{p,sc}}（P.dying にも）→ allyStHTML、data-alst/alstdel/alstsc、stObj('st|i'/'dy|0')。status() は仲間を見ているとき allyP だけを使う（以前は主人公用の状態の絵が仲間にも出ていた＝直した）。exportData に allyP を追加。
 - v231: 全身絵のプレビュー #portPv（#statPv は #stat の CSS を写したもの）。ボタン data-pv（絵のref）data-pvwho（'hero|状態名' か '仲間id|状態名'）。pvDraw は placePort/trimPic/fitText を使い、ゲームと同じ置き方。窓のつまみ #pvSc は元のつまみ（ボタンの親の range）に値を入れて input を送る＝保存される。#stat の CSS を変えたら #statPv もそろえること。
+- v232: 仲間の称号 a.title（称号id）。curTitle() は仲間を見ているとき（S.__view）は m.title ?? allyDef.title を返す。gearOn と状態の窓の称号行も仲間に出すようにした。m.title は今は誰も書かない（あとで「仲間の称号を変える」命令を作るときの置き場）。称号の獲得（S.titles）は主人公だけのまま。
