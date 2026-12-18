@@ -1237,7 +1237,7 @@ const NPC_TYPES={
       done:['交換した後','さあ、どうぞ！'],poor:['足りないとき','{集める物}が足りないようですね。'],none:['景品がないとき','いまは交換できる景品がありません。'],
       have:['もう持っている武器のとき','それはもうお持ちですね。'],full:['99個持っているとき','それ以上は持ちきれませんね。'],bagfull:['持ち物がいっぱいのとき','おや、持ち物がいっぱいのようですね。'],
       bye:['帰るとき','また集めてきてくださいね。']}},
-  shop:{label:'店（品物の売り買い）',msgLabel:'あいさつ（なしでもよい）',fields:['goods','sys'],talk:(n,pages)=>shop(n,pages),
+  shop:{label:'店（品物の売り買い）',msgLabel:'あいさつ（なしでもよい）',fields:['goods','noSell','sys'],talk:(n,pages)=>shop(n,pages),
     texts:{menu:['用件を聞く','ご用件は？'],buyList:['買う品物を聞く','どれになさいますか？'],buyAsk:['買う確認','{品物}は {値段} です。\n買いますか？'],
       bought:['買った後','毎度ありがとうございます！'],poor:['お金が足りないとき','おや、お金が足りないようですね。'],have:['もう持っている武器のとき','それはもうお持ちですね。'],
       full:['99個持っているとき','それ以上は持ちきれませんね。'],bagfull:['持ち物がいっぱいのとき','おや、持ち物がいっぱいのようですね。'],empty:['売り物がないとき','あいにく、いまは売り物がありません。'],
@@ -1275,6 +1275,7 @@ function sysText(n,key,vars={}){n=liveNpc(n);G.spkN=n.sysWho?n:null;const t=(NPC
 // 設定項目ごとの、初期値と編集欄
 const NPC_FIELDS={
   enemy:{init:0,html:n=>`<label>戦う敵<select data-nf="enemy">${P.enemies.map((e,i)=>`<option value="${i}"${+n.enemy===i?' selected':''}>${esc(e.name)}</option>`).join('')}</select></label>`},
+  noSell:{init:false,html:n=>`<label class="chk"><input type="checkbox" data-nf="noSell"${n.noSell?' checked':''}>買い取りをしない（自販機・屋台など。すぐ品物の一覧が出ます）</label>`},
   noFlee:{init:false,html:n=>`<label class="chk"><input type="checkbox" data-nf="noFlee"${n.noFlee?' checked':''}>逃げられない（ボス戦）</label>`},
   winFlag:{init:'',html:n=>`<label>勝ったらONにするフラグ<select data-nf="winFlag" data-str="1">${flagOpts(n.winFlag||'','なし')}</select></label>`},
   afterMsgs:{init:[],html:n=>`<div><span class="blabel">${n.type==='event'?'イベントの後の会話（「一度だけ」のとき2回目から）':'勝った後の会話（なしでもよい）'}</span><div class="boxes" data-field="afterMsgs"></div>${boxAddRow('afterMsgs')}</div>`},
@@ -3085,8 +3086,9 @@ function shop(n,pages){const S=G.S,el=$('#hud');
   const note=noteShow;
   const goods=(n.goods||[]).map(k=>goodsList().find(g=>g.key===k)).filter(Boolean);let bi=0,si=0;// 一覧のカーソル位置を覚えておく
   const bye=()=>{fresh();say([sysText(n,'bye')],backToField)};
-  const main=()=>{fresh();note(sysText(n,'menu'));menu($('#sub'),[{t:J('買う','산다')},{t:J('売る','판다')},{t:J('やめる','그만둔다')}],i=>[buy,sell,bye][i](),bye)};
-  const buy=()=>{fresh();if(!goods.length){say([sysText(n,'empty')],main);return}
+  const ns=!!n.noSell,back=()=>(ns?bye:main)();
+  const main=()=>{if(ns){buy();return}fresh();note(sysText(n,'menu'));menu($('#sub'),[{t:J('買う','산다')},{t:J('売る','판다')},{t:J('やめる','그만둔다')}],i=>[buy,sell,bye][i](),bye)};
+  const buy=()=>{fresh();if(!goods.length){say([sysText(n,'empty')],back);return}
     note(sysText(n,'buyList'));
     menu($('#sub'),goods.map(g=>({t:`${g.name}　${g.price}`,key:g.key})),j=>{bi=j;const g=goods[j],wi=isGear(g.key)?1:-1;fresh();
       const why=canGet(g.key);if(why){say([sysText(n,why)],buy);return}
@@ -3094,7 +3096,7 @@ function shop(n,pages){const S=G.S,el=$('#hud');
       menu($('#sub'),[{t:J('はい','예')},{t:J('いいえ','아니요')}],k=>{if(k){buy();return}fresh();
         if(S.gold<g.price){say([{text:sysText(n,'poor'),se:'buzzer'}],buy);return}
         S.gold-=g.price;give(g.key);gold();sfx('coin');
-        say([wi>=0?J(`${sysText(n,'bought')}\n（${g.name}は「装備」で身につけられる）`,`${sysText(n,'bought')}\n(${ke(g.name)} 「장비」에서 장비할 수 있다)`):sysText(n,'bought')],buy)},buy)},main,Math.min(bi,goods.length-1))};
+        say([wi>=0?J(`${sysText(n,'bought')}\n（${g.name}は「装備」で身につけられる）`,`${sysText(n,'bought')}\n(${ke(g.name)} 「장비」에서 장비할 수 있다)`):sysText(n,'bought')],buy)},buy)},back,Math.min(bi,goods.length-1))};
   const sell=()=>{fresh();const list=[...allGear().map(k=>({key:k,name:keyName(k),eq:isEq(k)})),...bagList().map(x=>({key:x.key,name:`${x.name}（${x.n}）`}))].map(x=>({...x,price:Math.floor(keyPrice(x.key)/2)}));
     if(!list.length){say([sysText(n,'nothing')],main);return}
     note(sysText(n,'sellList'));
