@@ -1237,7 +1237,7 @@ const NPC_TYPES={
       done:['交換した後','さあ、どうぞ！'],poor:['足りないとき','{集める物}が足りないようですね。'],none:['景品がないとき','いまは交換できる景品がありません。'],
       have:['もう持っている武器のとき','それはもうお持ちですね。'],full:['99個持っているとき','それ以上は持ちきれませんね。'],bagfull:['持ち物がいっぱいのとき','おや、持ち物がいっぱいのようですね。'],
       bye:['帰るとき','また集めてきてくださいね。']}},
-  shop:{label:'店（品物の売り買い）',msgLabel:'あいさつ（なしでもよい）',fields:['goods','noSell','sys'],talk:(n,pages)=>shop(n,pages),
+  shop:{label:'店（品物の売り買い）',msgLabel:'あいさつ（なしでもよい）',fields:['goods','noSell','noBuy','sellRate','sys'],talk:(n,pages)=>shop(n,pages),
     texts:{menu:['用件を聞く','ご用件は？'],buyList:['買う品物を聞く','どれになさいますか？'],buyAsk:['買う確認','{品物}は {値段} です。\n買いますか？'],
       bought:['買った後','毎度ありがとうございます！'],poor:['お金が足りないとき','おや、お金が足りないようですね。'],have:['もう持っている武器のとき','それはもうお持ちですね。'],
       full:['99個持っているとき','それ以上は持ちきれませんね。'],bagfull:['持ち物がいっぱいのとき','おや、持ち物がいっぱいのようですね。'],empty:['売り物がないとき','あいにく、いまは売り物がありません。'],
@@ -1276,6 +1276,8 @@ function sysText(n,key,vars={}){n=liveNpc(n);G.spkN=n.sysWho?n:null;const t=(NPC
 const NPC_FIELDS={
   enemy:{init:0,html:n=>`<label>戦う敵<select data-nf="enemy">${P.enemies.map((e,i)=>`<option value="${i}"${+n.enemy===i?' selected':''}>${esc(e.name)}</option>`).join('')}</select></label>`},
   noSell:{init:false,html:n=>`<label class="chk"><input type="checkbox" data-nf="noSell"${n.noSell?' checked':''}>買い取りをしない（自販機・屋台など。すぐ品物の一覧が出ます）</label>`},
+  noBuy:{init:false,html:n=>`<label class="chk"><input type="checkbox" data-nf="noBuy"${n.noBuy?' checked':''}>品物を売らない（買取屋。すぐ売る物の一覧が出ます）</label>`},
+  sellRate:{init:50,html:n=>`<label>買い取りの値段（定価の何％で買い取るか）<input type="number" min="0" max="1000" data-nf="sellRate" value="${n.sellRate==null?50:+n.sellRate}"></label><p class="note" style="margin:0">標準は50％。けちな店は20、気前のいい買取屋は80…のように店ごとに変えられます。</p>`},
   noFlee:{init:false,html:n=>`<label class="chk"><input type="checkbox" data-nf="noFlee"${n.noFlee?' checked':''}>逃げられない（ボス戦）</label>`},
   winFlag:{init:'',html:n=>`<label>勝ったらONにするフラグ<select data-nf="winFlag" data-str="1">${flagOpts(n.winFlag||'','なし')}</select></label>`},
   afterMsgs:{init:[],html:n=>`<div><span class="blabel">${n.type==='event'?'イベントの後の会話（「一度だけ」のとき2回目から）':'勝った後の会話（なしでもよい）'}</span><div class="boxes" data-field="afterMsgs"></div>${boxAddRow('afterMsgs')}</div>`},
@@ -3054,7 +3056,7 @@ function search(){const S=G.S,M=RM(),m=M.map,[dx,dy]=DIRS[S.dir];
     if(ev&&!(ev.once&&S.done.includes(ev.id))&&condOK(ev.cond)){if(d&&d.search){useKey();const i=y*m.w+x;setCell(i,d.search.to);if(+d.base===13){const c=cntOf();c.chests=(+c.chests||0)+1}sfx('gate')}runEvent(ev);return}
     if(d&&d.search){useKey();const i=y*m.w+x;setCell(i,d.search.to);if(+d.base===13){const c=cntOf();c.chests=(+c.chests||0)+1}say([{text:d.search.msg,se:'gate'},...(d.search.get?[{kind:'give',key:d.search.get,n:+d.search.n||1}]:[]),...checkTitles([])],backToField);return}}
   say([J('足元を調べてみた……\n何も見つからない。','발밑을 조사해 보았다……\n아무것도 찾지 못했다.')],backToField)}
-// 店：あいさつ → 買う／売る／やめる。売値は半額
+// 店：あいさつ → 買う／売る／やめる。売値は n.sellRate％（標準50）。noSell＝自販機、noBuy＝買取屋
 const stoneKey=()=>{const i=P.items.findIndex(x=>x.name==='強化石');return 'i'+(i<0?0:i)};
 function smith(n,pages){const S=G.S,el=$('#hud'),sk=n.stone||stoneKey(),sn=keyName(sk);S.plus=S.plus||{};
   const show=()=>{el.innerHTML=J(`<span>お金</span><span>${S.gold}</span><span>${esc(sn)}</span><span>${S.bag[sk]||0}</span>`,`<span>돈</span><span>${S.gold}</span><span>${esc(sn)}</span><span>${S.bag[sk]||0}</span>`)};const fresh=()=>{closeAll();show();G.mode='menu'};
@@ -3086,8 +3088,8 @@ function shop(n,pages){const S=G.S,el=$('#hud');
   const note=noteShow;
   const goods=(n.goods||[]).map(k=>goodsList().find(g=>g.key===k)).filter(Boolean);let bi=0,si=0;// 一覧のカーソル位置を覚えておく
   const bye=()=>{fresh();say([sysText(n,'bye')],backToField)};
-  const ns=!!n.noSell,back=()=>(ns?bye:main)();
-  const main=()=>{if(ns){buy();return}fresh();note(sysText(n,'menu'));menu($('#sub'),[{t:J('買う','산다')},{t:J('売る','판다')},{t:J('やめる','그만둔다')}],i=>[buy,sell,bye][i](),bye)};
+  const ns=!!n.noSell,nb=!!n.noBuy&&!ns,back=()=>(ns||nb?bye:main)(),rate=(n.sellRate==null||n.sellRate===''?50:Math.max(0,+n.sellRate||0))/100;
+  const main=()=>{if(ns){buy();return}if(nb){sell();return}fresh();note(sysText(n,'menu'));menu($('#sub'),[{t:J('買う','산다')},{t:J('売る','판다')},{t:J('やめる','그만둔다')}],i=>[buy,sell,bye][i](),bye)};
   const buy=()=>{fresh();if(!goods.length){say([sysText(n,'empty')],back);return}
     note(sysText(n,'buyList'));
     menu($('#sub'),goods.map(g=>({t:`${g.name}　${g.price}`,key:g.key})),j=>{bi=j;const g=goods[j],wi=isGear(g.key)?1:-1;fresh();
@@ -3097,15 +3099,15 @@ function shop(n,pages){const S=G.S,el=$('#hud');
         if(S.gold<g.price){say([{text:sysText(n,'poor'),se:'buzzer'}],buy);return}
         S.gold-=g.price;give(g.key);gold();sfx('coin');
         say([wi>=0?J(`${sysText(n,'bought')}\n（${g.name}は「装備」で身につけられる）`,`${sysText(n,'bought')}\n(${ke(g.name)} 「장비」에서 장비할 수 있다)`):sysText(n,'bought')],buy)},buy)},back,Math.min(bi,goods.length-1))};
-  const sell=()=>{fresh();const list=[...allGear().map(k=>({key:k,name:keyName(k),eq:isEq(k)})),...bagList().map(x=>({key:x.key,name:`${x.name}（${x.n}）`}))].map(x=>({...x,price:Math.floor(keyPrice(x.key)/2)}));
-    if(!list.length){say([sysText(n,'nothing')],main);return}
+  const sell=()=>{fresh();const list=[...allGear().map(k=>({key:k,name:keyName(k),eq:isEq(k)})),...bagList().map(x=>({key:x.key,name:`${x.name}（${x.n}）`}))].map(x=>({...x,price:Math.floor(keyPrice(x.key)*rate)}));
+    if(!list.length){say([sysText(n,'nothing')],back);return}
     note(sysText(n,'sellList'));
     menu($('#sub'),list.map(x=>({t:`${x.eq?'＊':''}${x.name}　${(keyObj(x.key)||{}).lock?'――':x.price}`,key:x.key})),j=>{si=j;const x=list[j];fresh();
       if((keyObj(x.key)||{}).lock){say([sysText(n,'cantSell')],sell);return}
       note(sysText(n,'sellAsk',{item:x.name.replace(/（.*）/,''),price:x.price}));
       menu($('#sub'),[{t:J('はい','예')},{t:J('いいえ','아니요')}],k=>{if(k){sell();return}fresh();
         take(x.key);
-        S.gold+=x.price;gold();sfx('coin');say([sysText(n,'sold')],sell)},sell)},main,Math.min(si,list.length-1))};
+        S.gold+=x.price;gold();sfx('coin');say([sysText(n,'sold')],sell)},sell)},back,Math.min(si,list.length-1))};
   gold();if(pages.some(hasAny))say(pages,main);else main()}
 // ---- 記録（セーブ）：記録帳は3冊。ブラウザに保存する
 // 書き出したゲームのセーブは、ゲームごとに別の場所へ（エディタのテストプレイとは混ざらない）

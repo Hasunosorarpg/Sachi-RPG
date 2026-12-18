@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 227）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 228）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -171,3 +171,4 @@
   - 実データでの確認手順：localStorage 'wuxia-maker-v2' にJSONを入れて再読み込み → 各NPCに talkTo して Enter/Escape で進める・__run で各イベント・setED＋地図クリックで各NPCの編集欄を開く。
 - v226: タイルピッカー #tilePick。タイルを選ぶ select に data-tpk を付ける（ato/gto/sto/under/imc/町の ts）→ tpkEnhance で隠してボタン化（MutationObserver）。窓はカテゴリータブ（tileCatList/inCat）、名前・番号の検索、TCの絵の一覧、数字以外の option（なし等）は上にボタン。選ぶと select の value を変えて input/change を送る。注意：グリッドの中のボタンは min-height:0 だと潰れるので grid-auto-rows:max-content。新しくタイルの select を作るときは data-tpk="1" を付けること。
 - v227: 店NPCに n.noSell（NPC_FIELDS.noSell、shopのfieldsに追加）。ユーザーが牛乳の自販機を店で作ったら「買い取りもする自販機は変」と言われたため。オンなら main→そのまま buy、buy の取消・品切れは back（=bye）で店を出る。
+- v228: 店に n.noBuy（買取屋：main→そのまま sell）と n.sellRate（買取の％、標準50）。ユーザーの発想：「どこの店でも買い取るのは変。野菜屋がロングソードを買い取るとか」→店ごとに買取の有無と率を変え、買取屋を探す楽しみを作る。noSell と noBuy が両方オンなら noSell が勝つ。
