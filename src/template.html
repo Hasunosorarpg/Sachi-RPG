@@ -548,6 +548,8 @@ td input[type=color]{min-width:48px;padding:2px}
   </div>
 </section>
 </main>
+<div id="delAsk" class="cp" hidden role="alertdialog" aria-modal="true" aria-labelledby="delAskT"><div class="cpw win" style="max-width:420px"><h2 id="delAskT" style="margin:0">消しますか？</h2><p id="delAskM" style="margin:0;white-space:pre-wrap"></p>
+  <div class="row" style="justify-content:flex-end;gap:8px"><button id="delAskNo">やめる</button><button id="delAskYes" style="border-color:#e66;color:#fbb">消す</button></div></div></div>
 <div id="portPv" class="cp" hidden role="dialog" aria-modal="true" aria-label="状態の窓で見る"><div class="cpw win" style="max-width:720px"><h2 style="margin:0">状態の窓で見る</h2>
   <div class="screen" id="pvScr"><div class="gw" id="statPv"></div></div>
   <label style="font-size:13px;color:var(--dim)">大きさ <b id="pvV"></b><input type="range" min="40" max="100" step="5" id="pvSc"></label>
@@ -1627,6 +1629,19 @@ function renderStates(){if(!$('#stateList'))return;P.states=P.states||[];const D
 let stSel=0;
 // 試作版231：全身絵のプレビュー。ゲームの「状態」の窓と同じ置き方（placePort）で見せる。窓の中のつまみは元のつまみに伝える
 let pvSrc=null,pvPic='',pvWho='';
+// 試作版234：編集画面の「消す」「削除」ボタンは、押す前に必ず確かめる（うっかり消した、が3回あったため）。
+// 確かめたあとは data-arm=1 をつけて押し直す（もともとの「もう一度押す」式のボタンもそのまま通る）
+const DEL_RE=/(消す|削除)[？?]?$/;let delBtn=null;
+function delName(b){let el=b;for(let k=0;k<6&&el;k++){el=el.parentElement;if(!el)break;const i=[...el.querySelectorAll('input:not([type]),input[type=text]')].find(x=>x.value.trim());if(i)return i.value.trim()}return''}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.delok==='1'||b.closest('#play,#delAsk')||!b.closest('.pane'))return;
+  const t=b.textContent.trim();if(!DEL_RE.test(t)||/^本当に/.test(t))return;
+  e.preventDefault();e.stopImmediatePropagation();delBtn=b;const n=delName(b);
+  $('#delAskT').textContent=/^この.+を消す$/.test(t)?t.replace(/を消す$/,'を消しますか？'):'消しますか？';
+  $('#delAskM').textContent=(n?`「${n}」を消します。`:'')+'消したものは元に戻せません。';
+  $('#delAsk').hidden=false;$('#delAskNo').focus()},true);
+$('#delAskNo').onclick=()=>{$('#delAsk').hidden=true;delBtn=null};
+$('#delAskYes').onclick=()=>{$('#delAsk').hidden=true;const b=delBtn;delBtn=null;if(!b||!b.isConnected)return;b.dataset.delok='1';b.dataset.arm='1';b.click();
+  if(b.isConnected&&/^本当に/.test(b.textContent.trim()))b.click();if(b.isConnected){delete b.dataset.delok}};
 function pvDraw(){const el=$('#statPv'),ps=(+$('#pvSc').value||100)/100,[w,stn]=pvWho.split('|'),a=w&&w!=='hero'?allyDef(w):null,pl=P.player;
   $('#pvV').textContent=$('#pvSc').value+'%';
   const rows=[[J('名前','이름'),a?a.name:pl.name],[J('状態','상태'),stn||J('正常','정상')],[J('レベル','레벨'),a?+a.lv||1:1],['HP','99/120'],['MP','30/40'],[J('経験値','경험치'),1234],[J('お金','돈'),500]];

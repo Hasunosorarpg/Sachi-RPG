@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 233）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 234）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -177,3 +177,4 @@
 - v231: 全身絵のプレビュー #portPv（#statPv は #stat の CSS を写したもの）。ボタン data-pv（絵のref）data-pvwho（'hero|状態名' か '仲間id|状態名'）。pvDraw は placePort/trimPic/fitText を使い、ゲームと同じ置き方。窓のつまみ #pvSc は元のつまみ（ボタンの親の range）に値を入れて input を送る＝保存される。#stat の CSS を変えたら #statPv もそろえること。
 - v232: 仲間の称号 a.title（称号id）。curTitle() は仲間を見ているとき（S.__view）は m.title ?? allyDef.title を返す。gearOn と状態の窓の称号行も仲間に出すようにした。m.title は今は誰も書かない（あとで「仲間の称号を変える」命令を作るときの置き場）。称号の獲得（S.titles）は主人公だけのまま。
 - v233: 状態異常の絵を見た目ごとに。x.lookP={変えた後の全身絵ref:{p,sc}}（P.dying も）。lookPics() が P.maps/P.events を歩いて kind:'look' の portrait を集める→ lookStHTML（data-lkst/lkstdel/lkstsc、ref に '|' が入っても良いよう残りを join）。status() は今の全身絵（lookOf）が lookP にあればそれを最優先、なければ今まで通り（主人公＝x.portrait、仲間＝allyP）。
+- v234: 消す前の確認 #delAsk。document の capture の click で、.pane（#play 以外）の中の、文字が「消す／削除」で終わるボタンを止めて確認を出す（DEL_RE）。名前は近くの text input から（delName）。「消す」を押したら data-delok=1 と data-arm=1 をつけて押し直す＝昔の「もう一度押す」式（arm）も通る。mapDel のように変数で arm するボタンは、文字が「本当に」で始まったらもう一度押す。ユーザーが状態異常をうっかり消したのが3回あったため。新しく消すボタンを作るときは、文字を「〜を消す」にすれば自動でこの確認がかかる。
