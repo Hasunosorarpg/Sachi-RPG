@@ -73,7 +73,7 @@ main{max-width:1240px;margin:auto;padding:0 max(4vw,14px) 48px}
 .pal img{width:100%;max-width:56px;aspect-ratio:1;display:block;image-rendering:pixelated}.pal button span{position:absolute;left:4px;top:2px;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000}
 .palname{margin:6px 0 0;font-size:14px;color:var(--acc)}
 .zone b{display:inline-block;width:14px;height:14px;border:1px solid #fff;margin-right:4px;vertical-align:-2px}
-.mapwrap{padding:10px;overflow:hidden}.zoomrow{gap:6px;margin-bottom:6px;align-items:center}.zoomrow button{min-width:44px}#zHand[aria-pressed=true],#zTest[aria-pressed=true],#zPin[aria-pressed=true]{background:var(--acc);color:#000}
+.mapwrap{padding:10px;overflow:hidden}.zoomrow{gap:6px;margin-bottom:6px;align-items:center}.zoomrow button{min-width:44px}#zHand[aria-pressed=true],#zTest[aria-pressed=true],#zPin[aria-pressed=true],#zFill[aria-pressed=true]{background:var(--acc);color:#000}
 body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}body.mpin .mapwrap>.mhint{display:none}
 #mc{display:block;width:100%;touch-action:none;cursor:crosshair;background:#0b0a1e}#mc.hand{cursor:grab}
 .size input{width:76px}
@@ -193,7 +193,7 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
       <div class="row size"><label>幅 <input id="mw" type="number" min="8" max="1024"></label><label>高さ <input id="mh" type="number" min="8" max="1024"></label><button id="resize">変更</button></div>
       <p class="note">タイルは64×64。草原と山は新しく描いたタイル、ほかは仮のタイルです。</p>
     </div>
-    <div class="mapwrap win"><div class="row zoomrow"><button id="zIn" aria-label="拡大">＋</button><button id="zOut" aria-label="縮小">－</button><button id="zFit">全体</button><button id="zHand" aria-pressed="false">✋ 移動</button><button id="zCopy" aria-pressed="false">⧉ コピー</button><button id="zUndo" aria-label="元に戻す">↶ 戻す</button><button id="zPin" aria-pressed="false">📌 固定</button><button id="zTest" aria-pressed="false">▶ ここからテスト</button><span id="zLbl" class="note" style="margin:0"></span></div><canvas id="mc"></canvas>
+    <div class="mapwrap win"><div class="row zoomrow"><button id="zIn" aria-label="拡大">＋</button><button id="zOut" aria-label="縮小">－</button><button id="zFit">全体</button><button id="zHand" aria-pressed="false">✋ 移動</button><button id="zCopy" aria-pressed="false">⧉ コピー</button><button id="zUndo" aria-label="元に戻す">↶ 戻す</button><button id="zPin" aria-pressed="false">📌 固定</button><button id="zFill" aria-pressed="false">🪣 塗りつぶし</button><button id="zTest" aria-pressed="false">▶ ここからテスト</button><span id="zLbl" class="note" style="margin:0"></span></div><canvas id="mc"></canvas>
       <details class="mhint" style="margin:6px 0 0"><summary class="note" style="margin:0;cursor:pointer">？ 操作の説明</summary><p class="note" style="margin:4px 0 0"><a href="#" data-manjump="map" style="color:var(--acc)">説明書の「マップを作る」を開く</a></p><p class="note" style="margin:4px 0 0">2本指で広げる・縮める・動かすこともできます。「✋ 移動」を押している間は、1本指で見る場所を動かせます（塗りません）。「⧉ コピー」を押して範囲を指でなぞると（地面・屋根・エンカウント・NPC）、ボタンが「⧉ 貼る」に変わり、タップした所（左上の角）に何度でも貼れます。別のマップにも貼れます。もう一度押すと終わります。</p></details></div>
   </div>
 </section>
@@ -1120,6 +1120,13 @@ let painting=false;
 // 条件で変わるマス：マップの ctiles=[{x,y,t,c}]（c は条件）。条件を満たす間だけ t のタイルになる
 function ctTap(ev){const c=cell(ev);if(!c)return;const m=edm();m.ctiles=m.ctiles||[];const cond=condParse($('#ctCond').value,null),cv=JSON.stringify(cond);
   const j=m.ctiles.findIndex(o=>o.x===c.x&&o.y===c.y);if(j>=0&&JSON.stringify(m.ctiles[j].c)===cv&&+m.ctiles[j].t===brush){m.ctiles.splice(j,1)}else{if(j>=0)m.ctiles.splice(j,1);m.ctiles.push({x:c.x,y:c.y,t:brush,c:cond})}if(!m.ctiles.length)delete m.ctiles;save();drawMap()}
+// 試作版222：塗りつぶし（ペンキ）。タップしたマスとつながっている同じ値のマスを、今の筆でまとめて塗る（タイル・屋根・出現エリア）
+let fillMode=false;
+function setFill(v){fillMode=v;$('#zFill').setAttribute('aria-pressed',v);if(v&&typeof handMode!=='undefined'&&handMode)$('#zHand').click();if(v&&copyMode)setCopyMode(0)}
+function floodFill(ev){const c=cell(ev);if(!c)return;const m=P.map,k=layer==='tile'?'t':layer==='roof'?'r':'z';if(!m[k])m[k]=Array(m.w*m.h).fill(k==='r'?-1:0);
+  const nv=k==='t'?brush:k==='r'?(roofErase?-1:brush):zoneBrush,ov=m[k][c.i];if(ov===nv)return;const st={cells:[],map:ED},q=[c.i],seen=new Uint8Array(m.w*m.h);seen[c.i]=1;
+  while(q.length){const i=q.pop();st.cells.push([k,i,m[k][i]]);m[k][i]=nv;const x=i%m.w,y=(i/m.w)|0;for(const[j,ok]of[[i-1,x>0],[i+1,x<m.w-1],[i-m.w,y>0],[i+m.w,y<m.h-1]])if(ok&&!seen[j]&&m[k][j]===ov){seen[j]=1;q.push(j)}}
+  undo.push(st);if(undo.length>60)undo.shift();if(typeof TU!=='undefined')TU=null;drawMap();save()}
 function paint(ev){const c=cell(ev);if(!c)return;
   if(stroke&&['tile','roof','zone'].includes(layer)){const k=layer==='tile'?'t':layer==='roof'?'r':'z',key=k+c.i;if(!stroke.seen.has(key)){stroke.seen.add(key);stroke.cells.push([k,c.i,P.map[k][c.i]])}}
   if(layer==='tile')P.map.t[c.i]=brush;else if(layer==='roof')P.map.r[c.i]=roofErase?-1:brush;else if(layer==='zone')P.map.z[c.i]=zoneBrush;else if(layer==='start'){P.start={map:ED,x:c.x,y:c.y};painting=false}
@@ -1408,7 +1415,7 @@ function startPinch(){const[a,b]=[...PTR.values()],d=Math.hypot(a[0]-b[0],a[1]-b
 let testPick=false;
 // 範囲コピー：1＝なぞって範囲を選ぶ、2＝タップした所（左上）に貼る
 let copyMode=0,clip=null,selA=null,selB=null,copySel=false,pasteAt=null;
-function setCopyMode(v){copyMode=v;$('#zCopy').setAttribute('aria-pressed',v>0);$('#zCopy').textContent=v===1?'⧉ なぞる':v===2?'⧉ 貼る':'⧉ コピー';if(v!==2)pasteAt=null;if(v!==1){selA=selB=null}if(v&&handMode)$('#zHand').click();drawMap()}
+function setCopyMode(v){copyMode=v;if(v&&typeof fillMode!=='undefined'&&fillMode){fillMode=false;$('#zFill').setAttribute('aria-pressed',false)}$('#zCopy').setAttribute('aria-pressed',v>0);$('#zCopy').textContent=v===1?'⧉ なぞる':v===2?'⧉ 貼る':'⧉ コピー';if(v!==2)pasteAt=null;if(v!==1){selA=selB=null}if(v&&handMode)$('#zHand').click();drawMap()}
 function clipTake(){const m=P.map,x0=Math.min(selA.x,selB.x),y0=Math.min(selA.y,selB.y),w=Math.abs(selA.x-selB.x)+1,h=Math.abs(selA.y-selB.y)+1,c={w,h,t:[],r:[],z:[]};
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y0+y)*m.w+x0+x;c.t.push(m.t[i]);c.r.push(m.r?m.r[i]:-1);c.z.push(m.z?m.z[i]:0)}
   c.npcs=P.npcs.filter(n=>n.x>=x0&&n.x<x0+w&&n.y>=y0&&n.y<y0+h).map(n=>({...JSON.parse(JSON.stringify(n)),dx:n.x-x0,dy:n.y-y0}));clip=c}
@@ -1426,7 +1433,7 @@ mc.addEventListener('pointerdown',e=>{if(copyGrab===e.pointerId)return;if(pasteT
   if(PTR.size===2){if(copySel){copySel=false;selA=selB=null}if(npcDrag){if(npcDrag.moved)save();npcDrag=null}if(painting){painting=false;if(strokeSnap)$('#undo').click()}pan=null;startPinch();return}if(PTR.size>2)return;
   if(handMode||e.button===1){const[x,y]=relXY(e);pan={x,y,cx:cam.x,cy:cam.y};return}
   if(layer==='cond'&&!pickWarp){ctTap(e);return}
-  if(layer==='npc'&&!pickWarp){npcTap(e);return}if(layer==='event'&&!pickWarp){evTap(e);return}if(layer==='warp'||pickWarp){warpTap(e);return}painting=true;strokeSnap=true;if(['tile','roof','zone'].includes(layer)){stroke={cells:[],seen:new Set(),map:ED};undo.push(stroke);if(undo.length>60)undo.shift()}else{stroke=null;snap()}paint(e)});
+  if(layer==='npc'&&!pickWarp){npcTap(e);return}if(layer==='event'&&!pickWarp){evTap(e);return}if(layer==='warp'||pickWarp){warpTap(e);return}if(fillMode&&['tile','roof','zone'].includes(layer)){floodFill(e);return}painting=true;strokeSnap=true;if(['tile','roof','zone'].includes(layer)){stroke={cells:[],seen:new Set(),map:ED};undo.push(stroke);if(undo.length>60)undo.shift()}else{stroke=null;snap()}paint(e)});
 mc.addEventListener('pointermove',e=>{if(!PTR.has(e.pointerId))return;PTR.set(e.pointerId,relXY(e));
   if(pinch&&PTR.size>=2){const[a,b]=[...PTR.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1])||1,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,{W,H}=camView();
     const wx=pinch.cx+pinch.mx/pinch.s,wy=pinch.cy+pinch.my/pinch.s;cam.s=Math.max(camFit,Math.min(96,pinch.s*d/pinch.d));cam.x=wx-mx/cam.s;cam.y=wy-my/cam.s;clampCam(W,H);drawMap();return}
@@ -1442,6 +1449,7 @@ $('#zIn').onclick=()=>{const{W,H}=camView();zoomAt(1.5,W/2,H/2)};$('#zOut').oncl
 $('#zFit').onclick=()=>{cam.s=camFit;drawMap()};
 $('#zTest').onclick=()=>{testPick=!testPick;$('#zTest').setAttribute('aria-pressed',testPick);$('#zLbl').textContent=testPick?'始めるマスをタップ':''};
 function setPin(v){document.body.classList.toggle('mpin',v);$('#zPin').setAttribute('aria-pressed',v);try{localStorage.setItem('rpgmaker-pin',v?'1':'')}catch(e){}drawMap()}
+$('#zFill').onclick=()=>setFill(!fillMode);
 $('#zPin').onclick=()=>setPin(!document.body.classList.contains('mpin'));
 try{if(localStorage.getItem('rpgmaker-pin'))setTimeout(()=>setPin(true),0)}catch(e){}
 $('#zHand').onclick=()=>{handMode=!handMode;$('#zHand').setAttribute('aria-pressed',handMode);mc.classList.toggle('hand',handMode)};
