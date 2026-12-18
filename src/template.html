@@ -129,6 +129,7 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
         <h2>NPC</h2>
         <p class="note" id="npcHint">マップの空いているマスをタップすると、NPCを置きます。置いたNPCをタップすると編集できます。NPCを押したまま指を動かすと、別のマスへ運べます。</p>
         <div class="npcform" id="npcForm" hidden>
+          <div style="display:grid;gap:4px"><button type="button" id="nStamp" aria-pressed="false">📋 このNPCと同じものを置いていく</button><p class="note" id="nStampNote" hidden style="margin:0">マップのあいているマスをタップするたびに、同じ設定のNPCを置きます（大きなNPCは足元のマス）。もう一度押すか、ほかのNPCを押すと終わります。</p></div>
           <h3 class="fh">基本</h3>
           <label>名前<input id="nName"></label>
           <div class="row">
@@ -192,7 +193,7 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
       <p class="note">タイルは64×64。草原と山は新しく描いたタイル、ほかは仮のタイルです。</p>
     </div>
     <div class="mapwrap win"><div class="row zoomrow"><button id="zIn" aria-label="拡大">＋</button><button id="zOut" aria-label="縮小">－</button><button id="zFit">全体</button><button id="zHand" aria-pressed="false">✋ 移動</button><button id="zCopy" aria-pressed="false">⧉ コピー</button><button id="zUndo" aria-label="元に戻す">↶ 戻す</button><button id="zPin" aria-pressed="false">📌 固定</button><button id="zTest" aria-pressed="false">▶ ここからテスト</button><span id="zLbl" class="note" style="margin:0"></span></div><canvas id="mc"></canvas>
-      <details class="mhint" style="margin:6px 0 0"><summary class="note" style="margin:0;cursor:pointer">？ 操作の説明</summary><p class="note" style="margin:4px 0 0"><a href="#" data-manjump="map" style="color:var(--acc)">説明書の「マップを作る」を開く</a></p><p class="note" style="margin:4px 0 0">2本指で広げる・縮める・動かすこともできます。「✋ 移動」を押している間は、1本指で見る場所を動かせます（塗りません）。「⧉ コピー」を押して範囲を指でなぞると（地面・屋根・エンカウント）、ボタンが「⧉ 貼る」に変わり、タップした所（左上の角）に何度でも貼れます。別のマップにも貼れます。もう一度押すと終わります。</p></details></div>
+      <details class="mhint" style="margin:6px 0 0"><summary class="note" style="margin:0;cursor:pointer">？ 操作の説明</summary><p class="note" style="margin:4px 0 0"><a href="#" data-manjump="map" style="color:var(--acc)">説明書の「マップを作る」を開く</a></p><p class="note" style="margin:4px 0 0">2本指で広げる・縮める・動かすこともできます。「✋ 移動」を押している間は、1本指で見る場所を動かせます（塗りません）。「⧉ コピー」を押して範囲を指でなぞると（地面・屋根・エンカウント・NPC）、ボタンが「⧉ 貼る」に変わり、タップした所（左上の角）に何度でも貼れます。別のマップにも貼れます。もう一度押すと終わります。</p></details></div>
   </div>
 </section>
 
@@ -1126,7 +1127,13 @@ function paint(ev){const c=cell(ev);if(!c)return;
 let npcDrag=null;
 function npcDragMove(ev){if(!npcDrag)return;const c=cell(ev);if(!c)return;const n=npcDrag.n;if(c.x===n.x&&c.y===n.y)return;if(P.npcs.some(o=>o!==n&&o.x===c.x&&o.y===c.y))return;
   if(!npcDrag.moved){snap();npcDrag.moved=true}n.x=c.x;n.y=c.y;showNpcForm();drawMap()}
-function npcTap(ev){const c=cell(ev);if(!c)return;let n=P.npcs.find(n=>n.x===c.x&&n.y===c.y)||P.npcs.find(n=>npcCovers(n,c.x,c.y));if(n)npcDrag={n,moved:false};
+// 試作版213：同じNPCを続けて置く（npcStamp＝元のNPC）
+let npcStamp=null;
+function npcClone(src,x,y){const o=JSON.parse(JSON.stringify(src));o.id=Date.now()+Math.floor(Math.random()*1e6);o.x=x;o.y=y;return o}
+function setStamp(v){npcStamp=v;const b=$('#nStamp');if(b){b.setAttribute('aria-pressed',!!v);b.textContent=v?'📋 置いている途中（押すと終わり）':'📋 このNPCと同じものを置いていく'}const nt=$('#nStampNote');if(nt)nt.hidden=!v}
+function npcTap(ev){const c=cell(ev);if(!c)return;
+  if(npcStamp){const at=P.npcs.find(n=>n.x===c.x&&n.y===c.y);if(!at){snap();const o=npcClone(npcStamp,c.x,c.y);P.npcs.push(o);save();drawMap();return}if(at!==npcStamp)setStamp(null)}
+  let n=P.npcs.find(n=>n.x===c.x&&n.y===c.y)||P.npcs.find(n=>npcCovers(n,c.x,c.y));if(n)npcDrag={n,moved:false};
   if(!n){snap();n={id:Date.now(),x:c.x,y:c.y,name:'村人',sprite:'villager',dir:0,move:'fixed',text:'村人：こんにちは。'};P.npcs.push(n);save()}
   selNpc=n;showNpcForm();drawMap()}
 // 会話枠の置き場所："msgs" / "afterMsgs" / "v:0"（パターン0の会話）/ "v:0:afterMsgs"
@@ -1290,6 +1297,7 @@ $('#nRouteLoop').addEventListener('change',e=>{const n=selNpc;if(!n)return;if(e.
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lookimg]');if(!b)return;let p=null,rr=null;
   if(b.dataset.cf!=null&&selNpc){p=boxArr(selNpc,b.dataset.cf)[+b.dataset.ci];rr=()=>renderBoxes()}else if(b.dataset.ef){const[ei,lp,pi]=b.dataset.ef.split('|');p=evList(ei,lp)[+pi];rr=()=>{try{renderEvents()}catch(e){}}}
   if(!p)return;pendingPortrait=r=>{if(p.portrait&&asset(p.portrait))dropAsset(p.portrait);p.portrait=r;setTimeout(rr,0)};$('#portraitFile').click()});
+$('#nStamp').onclick=()=>{setStamp(npcStamp?null:selNpc)};
 $('#nProp')&&$('#nProp').addEventListener('change',e=>{const n=selNpc;if(!n)return;if(e.target.checked)n.prop=true;else delete n.prop;save()});
 function showNpcForm(){const n=selNpc;$('#npcForm').hidden=!n;if(!n)return;renderPassGrid(n);$('#nProp').checked=!!n.prop;
   $('#nName').value=n.name;$('#nDir').value=n.dir;$('#nMove').value=n.move;$('#nTrig').value=n.trig||'talk';$('#nNoIdle').checked=!!n.noIdle;$('#nRange').value=n.range||3;$('#nSee').value=n.see||6;$('#nSpd').value=String(n.spd||0.6);npcTrigUI(n);
@@ -1389,11 +1397,13 @@ let testPick=false;
 let copyMode=0,clip=null,selA=null,selB=null,copySel=false,pasteAt=null;
 function setCopyMode(v){copyMode=v;$('#zCopy').setAttribute('aria-pressed',v>0);$('#zCopy').textContent=v===1?'⧉ なぞる':v===2?'⧉ 貼る':'⧉ コピー';if(v!==2)pasteAt=null;if(v!==1){selA=selB=null}if(v&&handMode)$('#zHand').click();drawMap()}
 function clipTake(){const m=P.map,x0=Math.min(selA.x,selB.x),y0=Math.min(selA.y,selB.y),w=Math.abs(selA.x-selB.x)+1,h=Math.abs(selA.y-selB.y)+1,c={w,h,t:[],r:[],z:[]};
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y0+y)*m.w+x0+x;c.t.push(m.t[i]);c.r.push(m.r?m.r[i]:-1);c.z.push(m.z?m.z[i]:0)}clip=c}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y0+y)*m.w+x0+x;c.t.push(m.t[i]);c.r.push(m.r?m.r[i]:-1);c.z.push(m.z?m.z[i]:0)}
+  c.npcs=P.npcs.filter(n=>n.x>=x0&&n.x<x0+w&&n.y>=y0&&n.y<y0+h).map(n=>({...JSON.parse(JSON.stringify(n)),dx:n.x-x0,dy:n.y-y0}));clip=c}
 function clipPaste(cx,cy){const m=P.map;if(!clip)return;const st={cells:[],map:ED};if(!m.r)m.r=Array(m.w*m.h).fill(-1);if(!m.z)m.z=Array(m.w*m.h).fill(0);
   for(let y=0;y<clip.h;y++)for(let x=0;x<clip.w;x++){const X=cx+x,Y=cy+y;if(X<0||Y<0||X>=m.w||Y>=m.h)continue;const i=Y*m.w+X,j=y*clip.w+x;
     for(const k of['t','r','z']){const v=clip[k][j];if(m[k][i]!==v){st.cells.push([k,i,m[k][i]]);m[k][i]=v}}}
-  if(st.cells.length){undo.push(st);if(undo.length>60)undo.shift()}pasteAt={map:ED,x:cx,y:cy};if(typeof TU!=='undefined')TU=null;drawMap();save()}
+  st.npcAdd=[];for(const q of clip.npcs||[]){const X=cx+q.dx,Y=cy+q.dy;if(X<0||Y<0||X>=m.w||Y>=m.h||P.npcs.some(n=>n.x===X&&n.y===Y))continue;const{dx,dy,...src}=q,o=npcClone(src,X,Y);P.npcs.push(o);st.npcAdd.push(o.id)}
+  if(st.cells.length||st.npcAdd.length){undo.push(st);if(undo.length>60)undo.shift()}pasteAt={map:ED,x:cx,y:cy};if(typeof TU!=='undefined')TU=null;drawMap();save()}
 $('#zCopy').onclick=()=>{setCopyMode(copyMode?0:1)};$('#zUndo').onclick=()=>$('#undo').click();
 let copyGrab=null,pasteTap=null;
 mc.addEventListener('pointerdown',e=>{copyGrab=null;if(copyMode&&!PTR.size&&!handMode&&e.button!==1){const c=cell(e);if(!c)return;mc.setPointerCapture(e.pointerId);PTR.set(e.pointerId,relXY(e));copyGrab=e.pointerId;
@@ -1423,7 +1433,7 @@ $('#zPin').onclick=()=>setPin(!document.body.classList.contains('mpin'));
 try{if(localStorage.getItem('rpgmaker-pin'))setTimeout(()=>setPin(true),0)}catch(e){}
 $('#zHand').onclick=()=>{handMode=!handMode;$('#zHand').setAttribute('aria-pressed',handMode);mc.classList.toggle('hand',handMode)};
 addEventListener('resize',()=>{if(!$('#mc').closest('[hidden]'))drawMap()});
-$('#undo').onclick=()=>{const s=undo.pop();if(!s)return;if(typeof s==='object'){const m=mapById(s.map);if(m){for(let j=s.cells.length-1;j>=0;j--){const[k,i,v]=s.cells[j];m.map[k][i]=v}}stroke=null;drawMap();save();return}const o=JSON.parse(s);P.map=o.map;P.start=o.start;P.npcs=o.npcs;if(o.evspots)P.evspots=o.evspots;if(o.warps)P.warps=o.warps;selNpc=null;showNpcForm();syncSize();drawMap();save()};
+$('#undo').onclick=()=>{const s=undo.pop();if(!s)return;if(typeof s==='object'){const m=mapById(s.map);if(m){for(let j=s.cells.length-1;j>=0;j--){const[k,i,v]=s.cells[j];m.map[k][i]=v}if(s.npcAdd&&s.npcAdd.length){for(let k=m.npcs.length-1;k>=0;k--)if(s.npcAdd.includes(m.npcs[k].id))m.npcs.splice(k,1);if(selNpc&&s.npcAdd.includes(selNpc.id)){selNpc=null;showNpcForm()}}}stroke=null;drawMap();save();return}const o=JSON.parse(s);P.map=o.map;P.start=o.start;P.npcs=o.npcs;if(o.evspots)P.evspots=o.evspots;if(o.warps)P.warps=o.warps;selNpc=null;showNpcForm();syncSize();drawMap();save()};
 $('#fillAll').onclick=()=>{snap();P.map.t=P.map.t.map(()=>brush);drawMap();save()};
 const syncSize=()=>{$('#mw').value=P.map.w;$('#mh').value=P.map.h};
 $('#resize').onclick=()=>{const w=Math.max(8,Math.min(1024,+$('#mw').value|0)),h=Math.max(8,Math.min(1024,+$('#mh').value|0)),o=P.map,t=[],z=[],rf=[];snap();
