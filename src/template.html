@@ -1664,7 +1664,7 @@ function renderEnemy(){const L=$('#tEnemies');if(!L)return;const E=P.enemies;if(
   function fs([t,fields]){return`<fieldset><legend>${t}</legend>${fields.map(f=>`<label>${col(f)[1]}${cellHTML('enemies',enSel,col(f),e[f])}</label>`).join('')}</fieldset>`}}
 function eSkillHTML(k,j){const a=f=>`data-esk="${enSel}|${j}|${f}"`;return`<div class="esk"><div class="bh"><span>特技 ${j+1}</span><button data-eskdel="${enSel}|${j}" aria-label="この特技を消す">✕</button></div>
   <label>名前<input ${a('name')} value="${esc(k.name||'')}"></label>
-  <label>種類<select ${a('kind')}><option value="atk"${k.kind!=='heal'?' selected':''}>攻撃</option><option value="heal"${k.kind==='heal'?' selected':''}>回復</option></select></label>
+  <label>種類<select ${a('kind')}><option value="atk"${k.kind!=='heal'?' selected':''}>攻撃</option><option value="heal"${k.kind==='heal'?' selected':''}>回復</option><option value="cover"${k.kind==='cover'?' selected':''}>かばう（次のターンまで、仲間の敵への攻撃を引き受ける）</option></select></label>
   <label>基本<input type="number" min="0" ${a('base')} value="${+k.base||0}"></label><label>乱数<input type="number" min="0" ${a('rnd')} value="${+k.rnd||0}"></label>
   <label>使う確率%<input type="number" min="0" max="100" ${a('rate')} value="${+k.rate||0}"></label>
   ${k.kind!=='heal'?`<label>属性<select ${a('elem')}><option value="">なし</option>${(P.elems||[]).map(x=>`<option${k.elem===x?' selected':''}>${esc(x)}</option>`).join('')}</select></label>`:''}
@@ -3270,7 +3270,7 @@ function battleMenu(){if(!G.E)return;restoreHero();const L=partyActors().filter(
     if(i===0)chooseFoe(()=>act(pAttack));
     else if(i===1)bSkills();else if(i===2)items(true);else if(i===3)flee();else if(i===4)equip(true)},()=>{if(G.ci>0){G.ci--;G.bq.pop();battleMenu()}})}
 // 特技を使ったときの1行目：設定があればそれ、なければ「特技名！」（敵なら「敵の特技名！」）
-function skHead(k,who,foe){const t=String(k.say||'').trim();if(t)return fill(t.replace(/\{名前\}/g,who))+'\n';return foe?J(`${who}の${k.name}！\n`,`${who}의 ${k.name}!\n`):`${k.name}！\n`}
+function skHead(k,who,foe){const t=String(k.say||'').trim();if(t)return fill(t.replace(/\{名前\}/g,who))+'\n';if(!String(k.name||'').trim())return'';return foe?J(`${who}の${k.name}！\n`,`${who}의 ${k.name}!\n`):`${k.name}！\n`}
 function bSkills(){const S=G.S,sk=learned();const sl=stFlag('noskill');if(sl){say([{text:J(`${S.name}は${sl.name}で特技が使えない！`,`${ke(S.name)} ${sl.name} 때문에 특기를 쓸 수 없다!`),se:'buzzer'}],battleMenu);return}if(!sk.length){say([J('特技をまだ覚えていない。','아직 특기를 배우지 않았다.')],battleMenu);return}$('#msg').hidden=true;
   menu($('#sub'),sk.map(s=>({t:`${s.name}（${mpCost(s)}）`})),i=>{const s=sk[i];
     if(S.mp<mpCost(s)){say([{text:J('MPが足りない。','MP가 부족하다.'),se:'buzzer'}],battleMenu);return}
@@ -3294,7 +3294,8 @@ function enemyTurn(){const E=G.E,S=G.S;
   if(+E.run>0&&!G.bnpc&&!G.bcb&&r(100)<+E.run){E.fled=1;E.gone=1;drawBattle();return{text:J(`${E.name}は逃げ出した！`,`${ke(E.name)} 도망쳤다!`),se:'flee'}}
   {const ec=eFlag('confuse');if(ec){const k=r(3);if(k===1)return{text:J(`${E.name}は${ec.name}している……`,`${ke(E.name)} ${ec.name} 상태다……`),se:'miss'};if(k===2){const d=Math.max(1,dmg(eAtk(),+E.def));E.hp-=d;return{text:J(`${E.name}は${ec.name}して自分を攻撃した！\n${E.name}に${d}の傷。`,`${ke(E.name)} ${ec.name} 상태라 자신을 공격했다!\n${E.name}에게 ${d}의 피해.`),fx:'hit',se:'hit'}}}}
   // 特技：上から順に確率を調べ、当たったものを使う（回復はHPが減っているときだけ）
-  for(const k of eFlag('noskill')?[]:E.skills||[]){if(k.kind==='heal'&&E.hp>=E.maxhp)continue;if(!(r(100)<(+k.rate||0)))continue;const v=(+k.base||0)+r(+k.rnd||0);
+  for(const k of eFlag('noskill')?[]:E.skills||[]){if(k.kind==='heal'&&E.hp>=E.maxhp)continue;if(k.kind==='cover'&&(aliveFoes().length<2||E._cov>=(+G.bturn||0)))continue;if(!(r(100)<(+k.rate||0)))continue;const v=(+k.base||0)+r(+k.rnd||0);
+    if(k.kind==='cover'){E._cov=(+G.bturn||0)+1;return{text:J(`${skHead(k,E.name,1)}${E.name}は仲間をかばう構えだ！`,`${skHead(k,E.name,1)}${ke(E.name)} 동료를 감싸는 자세를 취했다!`),se:'magic',cut:k.cut,cside:'r'}}
     if(k.kind==='heal'){const b=E.hp;E.hp=Math.min(E.maxhp,E.hp+v);return{text:J(`${skHead(k,E.name,1)}${E.name}のHPが${E.hp-b}回復した。`,`${skHead(k,E.name,1)}${E.name}의 HP가 ${E.hp-b} 회복되었다.`),se:'heal',cut:k.cut,cside:'r'}}
     if(r(100)<fxSum('evade'))return{text:J(`${skHead(k,E.name,1)}${S.name}は身をかわした！`,`${skHead(k,E.name,1)}${ke(S.name)} 몸을 피했다!`),se:'miss',cut:k.cut,cside:'r'};
     const hp_=hurtPlayer(v,k.elem||'');let ex='';if(S.hp>0&&hp_.d>0&&k.state&&r(100)<(+k.srate||0)&&!blockState(k.state,m=>ex+=m)&&addState(k.state))ex=J(`\n${S.name}は${stateOf(k.state).name}におかされた！`,`\n${ke(S.name)} ${stateOf(k.state).name}에 걸렸다!`);
@@ -3308,8 +3309,11 @@ function execTurn(){const Q=G.bq||[];G.bq=[];G.ci=0;restoreHero();const out=[];c
   const runQ=()=>{for(const q of Q){if(!aliveFoes().length)break;if(q.a.hp<=0)continue;G.S=q.a;G.T=q.ta||null;const S=q.a;let fn=q.fn;const cf=stFlag('confuse');
       if(cf){const f0=fn;fn=()=>{const k=r(3);if(k===0)return f0();if(k===1)return{text:J(`${S.name}は${cf.name}している……\n何もできなかった。`,`${ke(S.name)} ${cf.name} 상태다……\n아무것도 할 수 없었다.`),se:'miss'};
         const d=Math.max(1,dmg(atk(),def()));if(!godOn())S.hp=Math.max(0,S.hp-d);if(S.hp<=0)S.st=[...S.st.filter(x=>x!=='faint'),'faint'];return{text:J(`${S.name}は${cf.name}して自分を攻撃した！\n${d}の傷を受けた。`,`${ke(S.name)} ${cf.name} 상태라 자신을 공격했다!\n${d}의 피해를 입었다.`),fx:'hit',se:'damage'}}}
-      if(q.tg&&(q.tg.hp<=0||q.tg.fled)){const al=aliveFoes();if(al.length)G.E=al[0]}else if(q.tg)G.E=q.tg;const t0=G.E;
-      for(const p of [].concat(fn())){if(p&&typeof p==='object'&&p.fx&&!p.tgt)p.tgt=p.tgt||t0;out.push(p)}deaths(out)}G.T=null;restoreHero()};
+      if(q.tg&&(q.tg.hp<=0||q.tg.fled)){const al=aliveFoes();if(al.length)G.E=al[0]}else if(q.tg)G.E=q.tg;
+      // 試作版218：敵の「かばう」。かばっている敵がいれば、ほかの敵を狙った攻撃をその敵が受ける
+      const orig=G.E,cv=aliveFoes().find(c=>c!==orig&&c._cov>=(+G.bturn||0));if(cv)G.E=cv;const t0=G.E;const res=[].concat(fn());
+      if(cv&&res.some(p=>p&&typeof p==='object'&&(p.fx==='hit'||p.tgt===cv)))out.push({text:J(`${cv.name}が${orig.name}をかばった！`,`${ki(cv.name)} ${ku(orig.name)} 감쌌다!`),se:'miss'});
+      for(const p of res){if(p&&typeof p==='object'&&p.fx&&!p.tgt)p.tgt=p.tgt||t0;out.push(p)}deaths(out)}G.T=null;restoreHero()};
   if(first){runQ();if(aliveFoes().length&&!pre)foesAct(out)}else{foesAct(out);if(partyUp()&&aliveFoes().length)runQ()}
   turnEnd(out)}
 // ターンの終わり：状態異常でHPが減る
