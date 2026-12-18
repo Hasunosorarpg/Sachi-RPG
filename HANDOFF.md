@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 215）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 216）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -157,3 +157,4 @@
 - v213: NPCの複製。#nStamp で npcStamp＝元NPC、npcTap で足元が空いたマスなら npcClone（深いコピー＋新id）を置く（snap で戻せる）。ほかのNPCを押すと終わる。範囲コピー clipTake は足元が範囲内のNPCも clip.npcs（dx,dy付き）に入れ、clipPaste で同じマスが空いていれば置く。undo の object 版に npcAdd（置いたidの一覧）を足し、戻すとき m.npcs から splice で消す（P.npcs は m.npcs と同じ配列なので作り直さないこと）。理由：桜並木で同じNPCを何百も作り直していた（ユーザー）。
 - v214: 命令 stat {who:'hero'|'all'|仲間id, stat(STATK), n, dur:'perm'|'steps', steps, quiet}。perm は基本値を直接変える（maxhp/maxmp は hp/mp も増やす）、steps は actor.buffs に {name,fx:[{t:stat,v}],steps} を足し gearOn に含める（料理と別に重なる）。mealStep で buffs も減らし、切れたら知らせて applyBonus。状態画面に「強化」行。PERS に meal と buffs を追加（以前は仲間の料理が主人公に付いていた＝不具合も直った）。理由：秘伝の書の伝授（ユーザー）。
 - v215: 敵の lines に on:'item' {item:'iN', consume}。bItemHook(k)＝生きている敵にその道具のセリフがあるか。戦闘の道具選びで、効果なしの道具（kind 0/6/7）でもフックがあれば使える（「〇〇を使った！」＋ bLines('item')、consume なら take）。効果のある道具も使ったあとに bLines('item') を足す（G.bUsed で照合）。理由：ゾーマと光の玉（ユーザー）。
+- v216: LINE_FX 'morph'（x.fe＝変身後の敵の番号）。lineFx で同じ敵オブジェクトの中身を mkFoe(変身後) に入れ替え（参照は同じなので G.E などはそのまま、HP満タン、_i が変わるのでセリフの発火済みキーも別になる）、FX.morph で点滅。bLines は変身で _i が変わったら残りの旧セリフを止める。deaths は「倒されたとき」に未発火の変身があれば倒したメッセージ・崩れる演出を出さない（turnEnd の bLines('end') で復活してから勝敗判定）。理由：ドラクエ4のラスボスの変身（ユーザー）。

@@ -1655,6 +1655,7 @@ function renderEnemy(){const L=$('#tEnemies');if(!L)return;const E=P.enemies;if(
         <textarea data-eln="${j}|text" rows="2" placeholder="セリフ">${esc(x.text||'')}</textarea>
         <div class="row" style="gap:6px;flex-wrap:wrap"><label>一緒に起きること<select data-eln="${j}|fx">${LINE_FX.map(([k,l])=>`<option value="${k}"${(x.fx||'')===k?' selected':''}>${l}</option>`).join('')}</select></label>
         ${x.fx==='buff'?`<select data-eln="${j}|fs" aria-label="能力">${[['atk','攻撃'],['def','防御'],['spd','速さ']].map(([k,l])=>`<option value="${k}"${(x.fs||'atk')===k?' selected':''}>${l}</option>`).join('')}</select><label>を<input type="number" min="10" max="1000" step="10" data-eln="${j}|fv" value="${+x.fv||150}" style="width:5em">%に</label>`:''}
+        ${x.fx==='morph'?`<select data-eln="${j}|fe" aria-label="変身後の敵">${P.enemies.map((e2,k2)=>`<option value="${k2}"${+x.fe===k2?' selected':''}>${esc(e2.name)}</option>`).join('')}</select>`:''}
         ${x.fx==='eheal'||x.fx==='pheal'?`<label><input type="number" min="1" max="100" data-eln="${j}|fv" value="${+x.fv||50}" style="width:4.5em">%回復</label>`:''}
         ${x.fx==='bgm'?`<select data-eln="${j}|fb" aria-label="曲">${(P.bgms||[]).map(b=>`<option value="${esc(b.id)}"${x.fb===b.id?' selected':''}>${esc(b.name)}</option>`).join('')||'<option value="">（曲がありません）</option>'}</select>`:''}</div></div>`).join('')||'<p class="note" style="margin:0">セリフはまだありません。</p>'}
       <div class="row"><button data-elnadd="${enSel}">セリフを追加</button></div>
@@ -3200,6 +3201,7 @@ function drawStdEfx(g,id,p,X,Y,S,parts){const a=p<.7?1:1-(p-.7)/.3;g.lineCap='ro
 const FX={
   hit(E){E=E||G.E;if(!E)return;if(E._efx){playEfx(E._efx,E);delete E._efx}clearInterval(fxTimer);let n=0;if(calm){drawBattle();return}
     fxTimer=setInterval(()=>{n++;drawBattle({e:E,a:n%2?0:1});if(n>=6){clearInterval(fxTimer);drawBattle()}},70)},
+  morph(E){E=E||G.E;if(!E)return;clearInterval(fxTimer);let n=0;if(calm){drawBattle();return}fxTimer=setInterval(()=>{n++;drawBattle({e:E,a:n%2?0:1});if(n>=10){clearInterval(fxTimer);drawBattle()}},90)},
   vanish(E){E=E||G.E;if(!E)return;clearInterval(fxTimer);E.gone=true;if(calm){drawBattle();return}
     const t0=performance.now(),go=t=>{const a=Math.max(0,1-(t-t0)/450);drawBattle({e:E,a});if(a>0&&(G.EN||[]).includes(E))requestAnimationFrame(go)};requestAnimationFrame(go)},
   crumble(E){E=E||G.E;if(!E)return;clearInterval(fxTimer);E.gone=true;const im=enemyImg(E.img);if(calm||!(im&&im.complete&&im.naturalWidth)||E.imgMode==='scene'){FX.vanish(E);return}
@@ -3231,8 +3233,10 @@ function battleIntro(boss){let k=P.bIntro||'open';if(boss){const kb=P.bIntroBoss
   if(k==='flash'||k==='both'||k==='red'||k==='shake'){const f=$('#fade');f.style.transition='none';f.style.background=k==='red'?'#ff2a2a':'#fff';let n=0;const tk=()=>{if(n>=4){f.style.opacity='';f.style.background='';f.style.transition='';return}f.style.opacity=n%2?'0':'.7';n++;setTimeout(tk,55)};tk()}
   if(k==='open'||k==='both'||k==='fade'||k==='red'||k==='shake'){void b.offsetWidth;b.classList.add(k==='fade'?'bfade':'bopen')}}
 // 戦闘中のセリフ：敵の lines={on:start|turn|hp|defeat,n,who,text}。1回の戦闘で1回ずつ
-const LINE_FX=[['','なし'],['buff','この敵の能力を変える'],['eheal','この敵のHPを回復'],['pheal','味方全員のHPを回復'],['pfull','味方全員を全回復（状態異常・気絶も治す）'],['flee','この敵が去る（戦闘から抜ける）'],['bgm','曲を変える']];
+const LINE_FX=[['','なし'],['morph','別の敵に変身する（変身後はHP満タン）'],['buff','この敵の能力を変える'],['eheal','この敵のHPを回復'],['pheal','味方全員のHPを回復'],['pfull','味方全員を全回復（状態異常・気絶も治す）'],['flee','この敵が去る（戦闘から抜ける）'],['bgm','曲を変える']];
 function lineFx(x,e){const f=x.fx||'';if(!f)return null;
+  // 試作版216：変身（ドラクエ4のラスボスのように何段階でも）。同じ敵のまま中身を別の敵に入れ替え、HPは満タン。変身後の敵のセリフも続けて働く
+  if(f==='morph'){const ne=P.enemies[+x.fe||0];if(!ne)return null;const old=e.name,nf=mkFoe(ne);for(const k of Object.keys(e))delete e[k];Object.assign(e,nf);return{text:J(`${old}は${ne.name}に姿を変えた！`,`${ke(old)} ${ne.name}${pj(ne.name,'으로','로')} 모습을 바꿨다!`),fx:'morph',tgt:e,se:'magic'}}
   if(f==='buff'){const k=x.fs||'atk',v=Math.max(10,+x.fv||150);e[k]=Math.max(0,Math.round((+e[k]||0)*v/100));const nm={atk:J('攻撃力','공격력'),def:J('防御力','방어력'),spd:J('素早さ','민첩')}[k];return{text:J(`${e.name}の${nm}が${v>=100?'上がった':'下がった'}！`,`${e.name}의 ${ki(nm)} ${v>=100?'올랐다':'내려갔다'}!`),se:v>=100?'get':'buzzer'}}
   if(f==='eheal'){const b=e.hp;e.hp=Math.min(e.maxhp,e.hp+Math.ceil(e.maxhp*(+x.fv||50)/100));return{text:J(`${e.name}のHPが${e.hp-b}回復した！`,`${e.name}의 HP가 ${e.hp-b} 회복되었다!`),se:'inn'}}
   if(f==='pheal'){partyActors().forEach(a=>{if(a.hp>0)a.hp=Math.min(a.maxhp,a.hp+Math.ceil(a.maxhp*(+x.fv||50)/100))});hud();return{text:J('味方全員のHPが回復した！','아군 전원의 HP가 회복되었다!'),se:'inn'}}
@@ -3240,12 +3244,13 @@ function lineFx(x,e){const f=x.fx||'';if(!f)return null;
   if(f==='flee'){e.fled=true;return{text:J(`${e.name}は去っていった。`,`${ke(e.name)} 떠나갔다.`),fx:'vanish',tgt:e}}
   if(f==='bgm'){if(x.fb)playBgm(x.fb);return null}return null}
 function bItemHook(k){for(const e of G.EN||[]){if(e.dead||e.hp<=0||e.fled)continue;const x=(e.lines||[]).find(x=>x.on==='item'&&x.item===k);if(x)return x}return null}
-function bLines(when){const out=[];G.bfired=G.bfired||new Set();(G.EN||[]).forEach((e,i)=>{const L=e.lines||[];L.forEach((x,j)=>{const key=(e._i>=0?e._i:'n'+i)+':'+j;if(G.bfired.has(key)||!String(x.text||'').trim()&&!x.fx)return;
+function bLines(when){const out=[];G.bfired=G.bfired||new Set();(G.EN||[]).forEach((e,i)=>{const L=e.lines||[],i0=e._i;L.forEach((x,j)=>{if(e._i!==i0)return;const key=(e._i>=0?e._i:'n'+i)+':'+j;if(G.bfired.has(key)||!String(x.text||'').trim()&&!x.fx)return;
     const dead=e.dead||e.hp<=0,ok=x.on==='defeat'?when==='end'&&dead&&!e.fled:dead||e.fled?false:x.on==='start'?when==='start':x.on==='turn'?when==='end'&&G.bturn+1===(+x.n||1):x.on==='hp'?when==='end'&&e.hp<=e.maxhp*(+x.n||50)/100:x.on==='item'?when==='item'&&x.item===G.bUsed:false;
     if(!ok)return;G.bfired.add(key);const nm=e.name;if(String(x.text||'').trim()){const sub=t=>fill(String(t).replace(/\{名前\}/g,nm).replace(/\{主人公\}/g,'{名前}')),dw=sub(x.who||'')||nm;
       // 試作版150：空行でページを分ける。ページの頭が「名前：」なら、そのページだけ話す人が変わる（主人公との掛け合いなど）
       for(const pg of String(x.text).split(/\n[ \t　]*\n/)){const t=pg.replace(/^\n+|\n+$/g,'');if(!t.trim())continue;const m=t.match(/^([^\n：:]{1,16})[：:][ 　]*/);out.push(m?{who:sub(m[1]),text:sub(t.slice(m[0].length))}:{who:dw,text:sub(t)})}}{const r2=lineFx(x,e);if(r2)out.push(r2)}})});return out}
-function deaths(out){for(const e of G.EN||[])if(e.hp<=0&&!e.dead&&!e.fled){e.dead=1;if((G.EN||[]).length>1)out.push({text:J(`${e.name}を倒した！`,`${ku(e.name)} 쓰러뜨렸다!`),fx:e.boss?'crumble':'vanish',tgt:e,se:'defeat'})}}
+function willMorph(e,i){return (e.lines||[]).some((x,j)=>x.on==='defeat'&&x.fx==='morph'&&!(G.bfired||new Set()).has((e._i>=0?e._i:'n'+i)+':'+j))}
+function deaths(out){for(const e of G.EN||[])if(e.hp<=0&&!e.dead&&!e.fled){e.dead=1;if(willMorph(e,G.EN.indexOf(e)))continue;if((G.EN||[]).length>1)out.push({text:J(`${e.name}を倒した！`,`${ku(e.name)} 쓰러뜨렸다!`),fx:e.boss?'crumble':'vanish',tgt:e,se:'defeat'})}}
 function foesAct(out){for(const e of G.EN||[]){if(e.hp<=0||e.fled)continue;const al=partyActors().filter(a=>a.hp>0);if(!al.length)break;const tg=al[r(al.length)];G.S=tg;G.E=e;const p=enemyTurn();if(p&&typeof p==='object'){if(!p.tgt)p.tgt=e;if(G.EN.length>1&&!String(p.text).startsWith(e.name))p.text=J(`${e.name}の攻撃！\n`,`${e.name}의 공격!\n`)+p.text}out.push(p);if(tg.hp<=0){tg.st=[...(tg.st||[]).filter(x=>x!=='faint'),'faint'];if(partyActors().length>1)out.push({text:J(`${tg.name}は気絶した！`,`${ke(tg.name)} 기절했다!`),se:'defeat'})}deaths(out)}restoreHero()}
 const partyUp=()=>partyActors().some(a=>a.hp>0);
 function turnEnd(out){restoreHero();G.bq=[];G.ci=0;if(aliveFoes().length&&partyUp()){stateTick(out);deaths(out)}restoreHero();hud();G.bturn=(+G.bturn||0)+1;if(partyUp())out.push(...bLines('end'));const al=aliveFoes();if(al.length)G.E=al[0];
