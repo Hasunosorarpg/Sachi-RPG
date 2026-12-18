@@ -2706,6 +2706,12 @@ function say(pages,done){
 function nameSplit(p){if(P.nameBox===false||!p)return{p,name:''};if(typeof p==='string')p={text:p};const who=fill(p.who||'').trim();if(who)return{p:{...p,who:''},name:who};
   const t=String(p.text||''),nl=t.indexOf('\n'),first=nl<0?t:t.slice(0,nl),m=fill(first).match(/^([^：:（(]{1,12})[：:](.*)$/);if(!m)return{p,name:''};return{p:{...p,text:m[2]+(nl<0?'':t.slice(nl))},name:m[1].trim()}}
 function msgBody(p,f){const q=nameSplit(p),h=pageHTML(q.p);return{h:(f?`<div class="mrow"><img class="face" alt="" src="${f}">${h}</div>`:h),name:q.name}}
+// 名前の枠と、上に出るメニュー（店の「買う・売る」など）が重ならないよう、メニューを上へずらす
+function fitSub(){const sb=$('#sub'),nb=$('#msgName'),hd=$('#hud');if(!sb)return;sb.style.top='';sb.style.maxHeight='';if(!nb||nb.hidden||sb.hidden||sb.classList.contains('bt'))return;
+  const nt=nb.offsetTop;if(sb.offsetTop+sb.offsetHeight<=nt-2)return;const top0=hd&&!hd.hidden&&hd.offsetLeft<sb.offsetLeft+sb.offsetWidth?hd.offsetTop+hd.offsetHeight+4:4;
+  const t=Math.max(top0,nt-4-sb.offsetHeight);sb.style.top=t+'px';if(t+sb.offsetHeight>nt-2)sb.style.maxHeight=Math.max(40,nt-4-t)+'px'}
+new MutationObserver(()=>fitSub()).observe(document.querySelector('#sub'),{attributes:true,attributeFilter:['hidden','class'],childList:true});
+new MutationObserver(()=>fitSub()).observe(document.querySelector('#msgName'),{attributes:true,attributeFilter:['hidden','style']});
 function showName(el,name){const nb=$('#msgName');if(!nb)return;if(!name||el.hidden){nb.hidden=true;el._nmH=null;return}el._nmH=el.innerHTML;nb.textContent=name;nb.hidden=false;const sc=el.offsetParent||el.parentNode;nb.style.left=el.offsetLeft+'px';nb.style.top='auto';nb.style.bottom=(sc.clientHeight-el.offsetTop-2)+'px'}
 new MutationObserver(()=>{const el=$('#msg'),nb=$('#msgName');if(nb&&!nb.hidden&&el.innerHTML!==el._nmH)nb.hidden=true}).observe(document.querySelector('#msg'),{childList:true,subtree:true,characterData:true});
 function msgLines(){const m=P.msgFix||{};return m.on===false?0:Math.max(2,Math.min(6,+m.lines||3))}
