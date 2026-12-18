@@ -1480,7 +1480,7 @@ function cellHTML(k,i,c,v){const a=`data-k="${k}" data-i="${i}" data-f="${c[0]}"
   if(c[2]==='freq'){const fv=v==null||v===''?10:+v;return`<select ${a}>${FREQ.map(([n,l])=>`<option value="${n}"${fv===n?' selected':''}>${l}</option>`).join('')}</select>`}
   if(c[2]==='elem'){const cs=[...new Set([...(P.elems||[]),...(v?[v]:[])])];return`<select ${a}><option value="">なし</option>${cs.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}</select>`}
   if(c[2]==='cut')return`<select ${a}><option value="">なし</option>${(P.stills||[]).map(x=>`<option value="${esc(x.id)}"${v===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`;
-  if(c[2]==='kind')return`<select ${a}><option value="0"${+v?'':' selected'}>攻撃</option><option value="1"${+v===1?' selected':''}>回復</option><option value="2"${+v===2?' selected':''}>状態異常を治す</option></select>`;
+  if(c[2]==='kind')return`<select ${a}><option value="0"${+v?'':' selected'}>攻撃</option><option value="1"${+v===1?' selected':''}>回復</option><option value="2"${+v===2?' selected':''}>状態異常を治す</option><option value="3"${+v===3?' selected':''}>かばう（そのターン、仲間への攻撃を引き受ける）</option></select>`;
   return`<input ${a} type="${c[2]==='num'?'number':c[2]}" value="${esc(v)}">`}
 const RS={items:0,weapons:0,armors:0,accs:0,skills:0},REC_KEY={items:'i',weapons:'w',armors:'a',accs:'c'},REC_N={items:'道具',weapons:'武器',armors:'防具',accs:'アクセサリー',skills:'特技'};
 function recUses(k,i){const out=[],key=REC_KEY[k]?REC_KEY[k]+i:null;
@@ -2973,8 +2973,8 @@ function items(inBattle,start=0){const S=G.S;
 const learned=()=>[...new Set(G.S.skills||[])].filter(i=>P.skills[i]).sort((a,b)=>a-b).map(i=>P.skills[i]);
 function skillsField(){const sl=stFlag('noskill');if(sl){say([{text:J(`${G.S.name}は${sl.name}で特技が使えない！`,`${ke(G.S.name)} ${sl.name} 때문에 특기를 쓸 수 없다!`),se:'buzzer'}]);return}const S=G.S,sk=learned();
   if(!sk.length){say([J('特技をまだ覚えていない。','아직 특기를 배우지 않았다.')],backToField);return}
-  menu($('#sub'),sk.map(s=>({t:`${s.name}（${mpCost(s)}）`,dis:!+s.heal})),i=>{const s=sk[i];
-    if(!+s.heal){say([J('これは戦闘中に使う特技だ。','이것은 전투 중에 쓰는 특기다.')],()=>{})}
+  menu($('#sub'),sk.map(s=>({t:`${s.name}（${mpCost(s)}）`,dis:!+s.heal||+s.heal===3})),i=>{const s=sk[i];
+    if(!+s.heal||+s.heal===3){say([J('これは戦闘中に使う特技だ。','이것은 전투 중에 쓰는 특기다.')],()=>{})}
     else if(S.mp<mpCost(s))say([{text:J('MPが足りない。','MP가 부족하다.'),se:'buzzer'}],()=>{});
     else{const doSk=Tg=>{const who=Tg!==S?Tg.name+J('の','의 '):'';if(+s.heal===2){const ok=withActor(Tg,()=>cureState(s.cure||''));if(ok)S.mp-=mpCost(s);hud();say([{text:J(`${s.name}！\n${who}${ok?(s.cure?(stateOf(s.cure)||{}).name+'が治った。':'体が元に戻った。'):'治すものがない。'}`,`${s.name}!\n${who}${ok?(s.cure?ki((stateOf(s.cure)||{}).name)+' 나았다.':'몸이 원래대로 돌아왔다.'):'치료할 것이 없다.'}`),se:ok?'heal':'buzzer'}],backToField);return}
         if(Tg.hp<=0){say([{text:J(`${Tg.name}は気絶していて、効かない。`,`${ke(Tg.name)} 기절해 있어서 효과가 없다.`),se:'buzzer'}],backToField);return}S.mp-=mpCost(s);const v=skillPow(s),b=Tg.hp;Tg.hp=Math.min(Tg.maxhp,Tg.hp+v);hud();say([{text:J(`${s.name}！\n${who}HPが${Tg.hp-b}回復した。`,`${s.name}!\n${who}HP가 ${Tg.hp-b} 회복되었다.`),se:'heal'}],backToField)};
@@ -3251,9 +3251,9 @@ function bLines(when){const out=[];G.bfired=G.bfired||new Set();(G.EN||[]).forEa
       for(const pg of String(x.text).split(/\n[ \t　]*\n/)){const t=pg.replace(/^\n+|\n+$/g,'');if(!t.trim())continue;const m=t.match(/^([^\n：:]{1,16})[：:][ 　]*/);out.push(m?{who:sub(m[1]),text:sub(t.slice(m[0].length))}:{who:dw,text:sub(t)})}}{const r2=lineFx(x,e);if(r2)out.push(r2)}})});return out}
 function willMorph(e,i){return (e.lines||[]).some((x,j)=>x.on==='defeat'&&x.fx==='morph'&&!(G.bfired||new Set()).has((e._i>=0?e._i:'n'+i)+':'+j))}
 function deaths(out){for(const e of G.EN||[])if(e.hp<=0&&!e.dead&&!e.fled){e.dead=1;if(willMorph(e,G.EN.indexOf(e)))continue;if((G.EN||[]).length>1)out.push({text:J(`${e.name}を倒した！`,`${ku(e.name)} 쓰러뜨렸다!`),fx:e.boss?'crumble':'vanish',tgt:e,se:'defeat'})}}
-function foesAct(out){for(const e of G.EN||[]){if(e.hp<=0||e.fled)continue;const al=partyActors().filter(a=>a.hp>0);if(!al.length)break;const tg=al[r(al.length)];G.S=tg;G.E=e;const p=enemyTurn();if(p&&typeof p==='object'){if(!p.tgt)p.tgt=e;if(G.EN.length>1&&!String(p.text).startsWith(e.name))p.text=J(`${e.name}の攻撃！\n`,`${e.name}의 공격!\n`)+p.text}out.push(p);if(tg.hp<=0){tg.st=[...(tg.st||[]).filter(x=>x!=='faint'),'faint'];if(partyActors().length>1)out.push({text:J(`${tg.name}は気絶した！`,`${ke(tg.name)} 기절했다!`),se:'defeat'})}deaths(out)}restoreHero()}
+function foesAct(out){for(const e of G.EN||[]){if(e.hp<=0||e.fled)continue;const al=partyActors().filter(a=>a.hp>0);if(!al.length)break;let tg=al[r(al.length)],cv='';const cb=G.coverBy&&al.find(a=>a.name===G.coverBy.name);if(cb&&tg.name!==cb.name){cv=J(`${cb.name}が${tg.name}をかばった！\n`,`${ki(cb.name)} ${ku(tg.name)} 감쌌다!\n`);tg=cb}G.S=tg;G.E=e;const p=enemyTurn();if(cv&&p&&typeof p==='object')p.text=cv+p.text;if(p&&typeof p==='object'){if(!p.tgt)p.tgt=e;if(G.EN.length>1&&!String(p.text).startsWith(e.name))p.text=J(`${e.name}の攻撃！\n`,`${e.name}의 공격!\n`)+p.text}out.push(p);if(tg.hp<=0){tg.st=[...(tg.st||[]).filter(x=>x!=='faint'),'faint'];if(partyActors().length>1)out.push({text:J(`${tg.name}は気絶した！`,`${ke(tg.name)} 기절했다!`),se:'defeat'})}deaths(out)}restoreHero()}
 const partyUp=()=>partyActors().some(a=>a.hp>0);
-function turnEnd(out){restoreHero();G.bq=[];G.ci=0;if(aliveFoes().length&&partyUp()){stateTick(out);deaths(out)}restoreHero();hud();G.bturn=(+G.bturn||0)+1;if(partyUp())out.push(...bLines('end'));const al=aliveFoes();if(al.length)G.E=al[0];
+function turnEnd(out){restoreHero();G.bq=[];G.ci=0;G.coverBy=null;if(aliveFoes().length&&partyUp()){stateTick(out);deaths(out)}restoreHero();hud();G.bturn=(+G.bturn||0)+1;if(partyUp())out.push(...bLines('end'));const al=aliveFoes();if(al.length)G.E=al[0];
   if(!al.length){say(out,(G.EN||[]).some(e=>e.dead)?win:endBattle);return}say(out,partyUp()?battleMenu:lose)}
 function chooseFoe(go,back){const al=aliveFoes();if(al.length===1){G.E=al[0];go();return}$('#msg').hidden=true;
   menu($('#sub'),al.map(e=>({t:e.name})),i=>{G.E=al[i];go()},()=>{pop();(back||battleMenu)()})}
@@ -3274,6 +3274,8 @@ function skHead(k,who,foe){const t=String(k.say||'').trim();if(t)return fill(t.r
 function bSkills(){const S=G.S,sk=learned();const sl=stFlag('noskill');if(sl){say([{text:J(`${S.name}は${sl.name}で特技が使えない！`,`${ke(S.name)} ${sl.name} 때문에 특기를 쓸 수 없다!`),se:'buzzer'}],battleMenu);return}if(!sk.length){say([J('特技をまだ覚えていない。','아직 특기를 배우지 않았다.')],battleMenu);return}$('#msg').hidden=true;
   menu($('#sub'),sk.map(s=>({t:`${s.name}（${mpCost(s)}）`})),i=>{const s=sk[i];
     if(S.mp<mpCost(s)){say([{text:J('MPが足りない。','MP가 부족하다.'),se:'buzzer'}],battleMenu);return}
+    // 試作版217：かばう。ターンのはじめから効く（execTurn で G.coverBy に入れる）。敵の攻撃は、かばう人が立っていればその人に向く
+    if(+s.heal===3){if(partyActors().length<2){say([J('かばう仲間がいない。','감쌀 동료가 없다.')],battleMenu);return}G.bq=G.bq||[];G.bq.push({a:S,cover:true,tg:G.E,fn:()=>{S.mp-=mpCost(s);return{text:J(`${skHead(s,S.name)}${S.name}は仲間をかばっている！`,`${skHead(s,S.name)}${ke(S.name)} 동료를 감싸고 있다!`),se:'magic',cut:s.cut,cside:'l'}}});G.ci=(G.ci||0)+1;battleMenu();return}
     const atkSk=!+s.heal;G.efxSrc=s;G.efxSkill=true;if(atkSk&&+s.all){act(()=>{S.mp-=mpCost(s);const out=[];let first=true;for(const e of aliveFoes()){G.E=e;const h=hitEnemy(skillPow(s),s.elem||'',false);out.push({text:(first?skHead(s,S.name):'')+J(`${e.name}に${h.d}の傷。${h.note}`,`${e.name}에게 ${h.d}의 피해.${h.note}`),fx:'hit',tgt:e,se:'hit',...(first?{cut:s.cut,cside:'l'}:{})});first=false}return out});return}
     const fnSk=()=>{S.mp-=mpCost(s);let v=skillPow(s);
       const Tg=G.T||S;if(+s.heal===2){const ok=withActor(Tg,()=>cureState(s.cure||''));return{text:J(`${skHead(s,S.name)}${Tg!==S?Tg.name+'の':''}${ok?(s.cure?(stateOf(s.cure)||{}).name+'が治った。':'体が元に戻った。'):'しかし、何も起こらなかった。'}`,`${skHead(s,S.name)}${Tg!==S?Tg.name+'의 ':''}${ok?(s.cure?ki((stateOf(s.cure)||{}).name)+' 나았다.':'몸이 원래대로 돌아왔다.'):'그러나 아무 일도 일어나지 않았다.'}`),se:ok?'heal':'',cut:s.cut,cside:'l'}}
@@ -3301,7 +3303,7 @@ function enemyTurn(){const E=G.E,S=G.S;
   if(r(100)<fxSum('evade'))return{text:J(`${S.name}は身をかわした！`,`${ke(S.name)} 몸을 피했다!`),se:'miss'};
   let d,pre='';if(chance(+E.crit)){pre=J(`${E.name}の痛恨の一撃！\n`,`${E.name}의 통한의 일격!\n`);d=eAtk()}else d=dmg(eAtk(),def());const hp_=hurtPlayer(d,E.elem||'');d=hp_.d;pre+='';let ex=hp_.note;if(S.hp>0&&d>0&&E.inflict&&r(100)<(+E.irate||0)&&!blockState(E.inflict,m=>ex+=m)&&addState(E.inflict))ex+=J(`\n${S.name}は${stateOf(E.inflict).name}におかされた！`,`\n${ke(S.name)} ${stateOf(E.inflict).name}에 걸렸다!`);return{text:J(`${pre}${S.name}は${d}の傷を受けた。${ex}`,`${pre}${ke(S.name)} ${d}의 피해를 입었다.${ex}`),se:pre?'crit':'damage'}}
 function act(fn,ta){G.bq=G.bq||[];G.bq.push({a:G.S,fn,tg:G.E,ta});G.ci=(G.ci||0)+1;battleMenu()}
-function execTurn(){const Q=G.bq||[];G.bq=[];G.ci=0;restoreHero();const out=[];closeAll();$('#bpic').hidden=false;
+function execTurn(){const Q=G.bq||[];G.bq=[];G.ci=0;restoreHero();const out=[];closeAll();$('#bpic').hidden=false;G.coverBy=(Q.find(q=>q.cover&&q.a.hp>0)||{}).a||null;
   const pre=G.bfirst==='pre';G.bfirst=null;const fast=Math.max(...aliveFoes().map(e=>+e.spd||0)),pf=Math.max(0,...Q.map(q=>withActor(q.a,spdT)));const first=pre||(pf>fast?r(3)!==0:r(3)===0);
   const runQ=()=>{for(const q of Q){if(!aliveFoes().length)break;if(q.a.hp<=0)continue;G.S=q.a;G.T=q.ta||null;const S=q.a;let fn=q.fn;const cf=stFlag('confuse');
       if(cf){const f0=fn;fn=()=>{const k=r(3);if(k===0)return f0();if(k===1)return{text:J(`${S.name}は${cf.name}している……\n何もできなかった。`,`${ke(S.name)} ${cf.name} 상태다……\n아무것도 할 수 없었다.`),se:'miss'};
