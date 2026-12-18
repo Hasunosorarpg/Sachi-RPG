@@ -1610,7 +1610,7 @@ $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset,en=P.enemie
   if(d.eres){en.res=en.res||{};if(t.value===''||+t.value===100)delete en.res[d.eres];else en.res[d.eres]=Math.max(0,+t.value||0);save()}
   else if(d.ecap){const v=Math.max(0,+t.value||0);if(v)en.cap=v;else delete en.cap;save()}
   else if(d.ecapc){en.capCrit=t.checked;save()}
-  else if(d.eln){const[j,f]=d.eln.split('|'),x=(en.lines||[])[+j];if(!x)return;x[f]=f==='n'||f==='fv'?Math.max(1,+t.value||1):t.value;save();if(f==='on'||f==='fx')renderEnemy()}});
+  else if(d.eln){const[j,f]=d.eln.split('|'),x=(en.lines||[])[+j];if(!x)return;x[f]=t.type==='checkbox'?t.checked:f==='n'||f==='fv'?Math.max(1,+t.value||1):t.value;if(f==='on'&&t.value==='item'&&!x.item)x.item='i0';save();if(f==='on'||f==='fx')renderEnemy()}});
 $('#data').addEventListener('change',e=>{const t=e.target;if(t.dataset.ennf){const en=P.enemies[enSel];if(en){if(t.checked)en.noFlee=true;else delete en.noFlee;save()}return}if(t.dataset.enboss){const en=P.enemies[enSel];if(en){if(t.checked)en.boss=true;else delete en.boss;save()}return}if(!t.dataset.enshadow)return;const en=P.enemies[enSel];if(!en)return;if(t.checked)delete en.noShadow;else en.noShadow=true;drawEnPv();save()});
 $('#data').addEventListener('input',e=>{const t=e.target;if(!t.dataset.esz)return;const en=P.enemies[enSel];if(!en)return;en[t.dataset.esz]=+t.value;
   const k=t.dataset.esz;$(k==='size'?'#enSzV':k==='ox'?'#enOxV':'#enOyV').textContent=k==='ox'?oxTxt(+t.value):t.value+(k==='size'?'%':'');drawEnPv();save()});
@@ -1650,7 +1650,7 @@ function renderEnemy(){const L=$('#tEnemies');if(!L)return;const E=P.enemies;if(
       <div class="row"><button data-eskadd="${enSel}">特技を追加</button></div>
       <p class="note" style="margin:0">敵の番ごとに、上から順に「使う確率」を調べ、当たった特技を使います。どれも当たらなければ普通に攻撃します。攻撃の特技は防御力に関係なく「基本＋乱数」の傷を与えます。回復はHPが減っているときだけ使います。</p></fieldset>
     <fieldset style="display:grid;grid-template-columns:1fr;gap:6px"><legend>戦闘中のセリフ</legend>${(e.lines||[]).map((x,j)=>`<div style="display:grid;gap:4px;border-bottom:1px dashed var(--edge);padding-bottom:6px">
-        <div class="row" style="gap:6px;flex-wrap:wrap"><select data-eln="${j}|on">${[['start','戦闘が始まったとき'],['turn','○ターン目のはじめ'],['hp','HPが○%以下になったとき'],['defeat','倒されたとき']].map(([k,l])=>`<option value="${k}"${(x.on||'start')===k?' selected':''}>${l}</option>`).join('')}</select>${x.on==='turn'||x.on==='hp'?`<input type="number" min="1" max="${x.on==='hp'?99:99}" data-eln="${j}|n" value="${+x.n||(x.on==='hp'?50:3)}" style="width:4.5em" aria-label="数">${x.on==='hp'?'%':'ターン目'}`:''}<button data-elndel="${j}" style="margin-left:auto">消す</button></div>
+        <div class="row" style="gap:6px;flex-wrap:wrap"><select data-eln="${j}|on">${[['start','戦闘が始まったとき'],['turn','○ターン目のはじめ'],['hp','HPが○%以下になったとき'],['item','決めた道具を使われたとき'],['defeat','倒されたとき']].map(([k,l])=>`<option value="${k}"${(x.on||'start')===k?' selected':''}>${l}</option>`).join('')}</select>${x.on==='item'?`<select data-eln="${j}|item" aria-label="道具">${P.items.map((it,ii)=>`<option value="i${ii}"${x.item==='i'+ii?' selected':''}>${esc(it.name)}</option>`).join('')}</select><label class="chk" style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-eln="${j}|consume"${x.consume?' checked':''}>使うとなくなる</label>`:''}${x.on==='turn'||x.on==='hp'?`<input type="number" min="1" max="${x.on==='hp'?99:99}" data-eln="${j}|n" value="${+x.n||(x.on==='hp'?50:3)}" style="width:4.5em" aria-label="数">${x.on==='hp'?'%':'ターン目'}`:''}<button data-elndel="${j}" style="margin-left:auto">消す</button></div>
         <input data-eln="${j}|who" value="${esc(x.who||'')}" placeholder="話す人（空なら敵の名前。主人公や仲間の名前も書ける）">
         <textarea data-eln="${j}|text" rows="2" placeholder="セリフ">${esc(x.text||'')}</textarea>
         <div class="row" style="gap:6px;flex-wrap:wrap"><label>一緒に起きること<select data-eln="${j}|fx">${LINE_FX.map(([k,l])=>`<option value="${k}"${(x.fx||'')===k?' selected':''}>${l}</option>`).join('')}</select></label>
@@ -2950,7 +2950,11 @@ function items(inBattle,start=0){const S=G.S;
   closeAll();if(inBattle){$('#bpic').hidden=false;G.mode='battle'}else{G.mode='menu';bagHud()}
   const back=inBattle?battleMenu:()=>{closeAll();hud();fieldMenu()};
   menu($('#sub'),list,j=>{const k=list[j].key,name=keyName(k),again=()=>items(inBattle,j);
-    if(inBattle){if(!+keyObj(k).kind||+keyObj(k).kind===6||+keyObj(k).kind===7){say([J('今は使っても意味がない。','지금은 사용해도 의미가 없다.')],again);return}closeAll();if(partyActors().length>1){const me=G.S;pickActor(ta=>{G.S=me;act(()=>useItemOn(k,ta),ta)},()=>{G.S=me;items(true)});return}act(()=>useItem(k));return}
+    if(inBattle){const hk=bItemHook(k),bad=!+keyObj(k).kind||+keyObj(k).kind===6||+keyObj(k).kind===7;if(bad&&!hk){say([J('今は使っても意味がない。','지금은 사용해도 의미가 없다.')],again);return}closeAll();
+      // 試作版215：敵の戦闘セリフに「この道具を使われたとき」があれば、その道具を戦闘で使える（光の玉と闇の衣のような仕掛け）
+      if(bad){act(()=>{const S=G.S,nm=keyName(k);if(hk.consume)take(k,1);G.bUsed=k;const L=bLines('item');G.bUsed=null;return[{text:J(`${S.name}は${nm}を使った！`,`${ke(S.name)} ${ku(nm)} 사용했다!`)+(L.length?'':J('\nしかし、何も起こらなかった。','\n그러나 아무 일도 일어나지 않았다.')),se:'magic'},...L]});return}
+      const wrap=f=>()=>{const r=f();G.bUsed=k;const L=hk?bLines('item'):[];G.bUsed=null;return[r,...L]};
+      if(partyActors().length>1){const me=G.S;pickActor(ta=>{G.S=me;act(wrap(()=>useItemOn(k,ta)),ta)},()=>{G.S=me;items(true)});return}act(wrap(()=>useItem(k)));return}
     const gr=isGear(k),g=gr&&GEAR[k[0]],wi=gr?+k.slice(1):-1;
     menu($('#sub'),gr?[{t:isEq(k)?J('外す','해제한다'):J('装備する','장비한다')},{t:J('捨てる','버린다')}]:[{t:J('使う','사용한다')},{t:J('捨てる','버린다')}],c=>{
       if(c===0){if(gr){S[g.eq]=isEq(k)?0:wi;say([S[g.eq]?J(`${name}を身につけた。`,`${ku(name)} 장비했다.`):J(`${name}を外した。`,`${ku(name)} 해제했다.`)],again);return}
@@ -3235,8 +3239,9 @@ function lineFx(x,e){const f=x.fx||'';if(!f)return null;
   if(f==='pfull'){partyActors().forEach(a=>{a.st=[];a.hp=a.maxhp;a.mp=a.maxmp});hud();return{text:J('味方全員の傷が癒え、力がみなぎった！','아군 전원의 상처가 낫고 힘이 넘쳐흘렀다!'),se:'inn'}}
   if(f==='flee'){e.fled=true;return{text:J(`${e.name}は去っていった。`,`${ke(e.name)} 떠나갔다.`),fx:'vanish',tgt:e}}
   if(f==='bgm'){if(x.fb)playBgm(x.fb);return null}return null}
+function bItemHook(k){for(const e of G.EN||[]){if(e.dead||e.hp<=0||e.fled)continue;const x=(e.lines||[]).find(x=>x.on==='item'&&x.item===k);if(x)return x}return null}
 function bLines(when){const out=[];G.bfired=G.bfired||new Set();(G.EN||[]).forEach((e,i)=>{const L=e.lines||[];L.forEach((x,j)=>{const key=(e._i>=0?e._i:'n'+i)+':'+j;if(G.bfired.has(key)||!String(x.text||'').trim()&&!x.fx)return;
-    const dead=e.dead||e.hp<=0,ok=x.on==='defeat'?when==='end'&&dead&&!e.fled:dead||e.fled?false:x.on==='start'?when==='start':x.on==='turn'?when==='end'&&G.bturn+1===(+x.n||1):x.on==='hp'?when==='end'&&e.hp<=e.maxhp*(+x.n||50)/100:false;
+    const dead=e.dead||e.hp<=0,ok=x.on==='defeat'?when==='end'&&dead&&!e.fled:dead||e.fled?false:x.on==='start'?when==='start':x.on==='turn'?when==='end'&&G.bturn+1===(+x.n||1):x.on==='hp'?when==='end'&&e.hp<=e.maxhp*(+x.n||50)/100:x.on==='item'?when==='item'&&x.item===G.bUsed:false;
     if(!ok)return;G.bfired.add(key);const nm=e.name;if(String(x.text||'').trim()){const sub=t=>fill(String(t).replace(/\{名前\}/g,nm).replace(/\{主人公\}/g,'{名前}')),dw=sub(x.who||'')||nm;
       // 試作版150：空行でページを分ける。ページの頭が「名前：」なら、そのページだけ話す人が変わる（主人公との掛け合いなど）
       for(const pg of String(x.text).split(/\n[ \t　]*\n/)){const t=pg.replace(/^\n+|\n+$/g,'');if(!t.trim())continue;const m=t.match(/^([^\n：:]{1,16})[：:][ 　]*/);out.push(m?{who:sub(m[1]),text:sub(t.slice(m[0].length))}:{who:dw,text:sub(t)})}}{const r2=lineFx(x,e);if(r2)out.push(r2)}})});return out}
