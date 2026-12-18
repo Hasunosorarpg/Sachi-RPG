@@ -1216,8 +1216,11 @@ const SYS_OUT=new Set();
 function spkWrap(p){const n=G.spkN;if(typeof p!=='string'||!n||!n.sysWho)return p;for(const s of SYS_OUT)if(s&&p.startsWith(s))return{who:n.sysWho,text:p};return p}
 function noteShow(t){const m=$('#msg'),p=spkWrap(t),f=faceFor(p),h=pageHTML(p);m.innerHTML=f?`<div class="mrow"><img class="face" alt="" src="${f}">${h}</div>`:h;m.classList.toggle('hasf',!!f);m.hidden=false}
 // テスト中にエディタで直した店主の設定もすぐ効くよう、マップの元データのNPCを見る
-function liveNpc(n){try{const m=RM();return ((m&&m.npcs)||[]).find(x=>x.id===n.id)||n}catch(e){return n}}
-function sysText(n,key,vars={}){n=liveNpc(n);const t=(NPC_TYPES[n.type]||{}).texts||{},v=(n.sys&&n.sys[key]!=null&&n.sys[key]!=='')?n.sys[key]:((KO()&&SYS_KO[n.type+'.'+key])||(t[key]||[])[1]||'');
+// 試作版202：条件つき会話（パターン）で店になっているときは、そのパターンの設定を使う（本体を見ると種類が違い、せりふが空になっていた）
+function liveNpc(n){try{const m=RM(),b=((m&&m.npcs)||[]).find(x=>x.id===n.id);if(!b)return n;
+  if(n.variant!=null){const v=(b.variants||[]).find(v=>v.id===n.variant);if(!v)return n;const{id:_i,cond:_c,once:_o,msgs:_m,...vf}=v;return Object.assign({},b,vf,{type:v.type||'talk',variant:v.id})}
+  return b.type===n.type?b:n}catch(e){return n}}
+function sysText(n,key,vars={}){n=liveNpc(n);G.spkN=n.sysWho?n:null;const t=(NPC_TYPES[n.type]||{}).texts||{},v=(n.sys&&n.sys[key]!=null&&n.sys[key]!=='')?n.sys[key]:((KO()&&SYS_KO[n.type+'.'+key])||(t[key]||[])[1]||'');
   const r=v.replace(/\{経験値\}/g,vars.exp??'').replace(/\{値段\}/g,vars.price??'').replace(/\{品物\}/g,vars.item??'').replace(/\{状態\}/g,vars.st??'').replace(/\{数\}/g,vars.n??'').replace(/\{集める物\}/g,vars.coin??'');if(r)SYS_OUT.add(r);return r}
 // 設定項目ごとの、初期値と編集欄
 const NPC_FIELDS={
@@ -2690,7 +2693,7 @@ function talk(){const S=G.S;let n=npcFront(S.x,S.y,S.dir);
   if(!n){say([J('周りには誰もいない。','주위에 아무도 없다.')],backToField);return}
   talkTo(n)}
 function talkTo(n){const S=G.S;if(n&&n.roar==='talk'&&n.bimg2&&n.roarSe)sfx(n.roarSe);
-  if(!n.mv)n.dir=[3,2,1,0][S.dir];G.talkN=n.id;{const L=liveNpc(n);G.spkN=L.sysWho&&!['talk','battle','event'].includes(n.type||'talk')?L:null}SYS_OUT.clear();
+  if(!n.mv)n.dir=[3,2,1,0][S.dir];G.talkN=n.id;G.spkN=null;SYS_OUT.clear();
   // 条件つきの会話：上から順に調べ、合った最初のものを使う
   const doneKey=v=>`np:${n.id}:${v.id}`;
   cntOf().talk[n.id]=(+cntOf().talk[n.id]||0)+1;
@@ -2930,7 +2933,7 @@ function shop(n,pages){const S=G.S,el=$('#hud');
 const SAVE_KEY=PLAYER?'rpg-game-'+(P.gameId||P.title||'game')+'-saves':'wuxia-maker-v2-saves';
 function loadSaves(){let a=[];try{a=JSON.parse(localStorage.getItem(SAVE_KEY))||[]}catch(e){}return [0,1,2].map(i=>a[i]||null)}
 const two=n=>String(n).padStart(2,'0');
-function slotLabel(i,s){if(!s)returnJ(`${i+1}　（空き）`,`${i+1}　(비어 있음)`);const d=new Date(s.time);return`${i+1}　Lv${s.lv} ${s.name}　${d.getMonth()+1}/${d.getDate()} ${two(d.getHours())}:${two(d.getMinutes())}`}
+function slotLabel(i,s){if(!s)return J(`${i+1}　（空き）`,`${i+1}　(비어 있음)`);const d=new Date(s.time);return`${i+1}　Lv${s.lv} ${s.name}　${d.getMonth()+1}/${d.getDate()} ${two(d.getHours())}:${two(d.getMinutes())}`}
 function writeSave(i){const S=G.S,a=loadSaves(),st=JSON.parse(JSON.stringify(S));st.mv=null;st.anim=0;
   a[i]={time:Date.now(),name:S.name,lv:S.lv,S:st};try{localStorage.setItem(SAVE_KEY,JSON.stringify(a));return true}catch(e){return false}}
 function loadGame(d){G.S=JSON.parse(JSON.stringify(d.S));G.S.mv=null;if(!mapById(G.S.map))G.S.map=P.maps[0].id;G.S.bag=G.S.bag||{};G.S.done=G.S.done||[];G.S.st=G.S.st||[];G.S.flags=G.S.flags||[];if(!Array.isArray(G.S.skills))G.S.skills=P.skills.map((_,i)=>i);if(G.S.mag==null)G.S.mag=+P.player.mag||0;
