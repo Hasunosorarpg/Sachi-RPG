@@ -668,7 +668,7 @@ function chibi(g,d,k,o){const st=k?1:-1,skin='#f4cfa6',ln='#2a1a14';g.lineWidth=
 }
 const SHEETS={};// id -> {img|canvas, name}
 function sheetOf(id){return SHEETS[id]||SHEETS.girl}
-function drawChar(g,id,dir,frame,x,y){const s=sheetOf(id);if(!s)return;const im=s.img,fw=im.width/8,fh=im.height,h=T*fh/fw;
+function drawChar(g,id,dir,frame,x,y){let s=sheetOf(id);if(!s||!s.img||!(s.img.width||s.img.naturalWidth)){s=sheetOf('villager')||Object.values(SHEETS).find(q=>q&&q.img&&q.img.width);if(!s||!s.img)return}const im=s.img,fw=im.width/8,fh=im.height,h=T*fh/fw;
   g.drawImage(im,(dir*2+frame)*fw,0,fw,fh,x,y+T-h,T,h)}
 // 試作版145：大きなNPC。n.big＝何マス四方か。置いた場所（n.x,n.y）が足元＝下の段の真ん中。左端は x-((big-1)>>1)
 const bigN=n=>Math.max(1,Math.min(8,+(n&&n.big)||1));
