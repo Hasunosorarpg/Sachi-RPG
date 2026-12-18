@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 207）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 208）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -148,3 +148,4 @@
 - v205: NPCの動き 'flee'（see 以内なら距離が増える向きへ。遠いときはたまにうろつく）と 'route'（n.route＝U/D/L/R/W の文字列、W＝1秒休み、n.rloop===false で最後に止まる、ふさがれたら0.4秒ごとに再挑戦。実行中の位置は写しの n.ri）。速さ n.spd は chase/flee/route 共通。編集は #nRouteRow（data-rt ボタン、最大200歩）。理由：ユーザー提案。
 - v206: タイル lift を -50〜70 に。ly<0 でも c.ov（はみ出し描画）を作る。はみ出し描画のループを1段上(y0-1)から回し、上のマスから下がってきた絵も描く（エディタ・ゲーム両方）。
 - v207: 命令 look {who:'hero'|仲間id, sprite, face, portrait}（''＝変えない、'-'＝戻す、face 'none'＝顔なし）。実行で S.look[who] に入る（セーブに残る）。lookOf(who,k,既定) を leaderSprite・faceFor（{名前}と仲間の名前）・状態画面の立ち絵で使う。立ち絵は [data-lookimg] ボタン→pendingPortrait→#portraitFile。exportData は maps/events を歩いて kind==='look' の portrait も書き出す。NPC会話（CMD_KINDS）とイベント（EVCMD_OPTS）の両方、def 表2つにも追加済み。理由：夏侯惇の独眼竜のように途中で顔グラを変えたい（ユーザー）。
+- v208: イベント命令 branch {cond, yes:[], no:[]}。編集は choice と同じ入れ子の仕組み（evList の lp パス）、条件は condOpts/condParse（data-ek=cond / condn）。実行は runList(condOK(cond)?yes:no, next)。allEntries/mapEntries も branch を辿る。NPC会話の命令には入れていない（NPCは「条件つきの会話」で分岐できるため）。理由：温泉の出入りを1イベントで（ユーザー）。

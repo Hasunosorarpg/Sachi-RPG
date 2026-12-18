@@ -895,8 +895,8 @@ function mig15(){if(P.mig15)return;P.mig15=1;const has=n=>P.tiles.findIndex(t=>t
     cave.evspots.push({x:12,y:2,ev:'ev_chest1'})}
   TILES=P.tiles}
 // イベントの中身は入れ子になりうる（選択肢の「はい」「いいえ」の中）。全部をたどる／作り変える
-function allEntries(list){const out=[];for(const p of list||[]){out.push(p);if(p.kind==='choice'){out.push(...allEntries(p.yes),...allEntries(p.no))}}return out}
-function mapEntries(list,fn){return (list||[]).map(p=>{const q=fn(p);if(q&&q.kind==='choice'){q.yes=mapEntries(q.yes,fn);q.no=mapEntries(q.no,fn)}return q}).filter(Boolean)}
+function allEntries(list){const out=[];for(const p of list||[]){out.push(p);if(p.kind==='choice'||p.kind==='branch'){out.push(...allEntries(p.yes),...allEntries(p.no))}}return out}
+function mapEntries(list,fn){return (list||[]).map(p=>{const q=fn(p);if(q&&(q.kind==='choice'||q.kind==='branch')){q.yes=mapEntries(q.yes,fn);q.no=mapEntries(q.no,fn)}return q}).filter(Boolean)}
 // 屋根の層（試作版42）：サンプルの店の建物に屋根をかける
 function mig16(){if(P.mig16)return;P.mig16=1;const m=P.maps[0].map,w=m.w,at=(x,y)=>m.t[y*w+x];
   if(w>10&&m.h>7&&[4,5,6,7,8,9].every(x=>at(x,3)===9)&&at(3,4)===7&&at(10,4)===7&&m.r.every(v=>v<0)){
@@ -1961,19 +1961,23 @@ $('#tileFile').onchange=async e=>{const fs=[...e.target.files];e.target.value=''
   tileSel=P.tiles.length-1;save();renderTiles();buildPalette()};
 // ---- イベントの編集
 function stillOpts(v,first){return first.map(([k,l])=>`<option value="${k}"${v===k?' selected':''}>${l}</option>`).join('')+(P.stills||[]).map(s=>`<option value="${esc(s.id)}"${v===s.id?' selected':''}>${esc(s.name)}</option>`).join('')}
-const EVK={craft:'調合の窓',se:'効果音',town:'町の発展',read:'手紙・本を読む',tod:'時間帯を変える',tint:'画面の色調',npc:'NPCを消す／出す',msg:'会話',choice:'選択肢',end:'イベントを終える',bgm:'BGM',move:'動かす',fx:'画面の効果',fame:'名声',diary:'日記',party:'仲間',vset:'変数',title:'称号',cutin:'カットイン',battle:'戦闘',give:'渡す',take:'受け取る',state:'状態異常',skill:'特技を覚える',flag:'フラグ',warp:'場所移動'};
+const EVK={branch:'条件で分ける',craft:'調合の窓',se:'効果音',town:'町の発展',read:'手紙・本を読む',tod:'時間帯を変える',tint:'画面の色調',npc:'NPCを消す／出す',msg:'会話',choice:'選択肢',end:'イベントを終える',bgm:'BGM',move:'動かす',fx:'画面の効果',fame:'名声',diary:'日記',party:'仲間',vset:'変数',title:'称号',cutin:'カットイン',battle:'戦闘',give:'渡す',take:'受け取る',state:'状態異常',skill:'特技を覚える',flag:'フラグ',warp:'場所移動'};
 const warpFields=(a,p,pick)=>`<select ${a('map')} aria-label="行き先のマップ">${P.maps.map(m=>`<option value="${esc(m.id)}"${p.map===m.id?' selected':''}>${esc(m.name)}</option>`).join('')}</select><div class="row"><label class="chk">X<input type="number" min="0" ${a('x')} value="${+p.x||0}" style="width:5em"></label><label class="chk">Y<input type="number" min="0" ${a('y')} value="${+p.y||0}" style="width:5em"></label><button type="button" ${pick}>マップで選ぶ</button></div>`;
 const bgmFields=(a,p)=>`<select ${a('track')} aria-label="曲"><option value=""${!p.track?' selected':''}>止める</option><option value="map"${p.track==='map'?' selected':''}>マップの曲に戻す</option>${(P.bgms||[]).map(b=>`<option value="${esc(b.id)}"${p.track===b.id?' selected':''}>${esc(b.name)}</option>`).join('')}</select><p class="note" style="margin:0">変えた曲は、別のマップへ移るか「マップの曲に戻す」まで流れます。</p>`;
 const stateFields=(a,p)=>`<div class="row"><select ${a('state')} aria-label="状態異常" style="flex:1"><option value="">（治すとき：すべて）</option>${(P.states||[]).map(x=>`<option value="${esc(x.id)}"${p.state===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select><select ${a('on')} aria-label="する/治す"><option value="1"${p.on?' selected':''}>にする</option><option value="0"${p.on?'':' selected'}>を治す</option></select></div>`;
 // 入れ子の一覧：lp は一覧の道筋（''＝一番上、'3.yes'＝3番目の選択肢の「はい」）
 function evList(ei,lp){let L=P.events[ei].pages;if(!lp)return L;const t=lp.split('.');for(let k=0;k<t.length;k+=2){const e=L[+t[k]];L=e[t[k+1]]=e[t[k+1]]||[]}return L}
-const EVCMD_OPTS=`<option value="">命令を追加…</option><option value="choice">選択肢（はい／いいえ）</option><option value="move">動かす（NPC・主人公）</option><option value="fx">画面の効果（暗く・光る・揺れる・待つ）</option><option value="cutin">カットイン（スチルの上にもう1枚）</option><option value="bgm">BGMを変える／止める</option><option value="battle">戦闘</option><option value="give">渡す（道具・装備・お金）</option><option value="take">受け取る（持ち物を減らす）</option><option value="skill">特技を覚える</option><option value="state">状態異常にする／治す</option><option value="flag">フラグをON/OFF</option><option value="fame">名声を増やす／減らす</option><option value="vset">変数を増やす／減らす</option><option value="diary">日記に書く</option><option value="party">仲間に加える／外す</option><option value="look">見た目を変える（立ち絵・歩く姿・顔）</option><option value="title">称号を与える／取り上げる</option><option value="warp">場所移動</option><option value="se">効果音を鳴らす</option><option value="tint">画面の色調</option><option value="tod">時間帯を変える</option><option value="npc">NPCを消す／出す</option><option value="read">手紙・本を読む</option><option value="town">町の発展</option><option value="craft">調合の窓を開く</option><option value="end">イベントを終える</option>`;
+const EVCMD_OPTS=`<option value="">命令を追加…</option><option value="choice">選択肢（はい／いいえ）</option><option value="branch">条件で分ける（フラグなどで別の流れへ）</option><option value="move">動かす（NPC・主人公）</option><option value="fx">画面の効果（暗く・光る・揺れる・待つ）</option><option value="cutin">カットイン（スチルの上にもう1枚）</option><option value="bgm">BGMを変える／止める</option><option value="battle">戦闘</option><option value="give">渡す（道具・装備・お金）</option><option value="take">受け取る（持ち物を減らす）</option><option value="skill">特技を覚える</option><option value="state">状態異常にする／治す</option><option value="flag">フラグをON/OFF</option><option value="fame">名声を増やす／減らす</option><option value="vset">変数を増やす／減らす</option><option value="diary">日記に書く</option><option value="party">仲間に加える／外す</option><option value="look">見た目を変える（立ち絵・歩く姿・顔）</option><option value="title">称号を与える／取り上げる</option><option value="warp">場所移動</option><option value="se">効果音を鳴らす</option><option value="tint">画面の色調</option><option value="tod">時間帯を変える</option><option value="npc">NPCを消す／出す</option><option value="read">手紙・本を読む</option><option value="town">町の発展</option><option value="craft">調合の窓を開く</option><option value="end">イベントを終える</option>`;
 function evListHTML(ei,lp){const L=evList(ei,lp);return L.map((p,i)=>evEntryHTML(ei,lp,p,i,L.length)).join('')+
   `<div class="row"><button data-eadd="${ei}|${lp}">会話を追加</button><select data-ecmd="${ei}|${lp}" aria-label="命令を追加">${EVCMD_OPTS}</select></div>`}
 function evEntryHTML(ei,lp,p,pi,len){const k=p.kind||'msg',ref=`${ei}|${lp}|${pi}`,a=f=>`data-ef="${ref}" data-ek="${f}"`;let body='';
   if(k==='msg')body=`<select ${a('still')} aria-label="スチル">${stillOpts(p.still||'',lp||pi?[['','前と同じ'],['none','なし（マップのまま）'],['black','黒い画面']]:[['none','なし（マップのまま）'],['black','黒い画面']])}</select>
       <input ${a('who')} list="evWho" placeholder="話者（空なら名前の列なし）" value="${esc(p.who||'')}" aria-label="話者">
       <textarea ${a('text')} placeholder="台詞" aria-label="台詞">${esc(p.text||'')}</textarea>`;
+  else if(k==='branch'){const sub=x=>lp?`${lp}.${pi}.${x}`:`${pi}.${x}`;body=`<label style="display:grid;gap:2px;min-width:0">条件<select ${a('cond')} style="width:100%;min-width:0">${condOpts(condVal(p.cond)).replace('>いつでも<','>（条件を選ぶ）<')}</select></label>${needN(p.cond)?`<label>数<input type="number" ${a('condn')} value="${+(p.cond||{}).n||0}" style="width:7em"></label>`:''}
+      <div class="br yes"><span class="blabel">条件に合うとき</span>${evListHTML(ei,sub('yes'))}</div>
+      <div class="br no"><span class="blabel">合わないとき</span>${evListHTML(ei,sub('no'))}</div>
+      <p class="note" style="margin:0">どちらかを終えたら、この下の続きに進みます。例：温泉フラグがONなら「出る」、OFFなら「入る」。</p>`}
   else if(k==='choice'){const sub=x=>lp?`${lp}.${pi}.${x}`:`${pi}.${x}`;body=`<input ${a('who')} list="evWho" placeholder="話者（空なら名前の列なし）" value="${esc(p.who||'')}" aria-label="話者">
       <textarea ${a('text')} placeholder="問いかけ（例：古びた銭を渡しますか？）" aria-label="問いかけ">${esc(p.text||'')}</textarea>
       <div class="row"><label class="chk">選択肢1<input ${a('yesL')} value="${esc(p.yesL||'はい')}" style="width:7em"></label><label class="chk">選択肢2<input ${a('noL')} value="${esc(p.noL||'いいえ')}" style="width:7em"></label></div>
@@ -2015,7 +2019,7 @@ function evEntryHTML(ei,lp,p,pi,len){const k=p.kind||'msg',ref=`${ei}|${lp}|${pi
   else if(k==='title')body=titleFields(a,p);
   else if(k==='flag')body=`<div class="row"><select ${a('flag')} aria-label="フラグ" style="flex:1">${flagOpts(p.flag||'')}</select><select ${a('on')} aria-label="ON/OFF"><option value="1"${p.on?' selected':''}>ONにする</option><option value="0"${p.on?'':' selected'}>OFFにする</option></select></div>`;
   else if(k==='state')body=stateFields(a,p);
-  return `<div class="evp${k==='msg'?'':' cmd'}${k==='choice'?' ch':''}"><div class="bh"><span>${pi+1}. ${EVK[k]}</span><button data-emv="${ref}|-1"${pi?'':' disabled'} aria-label="上へ">↑</button><button data-emv="${ref}|1"${pi<len-1?'':' disabled'} aria-label="下へ">↓</button><button data-edel="${ref}" aria-label="消す">✕</button></div>${body}</div>`}
+  return `<div class="evp${k==='msg'?'':' cmd'}${k==='choice'||k==='branch'?' ch':''}"><div class="bh"><span>${pi+1}. ${EVK[k]}</span><button data-emv="${ref}|-1"${pi?'':' disabled'} aria-label="上へ">↑</button><button data-emv="${ref}|1"${pi<len-1?'':' disabled'} aria-label="下へ">↓</button><button data-edel="${ref}" aria-label="消す">✕</button></div>${body}</div>`}
 // フラグが使われている所
 const COND_T=[['fame','名声'],['var','変数'],['flag','フラグがON'],['lv','レベル'],['none','なし（イベントで与える）']];
 function renderVars(){const el=$('#varList');if(!el)return;P.vars=P.vars||[];
@@ -2133,13 +2137,14 @@ function renderEvents(){const L=$('#evList');if(!L)return;
   for(const s of P.stills||[])if(s.enemy!=null||bbgById(s.bg||''))stillSrc(s).then(u=>{const i=document.querySelector(`[data-stpv="${s.id}"]`);if(i&&u)i.src=u})}
 $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.evf){const ev=P.events[+d.ei];ev[d.evf]=t.type==='checkbox'?t.checked:t.value;save()}
+  else if(d.ef&&(d.ek==='cond'||d.ek==='condn')){const[ei,lp,pi]=d.ef.split('|'),p=evList(+ei,lp)[+pi];if(d.ek==='cond'){const was=needN(p.cond);p.cond=condParse(t.value,p.cond);if(was!==needN(p.cond))renderEvents()}else if(p.cond)p.cond.n=+t.value||0;save()}
   else if(d.ef){const[ei,lp,pi]=d.ef.split('|'),p=evList(+ei,lp)[+pi],k=d.ek;p[k]=t.type==='checkbox'?t.checked:k==='on'?t.value==='1':['enemy','skill','n','x','y','sec'].includes(k)?+t.value:t.value;
     if((p.kind==='move'&&k==='mode')||(p.kind==='fx'&&k==='fx')||(p.kind==='se'&&k==='se')||(p.kind==='read'&&k==='doc')||(p.kind==='tint'&&k==='k'))renderEvents();
     if(p.kind==='warp'&&k==='map'){const dd=mapById(p.map);if(dd){p.x=Math.min(+p.x||0,dd.map.w-1);p.y=Math.min(+p.y||0,dd.map.h-1)}renderEvents()}save()}
   else if(d.evcond!=null){const e=P.events[+d.evcond],was=needN(e.cond);e.cond=condParse(t.value,e.cond);save();if(was!==needN(e.cond))renderEvents()}
   else if(d.evcondn!=null){const e=P.events[+d.evcondn];if(e.cond)e.cond.n=+t.value||0;save()}
   else if(d.flagn){const f=P.flags.find(x=>x.id===d.flagn);if(f){f.name=t.value;save()}}
-  else if(d.ecmd){const k=t.value;if(!k)return;const[ei,lp]=d.ecmd.split('|');const def={look:{who:'hero',sprite:'',face:'',portrait:''},craft:{place:''},se:{se:'thunder',wait:false},bgm:{track:''},move:{who:'player',mode:'route',route:'',dir:'player'},fx:{fx:'dark',sec:1},fame:{n:10},diary:{text:''},party:{ally:((P.allies||[])[0]||{}).id||'',on:true},vset:{var:((P.vars||[]).find(v=>!v.auto)||{}).id||'',op:'add',n:1},title:{title:((P.titles||[])[0]||{}).id||'',on:true},cutin:{mode:'show',still:(P.stills[0]||{}).id||'',size:'m',pos:'r',anim:'slide'},choice:{who:'',text:'',yesL:'はい',noL:'いいえ',yes:[],no:[]},end:{again:false},battle:{enemy:0,loseOk:false},give:{key:'i0',n:1},take:{key:'i0',n:1},skill:{skill:0},state:{state:'poison',on:false},flag:{flag:(P.flags[0]||{}).id||'',on:true},warp:{map:P.maps[0].id,x:1,y:1}}[k];
+  else if(d.ecmd){const k=t.value;if(!k)return;const[ei,lp]=d.ecmd.split('|');const def={branch:{cond:null,yes:[],no:[]},look:{who:'hero',sprite:'',face:'',portrait:''},craft:{place:''},se:{se:'thunder',wait:false},bgm:{track:''},move:{who:'player',mode:'route',route:'',dir:'player'},fx:{fx:'dark',sec:1},fame:{n:10},diary:{text:''},party:{ally:((P.allies||[])[0]||{}).id||'',on:true},vset:{var:((P.vars||[]).find(v=>!v.auto)||{}).id||'',op:'add',n:1},title:{title:((P.titles||[])[0]||{}).id||'',on:true},cutin:{mode:'show',still:(P.stills[0]||{}).id||'',size:'m',pos:'r',anim:'slide'},choice:{who:'',text:'',yesL:'はい',noL:'いいえ',yes:[],no:[]},end:{again:false},battle:{enemy:0,loseOk:false},give:{key:'i0',n:1},take:{key:'i0',n:1},skill:{skill:0},state:{state:'poison',on:false},flag:{flag:(P.flags[0]||{}).id||'',on:true},warp:{map:P.maps[0].id,x:1,y:1}}[k];
     const d2=def||{read:{style:'book',title:'',text:''},tint:{k:'night'},tod:{tod:'night',sec:2},town:{town:((P.towns||[])[0]||{}).id||''}}[k]||{};// 試作版173：既定値のない命令でも追加できるように
     evList(+ei,lp).push({kind:k,...JSON.parse(JSON.stringify(d2))});renderEvents();save()}
   else if(d.stn){const st=P.stills.find(x=>x.id===d.stn);if(st){st.name=t.value;save()}}
@@ -3407,6 +3412,7 @@ function runEvent(ev){const S=G.S;let stopped=false;closeAll();cutTok++;$('#evcu
       if(!p.kind||p.kind==='msg'){const pg=[];while(i<list.length&&(!list[i].kind||list[i].kind==='msg')){const q=list[i];if(hasText(q)||q.still){const parts=String(q.text||'').split(/\n[ \t　]*-{3,}[ \t　]*\n/);parts.forEach((tx,k)=>pg.push({who:q.who||'',text:tx,still:k?'':(top&&i===0&&!q.still?'none':(q.still||''))}))}i++}
         showBg();if(pg.length)say(pg,next);else next();return}
       i++;
+      if(p.kind==='branch'){runList(p.cond&&condOK(p.cond)?p.yes||[]:p.no||[],next);return}
       if(p.kind==='choice'){showBg();const m=$('#msg');m.innerHTML=pageHTML({who:p.who||'',text:p.text||''});m.hidden=!hasText(p);
         menu($('#sub'),[{t:p.yesL||J('はい','예')},{t:p.noL||J('いいえ','아니요')}],k=>{showBg();runList(k===0?p.yes||[]:p.no||[],next)},()=>{showBg();runList(p.no||[],next)});return}
       if(p.kind==='end'){finish(!p.again);return}
