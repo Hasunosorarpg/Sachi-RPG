@@ -108,6 +108,7 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
           <div id="imCols" style="display:grid;gap:4px"></div>
           <button id="imMake" hidden>この内容でマップを作る</button><span class="note" id="imMsg" style="margin:0"></span></div></details>
         <label style="margin-top:6px;display:grid;gap:2px;font-size:14px;color:var(--dim)">このマップのBGM<select id="mapBgm"></select></label>
+        <label class="chk" style="margin-top:6px;display:flex;gap:6px;align-items:center;font-size:14px;color:var(--dim)"><input type="checkbox" id="mapNoRet">ここでは帰還の道具・特技が使えない（ボスの城の中など）</label>
         <div style="margin-top:6px;display:grid;gap:2px;font-size:14px;color:var(--dim)">このマップの色調（洞窟を暗く、夜の町など）<div id="mapTint"></div></div>
         <label style="margin-top:6px;display:grid;gap:2px;font-size:14px;color:var(--dim)">このマップの戦闘の背景（タイルで決めていないとき）<select id="mapBbg"></select></label>
         <div id="mapDayBox" style="margin-top:6px;display:grid;gap:4px;font-size:14px;color:var(--dim)"></div></div>
@@ -1371,9 +1372,11 @@ $('#wDel').onclick=()=>{if(!selWarp)return;snap();P.warps=P.warps.filter(w=>w!==
 $('#wDone').onclick=()=>{selWarp=null;showWarpForm();drawMap()};
 // ---- マップの切り替え・追加・削除
 function fillMapUI(){if($('#mapDayBox')){const m=edm();$('#mapDayBox').innerHTML=dayOn()?`<label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="mapDay"${m.dayCycle?' checked':''}>昼と夜が巡る（外のマップ向け。オンの間は「このマップの色調」の代わりに時間帯の色になる）</label>${m.dayCycle?`<label style="display:grid;gap:2px">夜の戦闘の背景（タイルで決めていないとき）<select id="mapBbgN">${bbgOpts(m.bbgN||'','昼と同じ')}</select></label>`:''}`:'<span>昼と夜の巡りは「全般」でオンにできます。</span>'}if($('#mapTint')){const t=edm().tint||{};$('#mapTint').innerHTML=tintFields(k=>`data-mt="${k}"`,t,true)}if($('#mapBgm')){const v=edm().bgm||'';$('#mapBgm').innerHTML='<option value="">なし</option>'+(P.bgms||[]).map(b=>`<option value="${esc(b.id)}"${v===b.id?' selected':''}>${esc(b.name)}</option>`).join('')}if($('#mapBbg')){const v=edm().bbg||'';$('#mapBbg').innerHTML=bbgOpts(v,'標準の草原')}$('#mapSel').innerHTML=P.maps.map(m=>`<option value="${esc(m.id)}"${m.id===ED?' selected':''}>${esc(m.name)}</option>`).join('');$('#mapName').value=edm().name;$('#mapDel').disabled=P.maps.length<2}
-function setED(id){ED=id;undo=[];selNpc=null;showNpcForm();syncSize();fillMapUI();drawMap()}
+function fillNoRet(){const c=$('#mapNoRet');if(c)c.checked=!!edm().noReturn}
+function setED(id){ED=id;undo=[];selNpc=null;showNpcForm();syncSize();fillMapUI();fillNoRet();drawMap()}
 $('#mapSel').onchange=()=>{pickWarp=null;selWarp=null;setED($('#mapSel').value);showWarpForm()};
 $('#mapBgm').onchange=()=>{edm().bgm=$('#mapBgm').value;save()};
+$('#mapNoRet').onchange=e=>{const m=edm();if(e.target.checked)m.noReturn=true;else delete m.noReturn;save()};setTimeout(()=>{try{fillNoRet()}catch(e){}},0);
 $('#mapDayBox').addEventListener('change',e=>{const m=edm();if(e.target.id==='mapDay'){m.dayCycle=e.target.checked;if(!m.dayCycle)delete m.dayCycle}else if(e.target.id==='mapBbgN'){m.bbgN=e.target.value}save();fillMapUI()});
 $('#mapTint').addEventListener('change',e=>{const k=e.target.dataset.mt;if(!k)return;const m=edm(),t=m.tint||{};t[k]=k==='s'?Math.max(0,Math.min(100,+e.target.value||0)):k==='lr'?Math.max(1,Math.min(8,+e.target.value||3)):e.target.value;if(t.k&&t.k!=='none')m.tint=t;else delete m.tint;save();fillMapUI()});
 $('#mapBbg').onchange=()=>{edm().bbg=$('#mapBbg').value;save();renderBbg()};
@@ -1471,7 +1474,7 @@ function cellHTML(k,i,c,v){const a=`data-k="${k}" data-i="${i}" data-f="${c[0]}"
   if(c[2]==='evo')return`<select ${a}><option value="">変わらない</option>${P[k].map((x,j)=>j&&j!==i?`<option value="${j}"${String(v)===String(j)?' selected':''}>${esc(x.name)}</option>`:'').join('')}</select>`;
   if(c[2]==='mapsel')return`<select ${a}>${P.maps.map(m=>`<option value="${esc(m.id)}"${(v||P.maps[0].id)===m.id?' selected':''}>${esc(m.name)}</option>`).join('')}</select>`;
   if(c[2]==='statk')return`<select ${a}>${STATK.map(([k2,l])=>`<option value="${k2}"${(v||'str')===k2?' selected':''}>${l}</option>`).join('')}</select>`;
-  if(c[2]==='ikind')return`<select ${a}>${['効果なし','HP回復','MP回復','状態異常を治す','呪いを解く','能力値を上げる','地図（使ってもなくならない）','明かり（たいまつなど。使うと決めた歩数だけ照らす）','料理（食べると決めた歩数のあいだ効果が続く）'].map((l,j)=>`<option value="${j}"${+v===j?' selected':''}>${l}</option>`).join('')}</select>`;
+  if(c[2]==='ikind')return`<select ${a}>${['効果なし','HP回復','MP回復','状態異常を治す','呪いを解く','能力値を上げる','地図（使ってもなくならない）','明かり（たいまつなど。使うと決めた歩数だけ照らす）','料理（食べると決めた歩数のあいだ効果が続く）','帰還（最後に記録した記録所の前へ戻る）'].map((l,j)=>`<option value="${j}"${+v===j?' selected':''}>${l}</option>`).join('')}</select>`;
   if(c[2]==='desc')return`<textarea ${a} class="dsc" maxlength="40" rows="2">${esc(v||'')}</textarea>`;
   if(c[2]==='wcat'){const cs=[...new Set([...(P.wcats||[]),...(v?[v]:[])])];return`<select ${a}><option value="">なし</option>${cs.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}</select>`}
   if(c[2]==='cats'){const cs=[...new Set([...(P.wcats||[]),...(v||[])])];return`<div class="skc">${cs.map(x=>`<label><input type="checkbox" data-skcat="${i}" value="${esc(x)}"${(v||[]).includes(x)?' checked':''}>${esc(x)}</label>`).join('')}</div>`}
@@ -1483,7 +1486,7 @@ function cellHTML(k,i,c,v){const a=`data-k="${k}" data-i="${i}" data-f="${c[0]}"
   if(c[2]==='freq'){const fv=v==null||v===''?10:+v;return`<select ${a}>${FREQ.map(([n,l])=>`<option value="${n}"${fv===n?' selected':''}>${l}</option>`).join('')}</select>`}
   if(c[2]==='elem'){const cs=[...new Set([...(P.elems||[]),...(v?[v]:[])])];return`<select ${a}><option value="">なし</option>${cs.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}</select>`}
   if(c[2]==='cut')return`<select ${a}><option value="">なし</option>${(P.stills||[]).map(x=>`<option value="${esc(x.id)}"${v===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`;
-  if(c[2]==='kind')return`<select ${a}><option value="0"${+v?'':' selected'}>攻撃</option><option value="1"${+v===1?' selected':''}>回復</option><option value="2"${+v===2?' selected':''}>状態異常を治す</option><option value="3"${+v===3?' selected':''}>かばう（そのターン、仲間への攻撃を引き受ける）</option></select>`;
+  if(c[2]==='kind')return`<select ${a}><option value="0"${+v?'':' selected'}>攻撃</option><option value="1"${+v===1?' selected':''}>回復</option><option value="2"${+v===2?' selected':''}>状態異常を治す</option><option value="3"${+v===3?' selected':''}>かばう（そのターン、仲間への攻撃を引き受ける）</option><option value="4"${+v===4?' selected':''}>帰還（フィールドで、最後に記録した記録所の前へ戻る）</option></select>`;
   return`<input ${a} type="${c[2]==='num'?'number':c[2]}" value="${esc(v)}">`}
 const RS={items:0,weapons:0,armors:0,accs:0,skills:0},REC_KEY={items:'i',weapons:'w',armors:'a',accs:'c'},REC_N={items:'道具',weapons:'武器',armors:'防具',accs:'アクセサリー',skills:'特技'};
 function recUses(k,i){const out=[],key=REC_KEY[k]?REC_KEY[k]+i:null;
@@ -2954,7 +2957,7 @@ function items(inBattle,start=0){const S=G.S;
   closeAll();if(inBattle){$('#bpic').hidden=false;G.mode='battle'}else{G.mode='menu';bagHud()}
   const back=inBattle?battleMenu:()=>{closeAll();hud();fieldMenu()};
   menu($('#sub'),list,j=>{const k=list[j].key,name=keyName(k),again=()=>items(inBattle,j);
-    if(inBattle){const hk=bItemHook(k),bad=!+keyObj(k).kind||+keyObj(k).kind===6||+keyObj(k).kind===7;if(bad&&!hk){say([J('今は使っても意味がない。','지금은 사용해도 의미가 없다.')],again);return}closeAll();
+    if(inBattle){const hk=bItemHook(k),bad=!+keyObj(k).kind||+keyObj(k).kind===6||+keyObj(k).kind===7||+keyObj(k).kind===9;if(bad&&!hk){say([J('今は使っても意味がない。','지금은 사용해도 의미가 없다.')],again);return}closeAll();
       // 試作版215：敵の戦闘セリフに「この道具を使われたとき」があれば、その道具を戦闘で使える（光の玉と闇の衣のような仕掛け）
       if(bad){act(()=>{const S=G.S,nm=keyName(k);if(hk.consume)take(k,1);G.bUsed=k;const L=bLines('item');G.bUsed=null;return[{text:J(`${S.name}は${nm}を使った！`,`${ke(S.name)} ${ku(nm)} 사용했다!`)+(L.length?'':J('\nしかし、何も起こらなかった。','\n그러나 아무 일도 일어나지 않았다.')),se:'magic'},...L]});return}
       const wrap=f=>()=>{const r=f();G.bUsed=k;const L=hk?bLines('item'):[];G.bUsed=null;return[r,...L]};
@@ -2964,6 +2967,7 @@ function items(inBattle,start=0){const S=G.S;
       if(c===0){if(gr){S[g.eq]=isEq(k)?0:wi;say([S[g.eq]?J(`${name}を身につけた。`,`${ku(name)} 장비했다.`):J(`${name}を外した。`,`${ku(name)} 해제했다.`)],again);return}
         if(!+keyObj(k).kind){say([J(`${name}を使ってみた。\nしかし、何も起こらなかった。`,`${ku(name)} 사용해 보았다.\n그러나 아무 일도 일어나지 않았다.`)],again);return}
         if(+keyObj(k).kind===6){showMapItem(keyObj(k));return}
+        if(+keyObj(k).kind===9){const it=keyObj(k);if(!returnOK()){say([{text:J('ここでは使えないようだ……。','여기서는 사용할 수 없는 것 같다…….'),se:'buzzer'}],backToField);return}take(k,1);doReturn(J(`${S.name}は${it.name}を使った！`,`${ke(S.name)} ${ku(it.name)} 사용했다!`),it.cut?{cut:it.cut,cside:it.cside||'l',csz:it.csz||''}:null);return}
         if(+keyObj(k).kind===7){const it=keyObj(k),n=Math.max(1,+it.lsteps||100);take(k,1);S.light={steps:n,r:Math.max(1,Math.min(8,+it.lr||3)),name:it.name};say([{text:J(`${name}に火をつけた。\n（${n}歩のあいだ照らす）`,`${name}에 불을 붙였다.\n(${n}걸음 동안 비춘다)`),se:'ok',cut:it.cut||'',cside:it.cside||'l',csz:it.csz||''}],backToField);return}
         if(partyActors().length>1){const me=G.S;pickActor(a=>{G.S=me;say([useItemOn(k,a)],backToField)},()=>items(false,j));return}
         say([useItem(k)],backToField);return}
@@ -2978,6 +2982,7 @@ function skillsField(){const sl=stFlag('noskill');if(sl){say([{text:J(`${G.S.nam
   if(!sk.length){say([J('特技をまだ覚えていない。','아직 특기를 배우지 않았다.')],backToField);return}
   menu($('#sub'),sk.map(s=>({t:`${s.name}（${mpCost(s)}）`,dis:!+s.heal||+s.heal===3})),i=>{const s=sk[i];
     if(!+s.heal||+s.heal===3){say([J('これは戦闘中に使う特技だ。','이것은 전투 중에 쓰는 특기다.')],()=>{})}
+    else if(+s.heal===4){if(S.mp<mpCost(s)){say([{text:J('MPが足りない。','MP가 부족하다.'),se:'buzzer'}],()=>{});return}if(!returnOK()){say([{text:J(`${s.name}！\nしかし、ここでは効かないようだ……。`,`${s.name}!\n그러나 여기서는 통하지 않는 것 같다…….`),se:'buzzer'}],backToField);return}S.mp-=mpCost(s);hud();doReturn(skHead(s,S.name).trim()||s.name,s.cut?{cut:s.cut,cside:'l'}:null)}
     else if(S.mp<mpCost(s))say([{text:J('MPが足りない。','MP가 부족하다.'),se:'buzzer'}],()=>{});
     else{const doSk=Tg=>{const who=Tg!==S?Tg.name+J('の','의 '):'';if(+s.heal===2){const ok=withActor(Tg,()=>cureState(s.cure||''));if(ok)S.mp-=mpCost(s);hud();say([{text:J(`${s.name}！\n${who}${ok?(s.cure?(stateOf(s.cure)||{}).name+'が治った。':'体が元に戻った。'):'治すものがない。'}`,`${s.name}!\n${who}${ok?(s.cure?ki((stateOf(s.cure)||{}).name)+' 나았다.':'몸이 원래대로 돌아왔다.'):'치료할 것이 없다.'}`),se:ok?'heal':'buzzer'}],backToField);return}
         if(Tg.hp<=0){say([{text:J(`${Tg.name}は気絶していて、効かない。`,`${ke(Tg.name)} 기절해 있어서 효과가 없다.`),se:'buzzer'}],backToField);return}S.mp-=mpCost(s);const v=skillPow(s),b=Tg.hp;Tg.hp=Math.min(Tg.maxhp,Tg.hp+v);hud();say([{text:J(`${s.name}！\n${who}HPが${Tg.hp-b}回復した。`,`${s.name}!\n${who}HP가 ${Tg.hp-b} 회복되었다.`),se:'heal'}],backToField)};
@@ -3136,6 +3141,10 @@ function innShow(L,f,done){let ended=false,t0=performance.now(),iv=null;const st
   addEventListener('keydown',skip,true);$('#screen').addEventListener('pointerdown',skip,true);
   if(L.restBgm){const trk=(P.bgms||[]).find(b=>b.id===L.restBgm),mid=!!(trk&&trk.midi);playBgm(L.restBgm,true);iv=setInterval(()=>{const el=performance.now()-t0;if(el>180000||!trk){end();return}if(el<1200)return;if(mid?!MIDI.timer:(BGM_EL.ended||(el>6000&&BGM_EL.paused&&!BGM_EL.currentTime)))end()},250)}
   else setTimeout(end,3000)}
+// 試作版221：帰還（最後に記録した記録所の前へ。記録がなければ旅立ちの場所）。マップの noReturn では使えない
+function returnOK(){const m=mapById(G.S&&G.S.map);return !(m&&m.noReturn)}
+function returnDest(){const S=G.S;return S.lastRecord&&mapById(S.lastRecord.map)?S.lastRecord:{map:P.start.map,x:P.start.x,y:P.start.y}}
+function doReturn(head,cut){const S=G.S,d=returnDest();say([{text:head+J(`\n${S.lastRecord?'最後に記録した記録所':'旅立ちの場所'}へ戻った。`,`\n${S.lastRecord?'마지막으로 기록한 곳':'여행을 떠난 곳'}으로 돌아왔다.`),se:'magic',...(cut||{})}],()=>{closeAll();warpTo({map:d.map,x:d.x,y:d.y},backToField)})}
 function inn(n,pages){const S=G.S,price=+n.price||0,el=$('#hud');
   const gold=()=>{el.innerHTML=J(`<span>お金</span><span>${S.gold}</span>`,`<span>돈</span><span>${S.gold}</span>`)};
   const ask=()=>{closeAll();gold();G.mode='menu';
@@ -3292,6 +3301,7 @@ function skHead(k,who,foe){const t=String(k.say||'').trim();if(t)return fill(t.r
 function bSkills(){const S=G.S,sk=learned();const sl=stFlag('noskill');if(sl){say([{text:J(`${S.name}は${sl.name}で特技が使えない！`,`${ke(S.name)} ${sl.name} 때문에 특기를 쓸 수 없다!`),se:'buzzer'}],battleMenu);return}if(!sk.length){say([J('特技をまだ覚えていない。','아직 특기를 배우지 않았다.')],battleMenu);return}$('#msg').hidden=true;
   menu($('#sub'),sk.map(s=>({t:`${s.name}（${mpCost(s)}）`})),i=>{const s=sk[i];
     if(S.mp<mpCost(s)){say([{text:J('MPが足りない。','MP가 부족하다.'),se:'buzzer'}],battleMenu);return}
+    if(+s.heal===4){say([J('これは戦闘中には使えない。','이것은 전투 중에는 쓸 수 없다.')],battleMenu);return}
     // 試作版217：かばう。ターンのはじめから効く（execTurn で G.coverBy に入れる）。敵の攻撃は、かばう人が立っていればその人に向く
     if(+s.heal===3){if(partyActors().length<2){say([J('かばう仲間がいない。','감쌀 동료가 없다.')],battleMenu);return}G.bq=G.bq||[];G.bq.push({a:S,cover:true,tg:G.E,fn:()=>{S.mp-=mpCost(s);return{text:J(`${skHead(s,S.name)}${S.name}は仲間をかばっている！`,`${skHead(s,S.name)}${ke(S.name)} 동료를 감싸고 있다!`),se:'magic',cut:s.cut,cside:'l'}}});G.ci=(G.ci||0)+1;battleMenu();return}
     const atkSk=!+s.heal;G.efxSrc=s;G.efxSkill=true;if(atkSk&&+s.all){act(()=>{S.mp-=mpCost(s);const out=[];let first=true;for(const e of aliveFoes()){G.E=e;const h=hitEnemy(skillPow(s),s.elem||'',false);out.push({text:(first?skHead(s,S.name):'')+J(`${e.name}に${h.d}の傷。${h.note}`,`${e.name}에게 ${h.d}의 피해.${h.note}`),fx:'hit',tgt:e,se:'hit',...(first?{cut:s.cut,cside:'l'}:{})});first=false}return out});return}
