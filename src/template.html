@@ -3092,25 +3092,31 @@ function record(n,pages){const S=G.S;S.lastRecord={map:S.map,x:S.x,y:S.y};
   say([...pages.filter(hasAny),info],ask)}
 // 倉庫：持ち物を預ける／引き出す。預けた物は全部の倉庫番で共通、数の上限なし
 function storage(n,pages){const S=G.S,st=S.store=S.store||{bag:{},gear:[]};if(!Array.isArray(st.gear))st.gear=(st.weapons||[]).map(i=>'w'+i);
-  const fresh=()=>{closeAll();bagHud();G.mode='menu'};let di=0,wi2=0;
+  // 試作版220：お金も預けられる（st.gold）。全滅するとお金は半分になるが、預けたお金は減らない
+  const hudS=()=>{$('#hud').innerHTML=J(`<span>お金</span><span>${S.gold}</span><span>預けたお金</span><span>${+st.gold||0}</span><span>持ち物</span><span>${bagKinds()}/${bagMax()}</span>`,`<span>돈</span><span>${S.gold}</span><span>맡긴 돈</span><span>${+st.gold||0}</span><span>소지품</span><span>${bagKinds()}/${bagMax()}</span>`)};
+  const fresh=()=>{closeAll();hudS();G.mode='menu'};let di=0,wi2=0;
+  const goldAsk=(max,done,back)=>{const L=[...new Set([max,Math.floor(max/2),...[10000,1000,100,10,1].filter(v=>v<max)].filter(v=>v>0&&v<=max))];
+    note(J('いくらにしますか？','얼마로 하시겠습니까?'));menu($('#sub'),L.map(v=>({t:v===max?J(`全部（${v}）`,`전부 (${v})`):v===Math.floor(max/2)&&v!==1?J(`半分（${v}）`,`절반 (${v})`):String(v)})),j=>done(L[j]),back)};
   const bye=()=>{fresh();say([sysText(n,'bye')],backToField)};
   const main=()=>{fresh();note(sysText(n,'menu'));menu($('#sub'),[{t:J('預ける','맡긴다')},{t:J('引き出す','찾는다')},{t:J('やめる','그만둔다')}],i=>[dep,wd,bye][i](),bye)};
   const ask=(k,max,textKey,done,back)=>{if(max<=1){done(1);return}note(sysText(n,textKey,{item:keyName(k)}));qty($('#sub'),max,done,back)};
-  const dep=()=>{fresh();const list=[...bagList(),...allGear().filter(k=>!isEq(k)).map(k=>({key:k,name:keyName(k),n:1}))];
+  const dep=()=>{fresh();const list=[...(S.gold>0?[{key:'gold',name:J('お金','돈'),n:S.gold}]:[]),...bagList(),...allGear().filter(k=>!isEq(k)).map(k=>({key:k,name:keyName(k),n:1}))];
     if(!list.length){say([sysText(n,'depNone')],main);return}
     note(sysText(n,'depList'));
-    menu($('#sub'),list.map(x=>({t:isGear(x.key)?x.name:`${x.name}　×${x.n}`,key:x.key})),j=>{di=j;const x=list[j];fresh();
+    menu($('#sub'),list.map(x=>({t:x.key==='gold'?`${x.name}　${x.n}`:isGear(x.key)?x.name:`${x.name}　×${x.n}`,key:x.key==='gold'?'':x.key})),j=>{di=j;const x=list[j];fresh();
+      if(x.key==='gold'){goldAsk(S.gold,v=>{S.gold-=v;st.gold=(+st.gold||0)+v;fresh();say([sysText(n,'deposited',{item:J(`お金${v}`,`돈 ${v}`)})],dep)},dep);return}
       ask(x.key,x.n,'depNum',v=>{take(x.key,v);if(isGear(x.key))st.gear.push(x.key);else st.bag[x.key]=(st.bag[x.key]||0)+v;
         fresh();say([sysText(n,'deposited',{item:keyName(x.key)})],dep)},dep)},main,Math.min(di,list.length-1))};
-  const wd=()=>{fresh();const list=[...P.items.map((it,i)=>({key:'i'+i,name:it.name,n:st.bag['i'+i]||0})).filter(x=>x.n>0),...st.gear.filter(k=>keyObj(k)).map(k=>({key:k,name:keyName(k),n:1}))];
+  const wd=()=>{fresh();const list=[...(+st.gold>0?[{key:'gold',name:J('お金','돈'),n:+st.gold}]:[]),...P.items.map((it,i)=>({key:'i'+i,name:it.name,n:st.bag['i'+i]||0})).filter(x=>x.n>0),...st.gear.filter(k=>keyObj(k)).map(k=>({key:k,name:keyName(k),n:1}))];
     if(!list.length){say([sysText(n,'wdNone')],main);return}
     note(sysText(n,'wdList'));
-    menu($('#sub'),list.map(x=>({t:isGear(x.key)?x.name:`${x.name}　×${x.n}`,key:x.key})),j=>{wi2=j;const x=list[j];fresh();
+    menu($('#sub'),list.map(x=>({t:x.key==='gold'?`${x.name}　${x.n}`:isGear(x.key)?x.name:`${x.name}　×${x.n}`,key:x.key==='gold'?'':x.key})),j=>{wi2=j;const x=list[j];fresh();
+      if(x.key==='gold'){goldAsk(+st.gold,v=>{st.gold-=v;S.gold+=v;fresh();say([sysText(n,'returned',{item:J(`お金${v}`,`돈 ${v}`)})],wd)},wd);return}
       const why=canGet(x.key);if(why){say([sysText(n,why==='bagfull'?'full':why)],wd);return}
       const room=isGear(x.key)?1:Math.min(x.n,99-(S.bag[x.key]||0));
       ask(x.key,room,'wdNum',v=>{give(x.key,v);if(isGear(x.key))st.gear.splice(st.gear.indexOf(x.key),1);else{st.bag[x.key]-=v;if(st.bag[x.key]<=0)delete st.bag[x.key]}
         fresh();say([sysText(n,'returned',{item:keyName(x.key)})],wd)},wd)},main,Math.min(wi2,list.length-1))};
-  bagHud();if(pages.some(hasAny))say(pages,main);else main()}
+  hudS();if(pages.some(hasAny))say(pages,main);else main()}
 // 宿屋：あいさつ → 値段と「はい／いいえ」 → 暗転して全快
 function clinic(n,pages){const S=G.S,el=$('#hud');const gold=()=>{el.innerHTML=J(`<span>お金</span><span>${S.gold}</span>`,`<span>돈</span><span>${S.gold}</span>`)};const many=partyActors().length>1;
   const cost=x=>Math.max(0,Math.round((+x.cost||0)*(n.rate==null?100:+n.rate)/100)),list=()=>partyActors().flatMap(a=>(a.st||[]).map(stateOf).filter(Boolean).map(x=>({...x,who:a,name:(many?a.name+'：':'')+x.name})));
