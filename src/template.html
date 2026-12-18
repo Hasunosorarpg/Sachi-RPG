@@ -1207,7 +1207,7 @@ const NPC_TYPES={
   talk:{label:'会話のみ',msgLabel:'会話',fields:[],talk:(n,pages)=>say(pages.some(hasAny)?pages:['……'],backToField)},
   battle:{label:'話しかけると戦闘（勝つと消える）',msgLabel:'戦闘前の会話',fields:['enemy','noFlee','winFlag','afterMsgs'],
     talk:(n,pages)=>{const e=P.enemies[+n.enemy]||P.enemies[0];if(!e){say(pages,backToField);return}say(pages,()=>{closeAll();startBattle(e,n)})}},
-  inn:{label:'宿屋（お金を払って全快）',msgLabel:'あいさつ（なしでもよい）',fields:['price','wake','sys'],talk:(n,pages)=>inn(n,pages),
+  inn:{label:'宿屋（お金を払って全快）',msgLabel:'あいさつ（なしでもよい）',fields:['price','wake','innfx','sys'],talk:(n,pages)=>inn(n,pages),
     texts:{ask:['値段の案内','一晩 {値段} 両です。\n泊まっていかれますか？'],poor:['お金が足りないとき','おや、お代が足りないようですね。'],
       rest:['泊まった後','ゆっくりと休んだ。\nHPとMPがすっかり回復した。'],bye:['泊まらないとき','またのお越しをお待ちしております。']}},
   clinic:{label:'治療所（お金を払って状態異常を治す）',msgLabel:'あいさつ（なしでもよい）',fields:['rate','sys'],talk:(n,pages)=>clinic(n,pages),
@@ -1270,6 +1270,9 @@ const NPC_FIELDS={
   coin:{init:'i0',html:n=>`<label>集める品（交換に使う道具）<select data-nf="coin" data-str="1">${P.items.map((it,i)=>`<option value="i${i}"${n.coin==='i'+i?' selected':''}>${esc(it.name)}</option>`).join('')}</select></label>`},
   prizes:{init:[],html:n=>`<div style="display:grid;gap:6px"><span class="blabel">景品と必要な数</span>${(n.prizes||[]).map((z,i)=>`<div class="row" style="gap:6px"><select data-prz="${i}|key" style="flex:1;min-width:0">${goodsList().map(g=>`<option value="${g.key}"${z.key===g.key?' selected':''}>${esc(g.name)}</option>`).join('')}</select><input type="number" min="1" data-prz="${i}|cost" value="${+z.cost||1}" style="width:5em" aria-label="必要な数"><button type="button" data-przdel="${i}" style="min-height:36px">×</button></div>`).join('')}<div class="row"><button type="button" data-przadd="1">景品を追加</button></div></div>`},
   price:{init:5,html:n=>`<label>宿代<input type="number" min="0" data-nf="price" value="${+n.price||0}"></label>`},
+  innfx:{html:n=>`<label>泊まっている間の曲（最後まで流れるあいだ暗いまま）<select data-nf="restBgm" data-str="1"><option value="">なし（いつもの効果音）</option>${(P.bgms||[]).map(b=>`<option value="${esc(b.id)}"${n.restBgm===b.id?' selected':''}>${esc(b.name)}</option>`).join('')}</select></label>
+    <label>泊まっている間のスチル<select data-nf="restStill" data-str="1"><option value="">なし（真っ暗）</option>${(P.stills||[]).map(x=>`<option value="${esc(x.id)}"${n.restStill===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
+    <p class="note" style="margin:0">曲は「音」で読み込んだBGMから選びます。画面をタップすると途中で起きられます。</p>`},
   wake:{html:n=>`<label>起きる時間（昼と夜が巡るとき）<select data-nf="wake" data-str="1"><option value=""${!n.wake?' selected':''}>朝</option><option value="night"${n.wake==='night'?' selected':''}>夜</option><option value="ask"${n.wake==='ask'?' selected':''}>泊まる人に選ばせる</option></select></label>`},
   sys:{init:{},html:n=>{const t=(NPC_TYPES[n.type]||{}).texts||{};return`<details class="sysd"><summary>${(NPC_TYPES[n.type]||{}).sysLabel||'店主のせりふ'}（${Object.keys(t).length}種類）</summary><label>話す人の名前（顔の絵を出すとき）<input data-syswho="1" value="${esc(n.sysWho||'')}" placeholder="例：メグミ"></label><p class="note" style="margin:0 0 6px">ここに名前を入れると、せりふに名前と顔の絵が付きます（顔は「顔の絵」の名前と同じものが出ます）。空なら今までどおり名前なしです。</p>${Object.entries(t).map(([k,[label,def]])=>
     `<label>${label}<textarea data-sys="${k}" placeholder="${esc(def)}">${esc(n.sys&&n.sys[k]!=null&&n.sys[k]!==''?n.sys[k]:def)}</textarea></label>`).join('')}<p class="note" style="margin:6px 0 0">${(NPC_TYPES[n.type]||{}).vars||'{値段}・{品物}・{名前}'} が使えます。空にすると標準の文に戻ります。</p></details>`}},
@@ -3119,6 +3122,14 @@ function clinic(n,pages){const S=G.S,el=$('#hud');const gold=()=>{el.innerHTML=J
       S.gold-=price;const un=[];for(const x of tg)un.push(...withActor(x.who,()=>cureState(x.id,true)));gold();hud();
       say([{text:sysText(n,'done',{st:tg.map(x=>x.name).join('・')}),se:'heal'},...un],()=>{list().length?ask():backToField()})},()=>say([sysText(n,'bye')],backToField))};
   gold();if(pages.some(hasAny))say(pages,ask);else ask()}
+// 試作版219：宿屋で泊まる間の曲とスチル。曲は1回だけ流し、終わるまで（またはタップまで）暗いまま
+function innShow(L,f,done){let ended=false,t0=performance.now(),iv=null;const st=(P.stills||[]).find(x=>x.id===L.restStill);
+  if(st)stillSrc(st).then(src=>{if(!ended&&src)f.innerHTML=`<img alt="" src="${src}" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:92%;max-height:92%;opacity:0;transition:opacity .8s" onload="this.style.opacity=1">`});
+  const end=()=>{if(ended)return;ended=true;clearInterval(iv);removeEventListener('keydown',skip,true);$('#screen').removeEventListener('pointerdown',skip,true);const im=f.querySelector('img');if(im)im.style.opacity=0;setTimeout(()=>{playBgm(sceneBgm());done()},L.restBgm?300:500)};
+  const skip=e=>{if(performance.now()-t0<600)return;e.preventDefault();e.stopPropagation();end()};
+  addEventListener('keydown',skip,true);$('#screen').addEventListener('pointerdown',skip,true);
+  if(L.restBgm){const trk=(P.bgms||[]).find(b=>b.id===L.restBgm),mid=!!(trk&&trk.midi);playBgm(L.restBgm,true);iv=setInterval(()=>{const el=performance.now()-t0;if(el>180000||!trk){end();return}if(el<1200)return;if(mid?!MIDI.timer:(BGM_EL.ended||(el>6000&&BGM_EL.paused&&!BGM_EL.currentTime)))end()},250)}
+  else setTimeout(end,3000)}
 function inn(n,pages){const S=G.S,price=+n.price||0,el=$('#hud');
   const gold=()=>{el.innerHTML=J(`<span>お金</span><span>${S.gold}</span>`,`<span>돈</span><span>${S.gold}</span>`)};
   const ask=()=>{closeAll();gold();G.mode='menu';
@@ -3127,9 +3138,10 @@ function inn(n,pages){const S=G.S,price=+n.price||0,el=$('#hud');
       if(i===1){say([sysText(n,'bye')],backToField);return}
       if(S.gold<price){say([{text:sysText(n,'poor'),se:'buzzer'}],backToField);return}
       const sleep=wake=>{S.gold-=price;gold();closeAll();gold();G.mode='menu';
-      const f=$('#fade');f.classList.add('on');sfx('inn');
-      setTimeout(()=>{if(dayOn()){G.S.tod=Math.round(TOD_START[wake==='night'?'night':'morning']*dayLen());G.tintFade=null;refreshNpcs()}addDay(1);for(const a of partyActors()){if(a.hp<=0&&(a.st||[]).includes('faint'))continue;a.hp=a.maxhp;a.mp=a.maxmp;a.st=(a.st||[]).filter(id=>(stateOf(id)||{}).innNo)}{const c=cntOf();c.inn=(+c.inn||0)+1}hud();f.classList.remove('on');
-        setTimeout(()=>say([sysText(n,'rest'),...checkTitles([])],backToField),450)},900)};
+      const f=$('#fade');f.classList.add('on');const L=liveNpc(n);
+      const fin=()=>{if(dayOn()){G.S.tod=Math.round(TOD_START[wake==='night'?'night':'morning']*dayLen());G.tintFade=null;refreshNpcs()}addDay(1);for(const a of partyActors()){if(a.hp<=0&&(a.st||[]).includes('faint'))continue;a.hp=a.maxhp;a.mp=a.maxmp;a.st=(a.st||[]).filter(id=>(stateOf(id)||{}).innNo)}{const c=cntOf();c.inn=(+c.inn||0)+1}hud();f.classList.remove('on');
+        setTimeout(()=>{f.innerHTML=''},600);setTimeout(()=>say([sysText(n,'rest'),...checkTitles([])],backToField),450)};
+      if(L.restBgm||L.restStill)innShow(L,f,fin);else{sfx('inn');setTimeout(fin,900)}};
       if(dayOn()&&n.wake==='ask'){closeAll();gold();G.mode='menu';const m=$('#msg');m.innerHTML=pageHTML({text:J('いつまで休みますか？','언제까지 쉬겠습니까?')});m.hidden=false;
         menu($('#sub'),[{t:J('朝まで','아침까지')},{t:J('夜まで','밤까지')}],j=>sleep(j===1?'night':'morning'),()=>say([sysText(n,'bye')],backToField));return}
       sleep(n.wake==='night'?'night':'morning')},
