@@ -1180,7 +1180,7 @@ function npcCmdFields(a,p,self){if(!self&&(p.who==null||p.who==='')){const f=P.m
   return`<div class="row"><select ${a('who')} aria-label="NPC" style="flex:1">${self?`<option value="self"${!p.who||p.who==='self'?' selected':''}>話しかけたこのNPC</option>`:''}${opts||(self?'':'<option value="">（NPCがいません）</option>')}</select><select ${a('on')} aria-label="消す／出す"><option value="0"${p.on!==true?' selected':''}>を消す</option><option value="1"${p.on===true?' selected':''}>を出す</option></select></div>
   <p class="note" style="margin:0">消したNPCは、「出す」を使うまでずっと出てきません（マップを出入りしても同じ）。「出す」は、この命令で消したNPCと、「最初は出さない」にしたNPCを出します（出てくる条件も満たしている必要があります）。</p>`}
 // 試作版207：見た目を変える（途中で立ち絵・歩く姿・顔を差し替える。S.look[誰]={sprite,face,portrait}）。値 ''＝変えない、'-'＝最初の見た目に戻す
-function lookFields(a,p){const o=(v,l,cur)=>`<option value="${esc(v)}"${cur===v?' selected':''}>${esc(l)}</option>`,keep=cur=>o('','変えない',cur)+o('-','最初の見た目に戻す',cur);
+function lookFields(a,p){const o=(v,l,cur)=>`<option value="${esc(v)}"${cur===v?' selected':''}>${esc(l)}</option>`,keep=cur=>o('','変えない',cur)+o('<','直前の見た目に戻す',cur)+o('-','最初の見た目に戻す',cur);
   return`<div style="display:grid;gap:6px"><label>だれ<select ${a('who')}>${o('hero','主人公',p.who||'hero')}${(P.allies||[]).map(x=>o(x.id,x.name,p.who)).join('')}</select></label>
    <label>歩く姿<select ${a('sprite')}>${keep(p.sprite||'')}${spriteOpts(p.sprite&&p.sprite!=='-'?p.sprite:'__none')}</select></label>
    <label>顔<select ${a('face')}>${keep(p.face||'')}${o('none','顔なしにする',p.face)}${(P.faces||[]).map(f=>o(f.name,f.name,p.face)).join('')}</select></label>
@@ -3609,7 +3609,12 @@ function execCmd(p,next){const S=G.S;
     for(const a of L){if(p.dur==='steps'){const n=Math.max(1,+p.steps||200);a.buffs=[...(a.buffs||[]),{name:nm,fx:[{t:st,v}],steps:n}];withActor(a,applyBonus);out.push(J(`${a.name}の${nm}が${Math.abs(v)}${v>0?'上がった！':'下がった……'}（${n}歩のあいだ）`,`${a.name}의 ${nmK}${pj(nmK,'이','가')} ${Math.abs(v)} ${v>0?'올랐다!':'내려갔다……'} (${n}걸음 동안)`))}
       else{a[st]=Math.max(st==='maxhp'?1:0,(+a[st]||0)+v);if(st==='maxhp')a.hp=Math.min(a.maxhp,Math.max(1,(+a.hp||0)+Math.max(0,v)));if(st==='maxmp')a.mp=Math.min(a.maxmp,(+a.mp||0)+Math.max(0,v));out.push(J(`${a.name}の${nm}が${Math.abs(v)}${v>0?'上がった！':'下がった……'}`,`${a.name}의 ${nmK}${pj(nmK,'이','가')} ${Math.abs(v)} ${v>0?'올랐다!':'내려갔다……'}`))}}
     hud();if(p.quiet){next();return}say([{text:out.join('\n'),se:v>0?'levelup':'buzzer'}],next);return}
-  if(p.kind==='look'){const S=G.S;S.look=S.look||{};const w=p.who||'hero',L=S.look[w]=S.look[w]||{};for(const k of ['sprite','face','portrait']){const v=p[k];if(!v)continue;if(v==='-')delete L[k];else L[k]=v==='none'&&k==='face'?'':v}if(!Object.keys(L).length)delete S.look[w];hud();next();return}
+  if(p.kind==='look'){const S=G.S;S.look=S.look||{};S.lookH=S.lookH||{};const w=p.who||'hero',L=S.look[w]=S.look[w]||{},H=S.lookH[w]=S.lookH[w]||{};
+    // 試作版235：見た目ごとに履歴（H[k]＝変える前の値の山）。'<'＝直前に戻す。A→B→C（入浴）→直前＝B
+    for(const k of ['sprite','face','portrait']){const v=p[k];if(!v)continue;const st=H[k]=H[k]||[];
+      if(v==='<'){if(!st.length)continue;const pv=st.pop();if(pv==null)delete L[k];else L[k]=pv;continue}
+      st.push(k in L?L[k]:null);if(st.length>20)st.shift();if(v==='-')delete L[k];else L[k]=v==='none'&&k==='face'?'':v}
+    if(!Object.keys(L).length)delete S.look[w];hud();next();return}
   if(p.kind==='party'){const d=allyDef(p.ally);if(!d){next();return}if(p.on!==false){const r2=joinAlly(p.ally);hud();if(r2==='full'){say([J('これ以上、仲間を連れていけない。','더 이상 동료를 데려갈 수 없다.')],next);return}if(r2){next();return}say([{text:J(`${d.name}が仲間に加わった！`,`${ki(d.name)} 동료가 되었다!`),se:'levelup'}],next);return}
     if(leaveAlly(p.ally)){hud();say([J(`${d.name}が仲間から外れた。`,`${ki(d.name)} 동료에서 빠졌다.`)],next);return}next();return}
   if(p.kind==='diary'){const tx=fill(p.text||'').trim();if(tx){S.diary=S.diary||[];const M=mapById(S.map);S.diary.push({t:tx,map:M?M.name:'',min:Math.floor((+cntOf().time||0)/60)})}const L=p.quiet||!tx?[]:[{text:J('（日記に書き留めた）','(일기에 적어 두었다)'),se:'get'}];checkTitles(L);if(L.length){say(L,next);return}next();return}
