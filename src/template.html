@@ -1471,7 +1471,7 @@ const COLS={enemies:[['name','名前','text'],['atk','攻撃','num'],['def','防
   armors:[['name','名前','text'],['lock','扱い','lock'],['def','防御力','num'],['price','値段','num'],['desc','説明（40字まで）','desc'],['plusMax','強化の上限（0で強化不可）','num'],['plusStep','強化1回で上がる防御力（空欄で自動）','num'],['evolve','上限まで強化すると変わる防具','evo']],
   accs:[['name','名前','text'],['lock','扱い','lock'],['mag','魔力','num'],['price','値段','num'],['desc','説明（40字まで）','desc'],['plusMax','強化の上限（0で強化不可）','num'],['plusStep','強化1回で上がる魔力（空欄で自動）','num'],['evolve','上限まで強化すると変わる物','evo']],
   items:[['name','名前','text'],['lock','扱い','lock'],['kind','効果','ikind'],['val','数値（回復量・上がる量）','num'],['stat','上げる能力（能力値を上げるとき）','statk'],['map','見せるマップ（地図のとき）','mapsel'],['lsteps','照らす歩数（明かりのとき）','num'],['lr','明かりの半径マス（明かりのとき）','num'],['msteps','効き目の歩数（料理のとき）','num'],['cure','治す状態','state','すべて'],['price','値段','num'],['desc','説明（40字まで）','desc']],
-  weapons:[['name','名前','text'],['lock','扱い','lock'],['cat','種類','wcat'],['pow','攻撃力','num'],['elem','攻撃の属性','elem'],['price','値段','num'],['desc','説明（40字まで）','desc'],['plusMax','強化の上限（0で強化不可）','num'],['plusStep','強化1回で上がる攻撃力（空欄で自動）','num'],['evolve','上限まで強化すると変わる武器','evo']],
+  weapons:[['name','名前','text'],['lock','扱い','lock'],['cat','種類','wcat'],['pow','攻撃力','num'],['elem','攻撃の属性','elem'],['price','値段','num'],['desc','説明（40字まで）','desc'],['plusMax','強化の上限（0で強化不可）','num'],['plusStep','強化1回で上がる攻撃力（空欄で自動）','num'],['evolve','上限まで強化すると変わる武器','evo'],['sub','補助武器としても装備できる（攻撃力は足さず、特殊効果だけが乗る）','chk']],
   skills:[['name','名前','text'],['mp','MP','num'],['base','基本','num'],['rnd','乱数','num'],['mag','魔力倍率','dec'],['atkr','攻撃力倍率','dec'],['elem','属性','elem'],['cats','合う種類','cats'],['heal','効果','kind'],['all','狙う範囲（攻撃のとき）','allk'],['cure','治す状態（効果が「状態異常を治す」のとき）','state','すべて'],['cut','カットイン','cut'],['say','使ったときのメッセージ（空なら「特技名！」。{名前}＝使った人の名前。改行もできる）','longtext']]};
 function cellHTML(k,i,c,v){const a=`data-k="${k}" data-i="${i}" data-f="${c[0]}" aria-label="${c[1]}"`;
   if(c[2]==='weapon')return`<select ${a}><option value="-1">指定なし</option>${P.weapons.map((w,j)=>`<option value="${j}"${+v===j?' selected':''}>${esc(w.name)}</option>`).join('')}</select>`;
@@ -1604,6 +1604,7 @@ function renderStates(){if(!$('#stateList'))return;P.states=P.states||[];const D
       <div class="row"><label>攻撃が外れる確率%<input type="number" min="0" max="100" data-sti="${i}" data-stk="miss" value="${+x.miss||0}" style="width:6em"></label>
       <label>治療所での治療代<input type="number" min="0" data-sti="${i}" data-stk="cost" value="${+x.cost||0}" style="width:6em"></label></div>
       <div class="row"><button data-stdel2="${i}">この状態異常を消す</button></div></div></div>`).join('')}
+$('#data').addEventListener('change',e=>{const t=e.target;if(!t.dataset.fixw)return;if(t.checked)P.fixW=true;else delete P.fixW;save()});
 $('#data').addEventListener('input',e=>{const t=e.target;if(!t.dataset.pscale)return;P.player.portScale=+t.value;$('#pscV').textContent=t.value+'%';save()});
 $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!d.dyk)return;P.dying[d.dyk]=d.dyk==='name'?t.value:Math.min(99,Math.max(1,+t.value||10));save()});
 $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=P.dying;
@@ -1734,7 +1735,7 @@ function expGenHTML(){const v=expTable(XG.a,XG.r,XG.n),at=L=>L<=XG.n&&L>=2?v[L-2
   <button type="button" data-xgset="1">この式で「必要経験値」を作り直す</button></div></details>`}
 function renderDB(){applyWinTheme();renderTowns();renderRecipes();renderEffects();renderReadSkins();renderDocs();renderBgm();renderStates();renderTiles();renderBbg();renderVehicles();renderVars();renderTitles();renderQuests();renderAllies();renderSE();renderEvents();renderFaces();renderSprites();renderEnemy();renderRec('items',$('#tItems'));renderRec('armors',$('#tArmors'));renderRec('accs',$('#tAccs'));renderRec('weapons',$('#tWeapons'));renderRec('skills',$('#tSkills'));
   const pl=[['str','力'],['vit','耐久'],['spd','速さ'],['mag','魔力'],['hp','最大HP'],['mp','最大MP'],['gold','所持金']];
-  $('#kPlayer').innerHTML=`<label>名前<input data-ps="name" value="${esc(P.player.name)}"></label><label>顔<select data-ps="face"><option value=""${P.player.face===''?' selected':''}>なし</option>${faceNames().map(n=>`<option value="${esc(n)}"${(P.player.face??'沙知')===n?' selected':''}>${esc(n)}</option>`).join('')}</select></label><label>見た目<select data-ps="sprite">${spriteOpts(P.player.sprite)}</select></label>`+
+  $('#kPlayer').innerHTML=`<label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-fixw="1"${P.fixW?' checked':''}>主人公の武器を固定する（外せない・売れない・捨てられない。鍛冶屋で鍛えて育てる）</label><label>名前<input data-ps="name" value="${esc(P.player.name)}"></label><label>顔<select data-ps="face"><option value=""${P.player.face===''?' selected':''}>なし</option>${faceNames().map(n=>`<option value="${esc(n)}"${(P.player.face??'沙知')===n?' selected':''}>${esc(n)}</option>`).join('')}</select></label><label>見た目<select data-ps="sprite">${spriteOpts(P.player.sprite)}</select></label>`+
     pl.map(([k,l])=>`<label>${l}<input type="number" data-p="${k}" value="${esc(P.player[k])}"></label>`).join('')+`<label>会心率（%・ふつうは5）<input type="number" min="0" max="100" data-p="crit" value="${P.player.crit??5}"></label>`+
     `<div class="pport"><span class="note" style="margin:0">全身絵</span>${asset(P.player.portrait)?`<img alt="" src="${asset(P.player.portrait)}">`:'<span class="note" style="margin:0">なし</span>'}<div class="row" style="gap:4px"><button data-pimg="1">読込</button>${P.player.portrait?'<button data-pimgdel="1">外す</button>':''}</div><label style="font-size:13px;color:var(--dim)">状態の窓での大きさ <b id="pscV">${+P.player.portScale||100}%</b><input type="range" min="40" max="100" step="5" data-pscale="1" value="${+P.player.portScale||100}"></label></div>`+
     `<label>初期の道具<select data-p="item"><option value="-1">なし</option>${P.items.map((it,j)=>`<option value="${j}"${+P.player.item===j?' selected':''}>${esc(it.name)}</option>`).join('')}</select></label>`+
@@ -2656,7 +2657,7 @@ const FXT=[['pre','先制攻撃の確率 +%'],['noamb','奇襲されない',0],[
 const FXN=Object.fromEntries(FXT.map(x=>[x[0],x]));
 function applyBonus(){const S=G.S;if(!S)return;S.bonus=S.bonus||{};for(const k of ['str','vit','spd','mag','maxhp','maxmp']){const want=fxSum(k),had=+S.bonus[k]||0;if(want===had)continue;const d=want-had;S[k]=(+S[k]||0)+d;S.bonus[k]=want;
   if(k==='maxhp'){S.hp=Math.max(d>0?1:0,Math.min(S.maxhp,S.hp+(d>0?d:0)));if(S.hp<1&&S.maxhp>0)S.hp=1}if(k==='maxmp')S.mp=Math.max(0,Math.min(S.maxmp,S.mp+(d>0?d:0)))}}
-function gearOn(){return G.S?[W(),AR(),AC(),G.S.__view?null:curTitle(),G.S.meal&&G.S.meal.steps>0?G.S.meal:null,...(G.S.buffs||[]).filter(b=>b&&b.steps>0)].filter(Boolean):[]}
+function gearOn(){return G.S?[W(),AR(),AC(),SubW(),G.S.__view?null:curTitle(),G.S.meal&&G.S.meal.steps>0?G.S.meal:null,...(G.S.buffs||[]).filter(b=>b&&b.steps>0)].filter(Boolean):[]}
 function fxText(f){const d=FXN[f.t];if(!d)return'';let b=KO()&&FXT_KO[f.t]?FXT_KO[f.t]:d[1].split(/[ （]/)[0];if(f.s)b=(f.t==='astate'?((stateOf(f.s)||{}).name||''):f.s)+'：'+b;if(d[2]===0)return b;const v=+f.v||0;return`${b}${v>=0?'+':''}${v}${/%/.test(d[1])?'%':''}`}
 function mealText(m){return (m.fx||[]).map(fxText).filter(Boolean).join('・')}
 function fxList(t){const o=[];for(const g of gearOn())for(const f of g.fx||[])if(f.t===t)o.push(f);return o}
@@ -2670,7 +2671,7 @@ function stFlag(f){const S=G.S;return S?(S.st||[]).map(stateOf).find(x=>x&&x[f])
 function statMul(){const S=G.S;let m=100;for(const id of (S&&S.st)||[]){const x=stateOf(id);if(x&&x.weak!=null&&x.weak!==''&&+x.weak<m)m=+x.weak}return Math.max(0,m/100*(1+fxSum('stat')/100))}
 const spdT=()=>Math.floor(G.S.spd*statMul());
 function dying(){const S=G.S,D=P.dying;return !!(S&&D&&D.on!==false&&S.hp>0&&S.hp<=S.maxhp*(+D.pct||0)/100)}
-const PERS=new Set(['name','lv','exp','str','vit','spd','mag','maxhp','maxmp','hp','mp','weapon','armor','acc','skills','st','bonus','ally','meal','buffs']);
+const PERS=new Set(['name','lv','exp','str','vit','spd','mag','maxhp','maxmp','hp','mp','weapon','armor','acc','sub','skills','st','bonus','ally','meal','buffs']);
 const heroS=()=>G.S&&G.S.__view?G.S.__hero:G.S;
 function memView(m){const H=heroS();return new Proxy(H,{get:(t,k)=>k==='__view'?true:k==='__hero'?t:k==='__m'?m:PERS.has(k)?m[k]:t[k],set:(t,k,v)=>{if(PERS.has(k))m[k]=v;else t[k]=v;return true}})}
 function restoreHero(){if(G.S&&G.S.__view)G.S=G.S.__hero}
@@ -2860,7 +2861,7 @@ function placePort(el,im,ps){const W=el.clientWidth,H=el.clientHeight,em=parseFl
 function status(){const S=G.S,el=$('#stat');el.classList.remove('dy');applyBonus();
   const pages=[
     {title:J('基本','기본'),rows:[[J('名前','이름'),S.name],...(!S.__view&&titleOf()?[[J('称号','칭호'),titleOf()]]:[]),[J('状態','상태'),[...(dying()?[P.dying.name||J('瀕死','빈사')]:[]),...(S.st||[]).map(id=>(stateOf(id)||{}).name)].filter(Boolean).join('・')||J('正常','정상')],[J('レベル','레벨'),S.lv],['HP',`${S.hp}/${S.maxhp}`],['MP',`${S.mp}/${S.maxmp}`],[J('経験値','경험치'),S.exp],[J('お金','돈'),S.gold],...(!S.__view&&(P.fame||{}).show!==false?[[fameName(),+S.fame||0]]:[]),...((S.buffs||[]).length?[[J('強化','강화'),S.buffs.map(b=>`${b.name}${(b.fx[0]||{}).v>0?'+':''}${(b.fx[0]||{}).v}(${b.steps})`).join(' ')]]:[]),...(S.meal&&S.meal.steps>0?[[J('料理','요리'),J(`${S.meal.name}（残り${S.meal.steps}歩）`,`${S.meal.name} (남은 ${S.meal.steps}걸음)`)]]:[]),...(!S.__view&&CL().on?[[craftLabel(),craftLvNow()>=(+CL().max||10)?J(`Lv${craftLvNow()}（最大）`,`Lv${craftLvNow()} (최대)`):J(`Lv${craftLvNow()}（あと${Math.max(0,craftExpNeed(craftLvNow())-(+S.craftExp||0))}）`,`Lv${craftLvNow()} (앞으로 ${Math.max(0,craftExpNeed(craftLvNow())-(+S.craftExp||0))})`)]]:[])]},
-    {title:J('能力・装備','능력・장비'),rows:[[J('力','힘'),Math.floor(S.str*statMul())],[J('耐久','내구'),Math.floor(S.vit*statMul())],[J('速さ','민첩'),spdT()],[J('魔力','마력'),magT()],[J('攻撃力','공격력'),atk()],[J('防御力','방어력'),def()],[J('武器','무기'),W().name],[J('防具','방어구'),AR().name],[J('装飾','장신구'),AC().name]]}];
+    {title:J('能力・装備','능력・장비'),rows:[[J('力','힘'),Math.floor(S.str*statMul())],[J('耐久','내구'),Math.floor(S.vit*statMul())],[J('速さ','민첩'),spdT()],[J('魔力','마력'),magT()],[J('攻撃力','공격력'),atk()],[J('防御力','방어력'),def()],[J('武器','무기'),W().name],[J('防具','방어구'),AR().name],[J('装飾','장신구'),AC().name],...(subOK()?[[J('補助','보조'),SubW()?SubW().name:J('なし','없음')]]:[])]}];
   let pg=0;
   const ps=(+P.player.portScale||100)/100;
   const show=()=>{const p=pages[pg];
@@ -2881,7 +2882,10 @@ const plusMax=(t,x)=>x?(x.plusMax==null||x.plusMax===''?10:+x.plusMax):0;
 const plusStep=(t,x)=>x?(+x.plusStep>0?+x.plusStep:Math.max(1,Math.round((+x[PSTAT[t]]||0)/10))):0;
 function plusBonus(t){const S=G.S;if(!S)return 0;const g=GEAR[t],i=S[g.eq];if(!i)return 0;const x=P[g.list][i];return (+((S.plus||{})[t+i])||0)*plusStep(t,x)}
 const allGear=()=>Object.keys(GEAR).flatMap(t=>gearOf(t).map(i=>t+i));
-const isEq=k=>isGear(k)&&G.S[GEAR[k[0]].eq]===+k.slice(1);
+const isEq=k=>isGear(k)&&(G.S[GEAR[k[0]].eq]===+k.slice(1)||(k[0]==='w'&&+G.S.sub>0&&+G.S.sub===+k.slice(1)));
+// 試作版223：補助武器（S.sub＝武器の番号）。攻撃力は足さず、特殊効果（力＋など）だけが乗る。主武器の固定（P.fixW、主人公だけ）
+const subOK=()=>(P.weapons||[]).some(w=>w&&w.sub);
+const SubW=()=>{const S=G.S,i=+(S&&S.sub)||0;return i&&P.weapons[i]&&P.weapons[i].sub&&i!==S.weapon?P.weapons[i]:null};
 const gearLabel=k=>(isEq(k)?'＊':'')+keyName(k);
 const bagKinds=()=>bagList().length+allGear().filter(k=>!isEq(k)).length;
 // 手に入れられるか：''＝可、'have'＝同じ武器を持っている、'full'＝99個、'bagfull'＝種類の上限
@@ -3000,7 +3004,12 @@ function equip(inBattle,slot=0){const S=G.S,el=$('#hud');
   const types=Object.keys(GEAR),slotT=t=>`${GEAR[t].label}：${keyName(t+S[GEAR[t].eq])}`;
   const back=()=>{closeAll();hud();if(inBattle)battleMenu();else fieldMenu()};
   if(!inBattle)$('#menu').hidden=true;$('#desc').hidden=true;
-  menu($('#sub'),types.map(t=>({t:slotT(t)})),j=>{const t=types[j],g=GEAR[t];
+  const hasSub=subOK(),subT=()=>J('補助：','보조: ')+(SubW()?SubW().name:J('なし','없음'));
+  menu($('#sub'),[...types.map(t=>({t:slotT(t)})),...(hasSub?[{t:subT()}]:[])],j=>{
+    if(j===types.length){const ids=[0,...gearOf('w').filter(i=>P.weapons[i]&&P.weapons[i].sub&&i!==S.weapon)],label=i=>(i&&i===+S.sub?'＊':'　')+(i?keyName('w'+i):J('なし','없음'));
+      const w=menu($('#sub'),ids.map(i=>({t:label(i),key:i?'w'+i:''})),k=>{const i=ids[k];S.sub=i===+S.sub?0:i;w.items.forEach((it,q)=>it.t=label(ids[q]));w.render();showAD()},()=>{equip(inBattle,j)},Math.max(0,ids.indexOf(+S.sub||0)));return}
+    const t=types[j],g=GEAR[t];
+    if(t==='w'&&P.fixW&&!S.__view){say([{text:J(`${keyName('w'+S.weapon)}は${S.name}の分身のような武器だ。\n手放すことはできない。`,`${keyName('w'+S.weapon)}${pj(keyName('w'+S.weapon),'은','는')} ${S.name}의 분신 같은 무기다.\n손에서 놓을 수 없다.`),se:'buzzer'}],()=>equip(inBattle,j));return}
     // 持っている物だけ。同じ物をもう一度選ぶと外す
     const others=partyActors().filter(a=>a.ally!==S.ally).map(a=>a[g.eq]).filter(Boolean),ids=[0,...gearOf(t).filter(i=>i===S[g.eq]||!others.includes(i))],label=i=>(i===S[g.eq]?'＊':'　')+(i?keyName(t+i):(P[g.list][i]||{}).name);
     const w=menu($('#sub'),ids.map(i=>({t:label(i),key:t+i})),k=>{const i=ids[k],cur=P[g.list][S[g.eq]];
