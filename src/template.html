@@ -1838,12 +1838,14 @@ function renderVehicles(){const el=$('#vehList');if(!el)return;P.vehicles=P.vehi
     <div class="f"><label>名前<input ${a('name')} value="${esc(v.name)}"></label>
       <div class="row"><span class="note" style="margin:0">最初の場所：${esc(m?m.name:'？')}（${+v.x||0}, ${+v.y||0}）</span><button data-vpick="${i}">場所を選ぶ</button></div>
       <label>出てくる条件<select ${a('cond')}>${condOpts(condVal(v.cond))}</select></label>
+      <label>大きさ<select ${a('size')}>${[[1,'1マス'],[1.5,'1.5マス'],[2,'2マス'],[3,'3マス']].map(([z,l])=>`<option value="${z}"${(+v.size||1)===z?' selected':''}>${l}</option>`).join('')}</select></label>
+      <p class="note" style="margin:0">${v.frames===8?'8コマの絵：向きと揺れが動きます。':'1枚の絵。正面2・左2・右2・後ろ2を横に並べた8コマの絵を読み込むと、進む向きに合わせて変わり、ゆらゆら揺れます。'}大きくすると、足元のマスを中心に描きます（当たりは1マスのまま）。</p>
       <label>乗っている間の主人公<select ${a('show')}><option value="half"${(v.show||'half')==='half'?' selected':''}>上半身だけ見せる（船に乗っている感じ）</option><option value="hide"${v.show==='hide'?' selected':''}>隠す（乗り物だけ見せる）</option><option value="full"${v.show==='full'?' selected':''}>そのまま見せる</option></select></label>
       <div class="row"><label>敵と出会う確率（歩く時の%）<input type="number" min="0" ${a('enc')} value="${v.enc==null?50:+v.enc}" style="width:6em"></label>
       <label>乗っている間のBGM<select ${a('bgm')}><option value="">マップの曲のまま</option>${(P.bgms||[]).map(b=>`<option value="${esc(b.id)}"${v.bgm===b.id?' selected':''}>${esc(b.name)}</option>`).join('')}</select></label></div>
       <span class="note" style="margin:0">通れるタイル</span><div class="skc">${P.tiles.map((t,j)=>`<label><input type="checkbox" data-vtile="${i}|${j}"${(v.tiles||[]).includes(j)?' checked':''}>${j}：${esc(t.n)}</label>`).join('')}</div>
       <div class="row"><button data-vdel="${i}">この乗り物を消す</button></div></div></div>`}).join(''):'<p class="note" style="margin:0">まだありません。</p>';
-  P.vehicles.forEach((v,i)=>{const c=document.querySelector(`[data-vpv="${i}"]`);if(!c)return;const g=c.getContext('2d'),im=vehImg(v),d=()=>{g.clearRect(0,0,64,64);try{g.drawImage(im,0,0,64,64)}catch(e){}};if(im.complete===false)im.onload=d;d()})}
+  P.vehicles.forEach((v,i)=>{const c=document.querySelector(`[data-vpv="${i}"]`);if(!c)return;const g=c.getContext('2d'),im=vehImg(v),d=()=>{g.clearRect(0,0,64,64);try{const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;if(v.frames===8)g.drawImage(im,0,0,iw/8,ih,0,0,64,64);else g.drawImage(im,0,0,64,64)}catch(e){}};if(im.complete===false)im.onload=d;d()})}
 let vehImgFor=-1;
 $('#vehAdd').onclick=()=>{P.vehicles=P.vehicles||[];const water=P.tiles.map((t,i)=>/水|海|川|湖/.test(t.n)?i:-1).filter(i=>i>=0);
   P.vehicles.push({id:'vh'+Date.now().toString(36),name:'船',img:'',tiles:water,enc:50,bgm:'',cond:null,map:ED,x:0,y:0});save();renderVehicles();drawMap()};
@@ -1856,8 +1858,16 @@ $('#vehList').addEventListener('click',e=>{const b=e.target.closest('button');if
   else if(d.vimgdel!=null){const v=P.vehicles[+d.vimgdel];if(v.img)dropAsset(v.img);v.img='';save();renderVehicles();drawMap()}
   else if(d.vdel!=null){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='本当に消す？';return}const v=P.vehicles.splice(+d.vdel,1)[0];if(v&&v.img)dropAsset(v.img);save();renderVehicles();drawMap()}});
 $('#vehFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||vehImgFor<0)return;const im=await load(await readFile(f));if(!im)return;
-  const c=document.createElement('canvas');c.width=c.height=T;const k=Math.min(T/im.width,T/im.height);c.getContext('2d').drawImage(im,(T-im.width*k)/2,T-im.height*k,im.width*k,im.height*k);
-  const v=P.vehicles[vehImgFor];if(v.img)dropAsset(v.img);v.img=putAsset(c.toDataURL('image/png'));save();renderVehicles();drawMap()};
+  const v=P.vehicles[vehImgFor];let c;
+  if(im.width>=im.height*4){c=vehSheet8(im);v.frames=8}else{c=document.createElement('canvas');c.width=c.height=T;const k=Math.min(T/im.width,T/im.height);c.getContext('2d').drawImage(im,(T-im.width*k)/2,T-im.height*k,im.width*k,im.height*k);delete v.frames}
+  if(v.img)dropAsset(v.img);v.img=putAsset(c.toDataURL('image/png'));save();renderVehicles();drawMap()};
+// 試作版203：乗り物の8コマ（正面2・左2・右2・後ろ2を横に並べた1枚）。コマごとに中身を切り出し、同じ縮尺で128×128のマスに下ぞろえ
+function vehSheet8(im){const W=im.width,H=im.height,sw=W/8,src=document.createElement('canvas');src.width=W;src.height=H;const sg=src.getContext('2d');sg.drawImage(im,0,0);
+  const d=sg.getImageData(0,0,W,H).data,opaque=d[3]>250&&d[(W*H-1)*4+3]>250;
+  if(opaque){for(let i=0;i<d.length;i+=4)if(d[i]>238&&d[i+1]>238&&d[i+2]>238)d[i+3]=0;sg.putImageData(new ImageData(d,W,H),0,0)}
+  const box=[];for(let f=0;f<8;f++){let x0=1e9,y0=1e9,x1=-1,y1=-1;const a=Math.floor(f*sw),b=Math.floor((f+1)*sw);for(let y=0;y<H;y++)for(let x=a;x<b;x++)if(d[(y*W+x)*4+3]>24){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}box.push(x1<0?[a,0,b-1,H-1]:[x0,y0,x1,y1])}
+  const C=128,mx=Math.max(...box.map(q=>Math.max(q[2]-q[0]+1,q[3]-q[1]+1))),k=C/mx,c=document.createElement('canvas');c.width=C*8;c.height=C;const g=c.getContext('2d');g.imageSmoothingQuality='high';
+  box.forEach((q,f)=>{const w=q[2]-q[0]+1,h=q[3]-q[1]+1;g.drawImage(src,q[0],q[1],w,h,f*C+(C-w*k)/2,C-h*k,w*k,h*k)});return c}
 function bbgById(id){return (P.bbgs||[]).find(b=>b.id===id)}
 function bbgOpts(v,none){return `<option value="">${none}</option>`+(P.bbgs||[]).map(b=>`<option value="${esc(b.id)}"${v===b.id?' selected':''}>${esc(b.name)}</option>`).join('')}
 function renderBbg(){const L=$('#bbgList');if(!L)return;P.bbgs=P.bbgs||[];
@@ -2515,7 +2525,10 @@ function defaultBoat(){const c=document.createElement('canvas');c.width=c.height
   g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=2;g.beginPath();g.moveTo(2,58);g.quadraticCurveTo(32,50,62,58);g.stroke();return c}
 function vehImg(v){const src=asset(v.img);const key=v.img||'default';if(VEH_IMG[key])return VEH_IMG[key];if(!src)return VEH_IMG.default=VEH_IMG.default||defaultBoat();
   const im=new Image();im.src=src;VEH_IMG[key]=im;return im}
-function drawVeh(g,v,px,py){const im=vehImg(v);if(im.width||im.naturalWidth)g.drawImage(im,px,py,T,T)}
+function drawVeh(g,v,px,py,dir=0,part=0){const im=vehImg(v),iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;if(!iw)return;const z=Math.max(1,Math.min(3,+v.size||1)),w=T*z,x=px-(w-T)/2,y=py+T-w;
+  let sx=0,sW=iw;if(v.frames===8){sW=iw/8;sx=(dir*2+(Math.floor(performance.now()/450)%2))*sW}
+  if(part){const r=.47;g.drawImage(im,sx,ih*(1-r),sW,ih*r,x,y+w*(1-r),w,w*r)}else g.drawImage(im,sx,0,sW,ih,x,y,w,w)}
+function vehDir(v){const p=G.S&&G.S.veh&&G.S.veh[v.id];return p&&p.dir!=null?+p.dir:0}
 function free(x,y,self){const t=tileAt(x,y);const S0=G.S;
   if(S0&&self===S0){if(S0.ride){const v=vehById(S0.ride);if(t<0)return false;if(!(v&&(v.tiles||[]).includes(t))&&!(TILES[t]||{}).w)return false;if(vehAt(x,y))return false;const n=npcAt(x,y);return !n}
     if(t>=0&&vehAt(x,y)){const n=npcAt(x,y);return !n}}
@@ -3279,7 +3292,7 @@ function fxCmd(p,next){const d=$('#dark');
   if(p.fx==='shake'){const g=$('#gc');g.classList.remove('shake');void g.offsetWidth;g.classList.add('shake');sfx('damage');setTimeout(()=>{g.classList.remove('shake');next()},470);return}
   setTimeout(next,Math.max(0,Math.min(10,+p.sec||1))*1000)}
 // ---- 場所移動：暗転してマップを切り替える
-function warpTo(to,done){const S=G.S,d=mapById(to.map);if(!d){done&&done();return}if(S.ride){S.veh=S.veh||{};S.veh[S.ride]={map:S.map,x:S.x,y:S.y};S.ride=null}if(d.id!==S.map)G.bgmOverride=null;G.held=-1;const prev=G.mode;G.mode='warp';sfx('warp');
+function warpTo(to,done){const S=G.S,d=mapById(to.map);if(!d){done&&done();return}if(S.ride){S.veh=S.veh||{};S.veh[S.ride]={map:S.map,x:S.x,y:S.y,dir:S.dir};S.ride=null}if(d.id!==S.map)G.bgmOverride=null;G.held=-1;const prev=G.mode;G.mode='warp';sfx('warp');
   const f=$('#fade');f.classList.add('on');
   setTimeout(()=>{S.map=d.id;S.x=Math.max(0,Math.min(d.map.w-1,+to.x||0));S.y=Math.max(0,Math.min(d.map.h-1,+to.y||0));S.mv=null;G.ver=-1;sync();draw();f.classList.remove('on');
     setTimeout(()=>{G.mode=prev==='warp'?'walk':prev;if(G.mode!=='walk'&&!top())G.mode='walk';done&&done()},300)},420)}
@@ -3373,7 +3386,7 @@ function runEvent(ev){const S=G.S;let stopped=false;closeAll();cutTok++;$('#evcu
 function mealStep(){const out=[];for(const a of partyActors()){const m=a&&a.meal;if(!m||!(m.steps>0))continue;m.steps--;if(m.steps<=0){a.meal=null;withActor(a,applyBonus);out.push(J(`${a.name}の${m.name}の効果が切れた。`,`${a.name}의 ${m.name} 효과가 끝났다.`))}}if(out.length)hud();return out}
 function afterStep(){stepStates();{const S=G.S,L=[...(G.mealMsg||[]),...mealStep()];G.mealMsg=null;if(L.length){if(RM().warps.some(p=>p.x===S.x&&p.y===S.y))G.mealMsg=L;else{G.held=-1;say(L,backToField);return}}}{const S=G.S;if(S.light&&S.light.steps>0&&!S.tint&&baseTint()){S.light.steps--;if(S.light.steps<=0){const nm=S.light.name||J('明かり','불빛');S.light=null;G.held=-1;say([J(`${nm}の火が消えた。`,`${nm}의 불이 꺼졌다.`)],backToField);return}}}if(mapDay()){const S=G.S,a=curTod();S.tod=((+S.tod||0)+1)%dayLen();if(!S.tod)addDay(1);if(curTod()!==a){G.tintFade={from:tintRGB(a==='day'?null:TOD_TINT[a]),t0:performance.now(),dur:3000};refreshNpcs()}}const S=G.S,M=RM(),m=M.map,z=m.z[S.y*m.w+S.x],pool=P.enemies.filter(e=>+e.zone===z&&enemyTodOK(e));{const c=cntOf();c.steps=(+c.steps||0)+1}
   S.veh=S.veh||{};
-  if(S.ride){const v=vehById(S.ride),t=m.t[S.y*m.w+S.x];if(!v){S.ride=null}else if(!(v.tiles||[]).includes(t)){const f=G.stepFrom||{x:S.x,y:S.y};S.veh[v.id]={map:S.map,x:f.x,y:f.y};S.ride=null;playBgm(sceneBgm())}else S.veh[v.id]={map:S.map,x:S.x,y:S.y}}
+  if(S.ride){const v=vehById(S.ride),t=m.t[S.y*m.w+S.x];if(!v){S.ride=null}else if(!(v.tiles||[]).includes(t)){const f=G.stepFrom||{x:S.x,y:S.y};S.veh[v.id]={map:S.map,x:f.x,y:f.y,dir:S.dir};S.ride=null;playBgm(sceneBgm())}else S.veh[v.id]={map:S.map,x:S.x,y:S.y}}
   else{const v=vehAt(S.x,S.y);if(v){S.ride=v.id;S.veh[v.id]={map:S.map,x:S.x,y:S.y};playBgm(sceneBgm())}}
   const rv=S.ride&&vehById(S.ride);
   const wp=!rv&&M.warps.find(p=>p.x===S.x&&p.y===S.y);if(wp&&wp.town&&townDest(wp.town)){warpTo(townDest(wp.town));return}if(wp&&mapById(wp.to.map)){warpTo(wp.to);return}
@@ -3435,12 +3448,12 @@ function drawField(){if(!TC.length)return;const NOW=performance.now();const S=G.
   const x0=Math.floor(cx),y0=Math.floor(cy);
   for(let y=y0;y<=y0+VH;y++)for(let x=x0;x<=x0+VW;x++){const t=animTile(tileAt(x,y),NOW);if(t>=0){const c=TC[t]||TC[0];gg.drawImage(c.base||c,Math.round((x-cx)*T),Math.round((y-cy)*T))}}
   for(let y=y0;y<=y0+VH+1;y++)for(let x=x0-1;x<=x0+VW+1;x++){const t=animTile(tileAt(x,y),NOW),c=t>=0&&TC[t];if(c&&c.ov&&!c.top){gg.imageSmoothingEnabled=false;gg.drawImage(c.ov.im,Math.round((x-cx)*T)+c.ov.dx,Math.round((y-cy)*T)+c.ov.dy,c.ov.w,c.ov.w)}}
-  for(const v of P.vehicles||[]){if(v.id===S.ride||!vehShown(v))continue;const p=vehPos(v);if(p.map!==S.map)continue;drawVeh(gg,v,Math.round((p.x-cx)*T),Math.round((p.y-cy)*T))}
+  for(const v of P.vehicles||[]){if(v.id===S.ride||!vehShown(v))continue;const p=vehPos(v);if(p.map!==S.map)continue;drawVeh(gg,v,Math.round((p.x-cx)*T),Math.round((p.y-cy)*T),vehDir(v))}
   const rv=S.ride&&vehById(S.ride),rx=Math.round((px-cx)*T),ry=Math.round((py-cy)*T);
   const ents=[...G.npcs.map(n=>({e:n,id:n.sprite})),...(rv?[]:[{e:S,id:leaderSprite()}])].map(o=>({...o,p:pos(o.e)})).sort((a,b)=>a.p[1]-b.p[1]);
-  if(rv){const sh=rv.show||'half';if(sh==='full'){drawVeh(gg,rv,rx,ry);drawChar(gg,leaderSprite(),S.dir,0,rx,ry)}
-    else if(sh==='half'){drawVeh(gg,rv,rx,ry);gg.save();gg.beginPath();gg.rect(rx-T,ry-T,T*3,T*1.62);gg.clip();drawChar(gg,leaderSprite(),S.dir,0,rx,ry-Math.round(T*.06));gg.restore();const im=vehImg(rv),iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;if(iw)gg.drawImage(im,0,ih*.53,iw,ih*.47,rx,ry+T*.53,T,T*.47)}
-    else drawVeh(gg,rv,rx,ry)}
+  if(rv){const sh=rv.show||'half';if(sh==='full'){drawVeh(gg,rv,rx,ry,S.dir);drawChar(gg,leaderSprite(),S.dir,0,rx,ry)}
+    else if(sh==='half'){drawVeh(gg,rv,rx,ry,S.dir);const up=Math.round((Math.max(1,Math.min(3,+rv.size||1))-1)*T*.53);gg.save();gg.beginPath();gg.rect(rx-T,ry-T-up,T*3,T*1.62);gg.clip();drawChar(gg,leaderSprite(),S.dir,0,rx,ry-up-Math.round(T*.06));gg.restore();drawVeh(gg,rv,rx,ry,S.dir,1)}
+    else drawVeh(gg,rv,rx,ry,S.dir)}
   for(const o of ents)drawNpc(gg,o.e===S?null:o.e,o.id,o.e.dir,bigN(o.e===S?null:o.e)>1?0:frame(o.e),Math.round((o.p[0]-cx)*T),Math.round((o.p[1]-cy)*T));
   for(let y=y0;y<=y0+VH+1;y++)for(let x=x0-1;x<=x0+VW+1;x++){const t=animTile(tileAt(x,y),NOW),c=t>=0&&TC[t];if(!c||!c.top)continue;const X=Math.round((x-cx)*T),Y=Math.round((y-cy)*T);gg.imageSmoothingEnabled=false;if(c.ov)gg.drawImage(c.ov.im,X+c.ov.dx,Y+c.ov.dy,c.ov.w,c.ov.w);else gg.drawImage(c.top,X,Y)}
   // 屋根：主人公が屋根の下にいれば、そこからつながる屋根は描かない（中が見える）
