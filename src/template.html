@@ -434,6 +434,7 @@ td input[type=color]{min-width:48px;padding:2px}
 #menu{right:2%;top:3%;min-width:22%}#menu.two .lst{display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--rows),auto);column-gap:.2em}#menu.two .scu,#menu.two .scd{display:none}#menu.two .opt{line-height:1.5;padding-right:.6em}
 #sub{left:2%;top:26%;min-width:30%}.lst{overflow:auto;position:relative;scrollbar-width:none}.lst::-webkit-scrollbar{display:none}
 #msg{left:2%;right:2%;bottom:3%;min-height:30%}
+#msgName{padding:.15em .9em;line-height:1.4;z-index:2;white-space:nowrap;max-width:60%;overflow:hidden;text-overflow:ellipsis}#msg[hidden]+#msgName{display:none!important}
 #msg.fix{min-height:0;height:calc(max(var(--ml,3) * 1.6em, var(--fh,0px)) + 2 * clamp(6px,1.6vw,14px) + 4px);overflow:hidden}#msg.fix.hasf{--fh:clamp(52px,14.5vw,124px)}
 #readw,.rdpv{position:absolute;left:9%;right:9%;top:5%;bottom:5%;z-index:30;display:flex;flex-direction:column;padding:4% 6%;font-size:clamp(12px,2.3vw,19px);line-height:1.75;box-shadow:0 6px 24px rgba(0,0,0,.6)}
 #readw[hidden],.rdpv[hidden]{display:none}#readw .rt,.rdpv .rt{text-align:center;font-size:1.15em;margin-bottom:.6em;letter-spacing:.08em}#readw .rb,.rdpv .rb{flex:1;white-space:pre-wrap;overflow:hidden}#readw .rp,.rdpv .rp{text-align:right;font-size:.8em;opacity:.75}
@@ -522,7 +523,7 @@ td input[type=color]{min-width:48px;padding:2px}
       <div class="gw" id="menu" hidden></div>
       <div class="gw" id="sub" hidden></div>
       <div class="gw" id="stat" hidden></div>
-      <div class="gw" id="msg" hidden></div>
+      <div class="gw" id="msg" hidden></div><div class="gw" id="msgName" hidden></div>
       <div class="gw" id="desc" hidden></div>
       <div id="mapView" hidden><div class="mvh"><span id="mvName"></span><span id="mvNote"></span></div><canvas id="mvc"></canvas></div><div class="gw" id="title" hidden><div class="tt" id="ttName"></div><div id="ttMenu"></div></div>
       <div id="fade"></div>
@@ -1227,13 +1228,14 @@ const NPC_TYPES={
       wdNone:['何も預けていないとき','まだ何も預かっておらんよ。'],have:['同じ武器を持っているとき','同じ物をもう持っておるようじゃな。'],
       full:['持ちきれないとき','それ以上は持ちきれんじゃろう。'],bye:['帰るとき','またいつでも来るがよい。']}}};
 // 種類ごとのシステムメッセージ。NPCで書き換えていればそれを、なければ標準を使う
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.namebox){if(t.checked)delete P.nameBox;else P.nameBox=false;save()}});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.mfix)return;P.msgFix=P.msgFix||{};if(t.dataset.mfix==='on')P.msgFix.on=t.checked;else P.msgFix.lines=+t.value;save()});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.glang)return;if(t.value)P.lang=t.value;else delete P.lang;save();G.ver=-1});
 const SYS_KO={"inn.ask": "하룻밤에 {値段} 냥입니다.\n묵고 가시겠습니까?", "inn.poor": "어머, 숙박비가 모자라시네요.", "inn.rest": "푹 쉬었다.\nHP와 MP가 완전히 회복되었다.", "inn.bye": "또 오시기를 기다리겠습니다.", "clinic.menu": "어디를 봐 드릴까요?", "clinic.none": "어디도 아픈 데가 없는 것 같군요.\n몸조심하세요.", "clinic.poor": "치료비가 모자라는 것 같군요.", "clinic.done": "{状態}을(를) 고쳤습니다.\n몸조심하세요.", "clinic.bye": "몸조심하세요.", "smith.menu": "무엇을 단련할까?", "smith.ask": "{品物}을(를) 단련하려면\n{値段}냥과 {集める物} {数}개다. 괜찮나?", "smith.done": "좋아, 완성됐다!", "smith.max": "그건 더 이상 단련할 수 없어.", "smith.poor": "{集める物}이나 돈이 모자라는군.", "smith.none": "단련할 수 있는 물건을 가지고 있지 않은 것 같군.", "smith.evolve": "이, 이럴 수가……!\n{品物}이(가) 다시 태어났다!", "smith.bye": "또 와라.", "exchange.menu": "{集める物}을(를) {数}장 가지고 계시네요.\n무엇과 교환하시겠어요?", "exchange.ask": "{品物}은(는) {値段}장입니다.\n교환하시겠어요?", "exchange.done": "자, 여기 있습니다!", "exchange.poor": "{集める物}이(가) 모자라는 것 같네요.", "exchange.none": "지금은 교환할 수 있는 경품이 없습니다.", "exchange.have": "그건 이미 가지고 계시네요.", "exchange.full": "더 이상은 가질 수 없겠네요.", "exchange.bagfull": "어머, 소지품이 가득 찬 것 같네요.", "exchange.bye": "또 모아 오세요.", "shop.menu": "무엇을 도와드릴까요?", "shop.buyList": "어느 것으로 하시겠어요?", "shop.buyAsk": "{品物}은(는) {値段}입니다.\n사시겠어요?", "shop.bought": "감사합니다!", "shop.poor": "어머, 돈이 모자라시네요.", "shop.have": "그건 이미 가지고 계시네요.", "shop.full": "더 이상은 가질 수 없겠네요.", "shop.bagfull": "어머, 소지품이 가득 찬 것 같네요.", "shop.empty": "공교롭게도 지금은 팔 물건이 없습니다.", "shop.sellList": "어느 것을 파시겠어요?", "shop.sellAsk": "{品物}이라면 {値段}에 사 드리겠습니다.\n파시겠어요?", "shop.sold": "감사합니다!", "shop.cantSell": "그건 사 드릴 수 없네요.", "shop.nothing": "파실 수 있는 물건이 없는 것 같네요.", "shop.bye": "또 오시기를 기다리겠습니다.", "record.exp": "{名前}님이 다음 레벨이 되려면\n앞으로 {経験値}의 경험이 필요하군요.", "record.max": "더 이상 가르쳐 드릴 것이 없습니다.", "record.ask": "여행 기록을 남기고 가시겠습니까?", "record.slot": "어느 기록장에 적을까요?", "record.over": "이 기록장에는 이전 기록이 있습니다.\n덮어써도 괜찮겠습니까?", "record.done": "확실히 기록했습니다.", "record.quit": "여행을 여기서 중단하고\n타이틀로 돌아가시겠습니까?", "record.bye": "가시는 길 조심하세요.", "store.menu": "맡기겠나? 찾아가겠나?", "store.depList": "무엇을 맡기겠나?", "store.depNum": "{品物}을(를) 몇 개 맡기겠나?", "store.deposited": "{品物}, 확실히 맡았네.", "store.depNone": "맡길 만한 물건은 가지고 있지 않은 것 같군.", "store.wdList": "어느 것을 돌려줄까?", "store.wdNum": "{品物}을(를) 몇 개 가져가겠나?", "store.returned": "{品物}을(를) 돌려주었네.", "store.wdNone": "아직 아무것도 맡지 않았네.", "store.have": "같은 물건을 이미 가지고 있는 것 같군.", "store.full": "더 이상은 가질 수 없을 걸세.", "store.bye": "언제든지 또 오게."};
 // 試作版200：店主などの決まったせりふに話す人（n.sysWho）を付けて顔を出す。G.spkN＝今話しているNPC、SYS_OUT＝sysText が返した文
 const SYS_OUT=new Set();
 function spkWrap(p){const n=G.spkN;if(typeof p!=='string'||!n||!n.sysWho)return p;for(const s of SYS_OUT)if(s&&p.startsWith(s))return{who:n.sysWho,text:p};return p}
-function noteShow(t){const m=$('#msg'),p=spkWrap(t),f=faceFor(p),h=pageHTML(p);m.innerHTML=f?`<div class="mrow"><img class="face" alt="" src="${f}">${h}</div>`:h;m.classList.toggle('hasf',!!f);m.hidden=false}
+function noteShow(t){const m=$('#msg'),p=spkWrap(t),f=faceFor(p),B=msgBody(p,f);m.innerHTML=B.h;m.classList.toggle('hasf',!!f);m.hidden=false;showName(m,B.name)}
 // テスト中にエディタで直した店主の設定もすぐ効くよう、マップの元データのNPCを見る
 // 試作版202：条件つき会話（パターン）で店になっているときは、そのパターンの設定を使う（本体を見ると種類が違い、せりふが空になっていた）
 function liveNpc(n){try{const m=RM(),b=((m&&m.npcs)||[]).find(x=>x.id===n.id);if(!b)return n;
@@ -1739,6 +1741,7 @@ function renderDB(){applyWinTheme();renderTowns();renderRecipes();renderEffects(
        <div id="winPv" style="position:relative;height:64px;max-width:360px"><div class="gw" style="inset:0;display:flex;align-items:center;padding:0 14px">サチ：「この色なら、文字も読みやすいね。」</div></div></div>
       <div class="row" style="gap:6px 12px;align-items:center;margin:6px 0"><label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-mfix="on"${(P.msgFix||{}).on!==false?' checked':''}>会話の窓の高さを決まった行数にする</label>
        <label style="display:flex;gap:6px;align-items:center">行数<select data-mfix="lines">${[2,3,4,5,6].map(n=>`<option value="${n}"${(+(P.msgFix||{}).lines||3)===n?' selected':''}>${n}行</option>`).join('')}</select></label></div>
+      <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-namebox="1"${P.nameBox!==false?' checked':''}>話す人の名前を、会話の窓の上の小さな枠に出す</label>
       <p class="note" style="margin:0">オンなら会話の窓がいつも同じ大きさになり、入りきらない分は自動で次の窓に送ります（話している人の名前も続けて出ます）。「---」で自分で区切ることもできます。顔の絵があるときは、絵が入る高さになります。</p>
       <label>ゲームの言語（システムの文）／ 게임 언어 (시스템 메시지)<select data-glang="1"><option value=""${P.lang!=='ko'?' selected':''}>日本語</option><option value="ko"${P.lang==='ko'?' selected':''}>한국어</option></select></label>
       <p class="note" style="margin:0">メニュー・戦闘・道具などの決まった文の言語です。会話や名前は自分で書いた言葉のまま出ます。<br>메뉴・전투・도구 등 정해진 문장의 언어입니다. 대화와 이름은 직접 쓴 그대로 나옵니다. 한글이 보이는 폰트는 아래 「ゲームのフォント」에서 읽어 들일 수 있습니다.</p>
@@ -2664,7 +2667,7 @@ function addState(id){const S=G.S;if(!stateOf(id)||S.st.includes(id))return fals
 function cureState(id,msgs){const S=G.S;const b=S.st.length,had=S.st.some(x=>(stateOf(x)||{}).noequip),wasF=S.st.includes('faint');S.st=id?S.st.filter(x=>x!==id):S.st.filter(x=>x==='faint');if(wasF&&!S.st.includes('faint')&&S.hp<=0)S.hp=S.maxhp;const out=[];
   if(had&&!S.st.some(x=>(stateOf(x)||{}).noequip))for(const t of Object.keys(GEAR)){const g=GEAR[t],x=P[g.list][S[g.eq]];if(S[g.eq]&&x&&x.cursed){S[g.eq]=0;out.push(J(`${x.name}が外れた。`,`${ki(x.name)} 풀렸다.`))}}
   hud();return msgs?out:S.st.length<b}
-function closeAll(){ui.stack=[];['#menu','#sub','#stat','#msg','#bpic','#title','#desc','#evbg','#readw'].forEach(s=>$(s).hidden=true);G.mode=G.E?'battle':'walk'}
+function closeAll(){ui.stack=[];['#menu','#sub','#stat','#msg','#msgName','#bpic','#title','#desc','#evbg','#readw'].forEach(s=>$(s).hidden=true);G.mode=G.E?'battle':'walk'}
 function pop(){const w=ui.stack.pop();if(w&&w.el){w.el.hidden=true}}
 function top(){return ui.stack[ui.stack.length-1]}
 // 選択肢の窓：items=[{t,dis}]
@@ -2693,15 +2696,21 @@ function say(pages,done){
       const pg=[];while(i<pages.length&&!isCmd(pages[i]))pg.push(pages[i++]);say(pg,step)};step();return}
   pages=pages.filter(hasText).map(spkWrap);if(!pages.length){done&&done();return}
   const el=$('#msg');let i=0;
-  const show=()=>{const cont=pages[i]&&pages[i]._cont;if(!cont){battleCut(pages[i]&&pages[i].cut,pages[i]&&pages[i].cside,pages[i]&&pages[i].csz);const fx=pages[i]&&pages[i].fx;if(fx&&FX[fx])FX[fx](pages[i].tgt);if(pages[i]&&pages[i].still!=null)setStill(pages[i].still);if(pages[i]&&pages[i].se)sfx(pages[i].se)}const f=faceFor(pages[i]),h=pageHTML(pages[i]);el.innerHTML=(f?`<div class="mrow"><img class="face" alt="" src="${f}">${h}</div>`:h)+'<span class="more">▼</span>';
-    const ml=msgLines();el.classList.toggle('fix',!!ml);el.classList.toggle('hasf',!!f);if(ml)el.style.setProperty('--ml',ml);el.hidden=false;if(ml)msgSplit(el,pages,i,f)};
+  const show=()=>{const cont=pages[i]&&pages[i]._cont;if(!cont){battleCut(pages[i]&&pages[i].cut,pages[i]&&pages[i].cside,pages[i]&&pages[i].csz);const fx=pages[i]&&pages[i].fx;if(fx&&FX[fx])FX[fx](pages[i].tgt);if(pages[i]&&pages[i].still!=null)setStill(pages[i].still);if(pages[i]&&pages[i].se)sfx(pages[i].se)}const f=faceFor(pages[i]),B=msgBody(pages[i],f);el.innerHTML=B.h+'<span class="more">▼</span>';
+    const ml=msgLines();el.classList.toggle('fix',!!ml);el.classList.toggle('hasf',!!f);if(ml)el.style.setProperty('--ml',ml);el.hidden=false;if(ml)msgSplit(el,pages,i,f);showName(el,msgBody(pages[i],f).name)};
   const w={el,key(k){if(k==='ok'||k==='cancel'){i++;if(i<pages.length)show();else{battleCut();pop();done&&done()}}}};
   el.onclick=()=>{if(top()===w)w.key('ok')};
   ui.stack.push(w);show()}
 // 試作版199：会話の窓を決まった行数で固定し、入りきらない分は次の窓へ送る（P.msgFix={on,lines}、ふだんはオン・3行）
+// 試作版211：話す人の名前を会話の窓の左上の別の小さな窓に出す（P.nameBox!==false）。最初の話し手だけ外に出し、途中で話し手が変わる行はそのまま
+function nameSplit(p){if(P.nameBox===false||!p)return{p,name:''};if(typeof p==='string')p={text:p};const who=fill(p.who||'').trim();if(who)return{p:{...p,who:''},name:who};
+  const t=String(p.text||''),nl=t.indexOf('\n'),first=nl<0?t:t.slice(0,nl),m=fill(first).match(/^([^：:（(]{1,12})[：:](.*)$/);if(!m)return{p,name:''};return{p:{...p,text:m[2]+(nl<0?'':t.slice(nl))},name:m[1].trim()}}
+function msgBody(p,f){const q=nameSplit(p),h=pageHTML(q.p);return{h:(f?`<div class="mrow"><img class="face" alt="" src="${f}">${h}</div>`:h),name:q.name}}
+function showName(el,name){const nb=$('#msgName');if(!nb)return;if(!name||el.hidden){nb.hidden=true;el._nmH=null;return}el._nmH=el.innerHTML;nb.textContent=name;nb.hidden=false;const sc=el.offsetParent||el.parentNode;nb.style.left=el.offsetLeft+'px';nb.style.top='auto';nb.style.bottom=(sc.clientHeight-el.offsetTop-2)+'px'}
+new MutationObserver(()=>{const el=$('#msg'),nb=$('#msgName');if(nb&&!nb.hidden&&el.innerHTML!==el._nmH)nb.hidden=true}).observe(document.querySelector('#msg'),{childList:true,subtree:true,characterData:true});
 function msgLines(){const m=P.msgFix||{};return m.on===false?0:Math.max(2,Math.min(6,+m.lines||3))}
 function msgSplit(el,pages,i,f){if(el.scrollHeight<=el.clientHeight+1)return;const p0=typeof pages[i]==='string'?{text:pages[i]}:pages[i],full=fill(p0.text||'');
-  const render=t=>{const h=pageHTML({...p0,text:t});el.innerHTML=(f?`<div class="mrow"><img class="face" alt="" src="${f}">${h}</div>`:h)+'<span class="more">▼</span>'};
+  const render=t=>{el.innerHTML=msgBody({...p0,text:t},f).h+'<span class="more">▼</span>'};
   const fits=n=>{render(full.slice(0,n));return el.scrollHeight<=el.clientHeight+1};
   let lo=1,hi=full.length-1;if(!fits(1)){render(full);return}while(lo<hi){const m=(lo+hi+1)>>1;if(fits(m))lo=m;else hi=m-1}
   let c=lo;const from=Math.floor(lo*.6),nl=full.lastIndexOf('\n',lo);if(nl>=from&&nl>0)c=nl;else{let hit=0;for(const P2 of ['。！？!?」』）…―','、，,'])if(!hit)for(let j=lo-1;j>=from;j--)if(P2.includes(full[j])){c=j+1;hit=1;break}}
@@ -3448,7 +3457,7 @@ function runEvent(ev,after){const S=G.S;let stopped=false;G.inEv=true;closeAll()
         showBg();if(pg.length)say(pg,next);else next();return}
       i++;
       if(p.kind==='branch'){runList(p.cond&&condOK(p.cond)?p.yes||[]:p.no||[],next);return}
-      if(p.kind==='choice'){showBg();const m=$('#msg');m.innerHTML=pageHTML({who:p.who||'',text:p.text||''});m.hidden=!hasText(p);
+      if(p.kind==='choice'){showBg();const m=$('#msg');{const q={who:p.who||'',text:p.text||''},f=faceFor(q),B=msgBody(q,f);m.innerHTML=B.h;m.classList.toggle('hasf',!!f);m.hidden=!hasText(p);showName(m,B.name)}
         menu($('#sub'),[{t:p.yesL||J('はい','예')},{t:p.noL||J('いいえ','아니요')}],k=>{showBg();runList(k===0?p.yes||[]:p.no||[],next)},()=>{showBg();runList(p.no||[],next)});return}
       if(p.kind==='end'){finish(!p.again);return}
       if(p.kind==='bgm'){execCmd(p,next);return}

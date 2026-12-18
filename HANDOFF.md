@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 210）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 211）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -152,3 +152,4 @@
 - v209: 条件ピッカー。condOpts の先頭 option に data-cond を付け、MutationObserver で見つけた条件 select を隠してボタン（.cpkb）を後ろに置く（cpkEnhance）。押すと #condPick（タブ＝optgroup、町は1つにまとめる／検索は全種類から部分一致、最大300件）。選ぶと元の select の value を変えて input と change を送るので、保存処理は従来のまま。select の中身が innerHTML で入れ替わるとボタンの文字も更新。理由：2日で条件が100超え、長い一覧で探せない（ユーザー）。
 - v210: NPCの会話の編集をイベントと共通化。evList(ei,lp) は ei='n~欄名'（msgs / afterMsgs / v:番号）なら選択中NPCの boxArr を返す。renderBoxes は各 .boxes を evListHTML('n~'+欄,'') で描く（旧 boxAddRow は空に）。イベント編集の処理は evInput(t)（ef と ecmd）と evClick(b)（epick/eroute/eadd/edel/emv）に切り出し、#data と #npcForm（キャプチャで横取り）の両方から呼ぶ。描き直しは evRerender(ei)。npc 命令は NPC 側なら「このNPC」を選べる（self）。
   - 実行：say() は、EV_ONLY（choice/branch/end/move/fx/cutin/battle）か still（'none' 以外）を含むと runEvent({pages},done) に回す。runEvent(ev,after) は G.inEv で入れ子を防ぎ、終わりに backToField→after。titleScreen で G.inEv=false。
+- v211: 名前の枠 #msgName（#msg の直後の兄弟、#msg[hidden]+#msgName で一緒に消える）。nameSplit(p)＝p.who か1行目の「名前：」を外に出す（P.nameBox===false でオフ）、msgBody(p,f)＝顔つきHTML＋名前、showName(el,name) で #msg の上に位置合わせ。say の show・msgSplit・noteShow・イベントの選択肢で使う。#msg の中身が他の処理で書き換わったら MutationObserver で名前の枠を隠す（el._nmH と比べる）。
