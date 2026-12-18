@@ -1237,7 +1237,7 @@ const NPC_TYPES={
       done:['交換した後','さあ、どうぞ！'],poor:['足りないとき','{集める物}が足りないようですね。'],none:['景品がないとき','いまは交換できる景品がありません。'],
       have:['もう持っている武器のとき','それはもうお持ちですね。'],full:['99個持っているとき','それ以上は持ちきれませんね。'],bagfull:['持ち物がいっぱいのとき','おや、持ち物がいっぱいのようですね。'],
       bye:['帰るとき','また集めてきてくださいね。']}},
-  shop:{label:'店（品物の売り買い）',msgLabel:'あいさつ（なしでもよい）',fields:['goods','noSell','noBuy','sellRate','sys'],talk:(n,pages)=>shop(n,pages),
+  shop:{label:'店（品物の売り買い）',msgLabel:'あいさつ（なしでもよい）',fields:['goods','noSell','noBuy','sellRate','sellVar','sys'],talk:(n,pages)=>shop(n,pages),
     texts:{menu:['用件を聞く','ご用件は？'],buyList:['買う品物を聞く','どれになさいますか？'],buyAsk:['買う確認','{品物}は {値段} です。\n買いますか？'],
       bought:['買った後','毎度ありがとうございます！'],poor:['お金が足りないとき','おや、お金が足りないようですね。'],have:['もう持っている武器のとき','それはもうお持ちですね。'],
       full:['99個持っているとき','それ以上は持ちきれませんね。'],bagfull:['持ち物がいっぱいのとき','おや、持ち物がいっぱいのようですね。'],empty:['売り物がないとき','あいにく、いまは売り物がありません。'],
@@ -1278,6 +1278,7 @@ const NPC_FIELDS={
   noSell:{init:false,html:n=>`<label class="chk"><input type="checkbox" data-nf="noSell"${n.noSell?' checked':''}>買い取りをしない（自販機・屋台など。すぐ品物の一覧が出ます）</label>`},
   noBuy:{init:false,html:n=>`<label class="chk"><input type="checkbox" data-nf="noBuy"${n.noBuy?' checked':''}>品物を売らない（買取屋。すぐ売る物の一覧が出ます）</label>`},
   sellRate:{init:50,html:n=>`<label>買い取りの値段（定価の何％で買い取るか）<input type="number" min="0" max="1000" data-nf="sellRate" value="${n.sellRate==null?50:+n.sellRate}"></label><p class="note" style="margin:0">標準は50％。けちな店は20、気前のいい買取屋は80…のように店ごとに変えられます。</p>`},
+  sellVar:{init:'',html:n=>`<label>売った金額を足す変数（店や町の繁栄に）<select data-nf="sellVar" data-str="1"><option value="">なし</option>${(P.vars||[]).filter(v=>!v.auto).map(v=>`<option value="${esc(v.id)}"${n.sellVar===v.id?' selected':''}>${esc(v.name)}</option>`).join('')}</select></label><p class="note" style="margin:0">売るたびに、受け取ったお金をこの変数に足します。変数は「データベース→変数」で作ります（例：「カナザワ:売上」）。町の発展の「必要な実績」や、条件の「変数が〇以上」に使えます。</p>`},
   noFlee:{init:false,html:n=>`<label class="chk"><input type="checkbox" data-nf="noFlee"${n.noFlee?' checked':''}>逃げられない（ボス戦）</label>`},
   winFlag:{init:'',html:n=>`<label>勝ったらONにするフラグ<select data-nf="winFlag" data-str="1">${flagOpts(n.winFlag||'','なし')}</select></label>`},
   afterMsgs:{init:[],html:n=>`<div><span class="blabel">${n.type==='event'?'イベントの後の会話（「一度だけ」のとき2回目から）':'勝った後の会話（なしでもよい）'}</span><div class="boxes" data-field="afterMsgs"></div>${boxAddRow('afterMsgs')}</div>`},
@@ -2155,13 +2156,14 @@ function renderTowns(){const el=$('#townList');if(!el)return;P.towns=P.towns||[]
       <div class="row" style="gap:6px;flex-wrap:wrap"><b style="color:var(--acc)">${si?'段階':'最初の段階'}</b><input data-ts="${ti}|${si}|name" value="${esc(st.name)}" style="flex:1;min-width:8em" aria-label="段階の名前">${si?`<button data-tsdel="${ti}|${si}">消す</button>`:''}</div>
       ${si?`<div class="row" style="gap:6px;flex-wrap:wrap"><label>前の段階<select data-ts="${ti}|${si}|from">${t.stages.filter(o=>o.id!==st.id).map(o=>`<option value="${esc(o.id)}"${st.from===o.id?' selected':''}>${esc(o.name)}</option>`).join('')}</select></label><label>選択肢に出す名前<input data-ts="${ti}|${si}|label" value="${esc(st.label||'')}" placeholder="例：港を整える"></label></div>
       <div class="row" style="gap:6px;flex-wrap:wrap"><label>お金<input type="number" min="0" data-ts="${ti}|${si}|gold" value="${+st.gold||0}" style="width:7em">G</label><label>道具<select data-ts="${ti}|${si}|k1">${go(st.k1)}</select></label><input type="number" min="1" data-ts="${ti}|${si}|n1" value="${+st.n1||1}" style="width:4em" aria-label="数"><label>道具<select data-ts="${ti}|${si}|k2">${go(st.k2)}</select></label><input type="number" min="1" data-ts="${ti}|${si}|n2" value="${+st.n2||1}" style="width:4em" aria-label="数"></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap"><label>必要な実績（使っても減らない）<select data-ts="${ti}|${si}|nv"><option value="">なし</option>${(P.vars||[]).map(v=>`<option value="${esc(v.id)}"${st.nv===v.id?' selected':''}>${esc(v.name)}</option>`).join('')}</select></label><label>が<input type="number" min="0" data-ts="${ti}|${si}|nn" value="${+st.nn||0}" style="width:7em">以上</label></div>
       <label>発展したときのメッセージ<textarea data-ts="${ti}|${si}|msg" rows="2" placeholder="空なら「町の名前は「段階の名前」になった！」">${esc(st.msg||'')}</textarea></label>`:''}
       <div class="row" style="gap:6px;flex-wrap:wrap"><label>この段階の町のマップ<select data-ts="${ti}|${si}|map"><option value="">なし</option>${mo(st.map)}</select></label><label>入る場所 横<input type="number" min="0" data-ts="${ti}|${si}|ex" value="${+st.ex||0}" style="width:4.5em"></label><label>縦<input type="number" min="0" data-ts="${ti}|${si}|ey" value="${+st.ey||0}" style="width:4.5em"></label></div>
       <label>ワールドマップでの町のタイル<select data-tpk="1" data-ts="${ti}|${si}|tile"><option value="">変えない</option>${P.tiles.map((x,j)=>`<option value="${j}"${st.tile!==''&&st.tile!=null&&+st.tile===j?' selected':''}>${j}：${esc(x.n)}</option>`).join('')}</select></label></div>`).join('')}
     <div class="row"><button data-tsadd="${ti}">段階を追加</button></div></fieldset>`).join('')||'<p class="note">町はまだありません。</p>'}
 $('#townAdd').onclick=()=>{P.towns=P.towns||[];const id='tw'+Date.now().toString(36);P.towns.push({id,name:'新しい町',wmap:'',wx:0,wy:0,stages:[{id:'ts'+Date.now().toString(36),name:'さびれた村',map:'',ex:0,ey:0,tile:''}]});save();renderTowns()};
 $('#townList').addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.tw){const[ti,f]=d.tw.split('|'),x=P.towns[+ti];x[f]=['wx','wy'].includes(f)?Math.max(0,+t.value||0):t.value;save();if(f==='name')renderTowns();return}
-  if(d.ts){const[ti,si,f]=d.ts.split('|'),st=P.towns[+ti].stages[+si];st[f]=['gold','n1','n2','ex','ey'].includes(f)?Math.max(0,+t.value||0):t.value;save();if(f==='name')renderTowns()}});
+  if(d.ts){const[ti,si,f]=d.ts.split('|'),st=P.towns[+ti].stages[+si];st[f]=['gold','n1','n2','ex','ey','nn'].includes(f)?Math.max(0,+t.value||0):t.value;save();if(f==='name')renderTowns()}});
 $('#townList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.tsadd!=null){const t=P.towns[+d.tsadd],last=t.stages[t.stages.length-1];t.stages.push({id:'ts'+Date.now().toString(36),name:'新しい段階',from:last.id,label:'',gold:100,map:last.map||'',ex:+last.ex||0,ey:+last.ey||0,tile:''});save();renderTowns();return}
   if(d.tsdel){const[ti,si]=d.tsdel.split('|').map(Number),t=P.towns[ti],gone=t.stages[si];t.stages.splice(si,1);t.stages.forEach(s=>{if(s.from===gone.id)s.from=gone.from||t.stages[0].id});save();renderTowns();return}
@@ -2434,12 +2436,13 @@ function cellBase(i){const S=G.S,M=mapById(S.map),ct=(S.cellT||{})[S.map+':'+i];
 function applyCondTiles(){const S=G.S;if(!S||!G.t)return;const M=mapById(S.map);if(!M||!M.ctiles)return;for(const c of M.ctiles){const i=c.y*M.map.w+c.x;if(i<0||i>=G.t.length)continue;G.t[i]=condOK(c.c)?+c.t:cellBase(i)}}
 function applyTowns(){const S=G.S;if(!S||!G.t)return;const m=RM();if(!m)return;for(const t of P.towns||[]){if(t.wmap!==S.map)continue;const st=townSt(t);if(!st||st.tile==null||st.tile==='')continue;const x=+t.wx,y=+t.wy;if(x>=0&&y>=0&&x<m.map.w&&y<m.map.h)G.t[y*m.map.w+x]=+st.tile}}
 function townDest(id){const t=townById(id),st=t&&townSt(t);if(!st||!mapById(st.map))return null;return{map:st.map,x:+st.ex||0,y:+st.ey||0}}
-const townCost=o=>[+o.gold?`${(+o.gold).toLocaleString()}G`:'',o.k1?`${keyName(o.k1)}×${+o.n1||1}`:'',o.k2?`${keyName(o.k2)}×${+o.n2||1}`:''].filter(Boolean).join('、')||'なし';
+const townNeed=o=>{const v=o.nv&&varById(o.nv);return v?J(`${v.name}が${(+o.nn||0).toLocaleString()}以上`,`${v.name} ${(+o.nn||0).toLocaleString()} 이상`):''};
+const townCost=o=>[+o.gold?`${(+o.gold).toLocaleString()}G`:'',o.k1?`${keyName(o.k1)}×${+o.n1||1}`:'',o.k2?`${keyName(o.k2)}×${+o.n2||1}`:'',townNeed(o)].filter(Boolean).join('、')||'なし';
 function townDevelop(id,done){const S=G.S,t=townById(id),gold=()=>{$('#hud').classList.remove('pty');$('#hud').innerHTML=`<span>お金</span><span>${S.gold}</span>`};done=(f=>()=>{hud();f()})(done);if(!t){done();return}const cur=townStage(id),opts=(t.stages||[]).filter(s=>s.from===cur);
   if(!opts.length){say([`${t.name}は、今はこれ以上発展できない。`],done);return}
   const ask=()=>{closeAll();gold();G.mode='menu';const m=$('#msg');m.innerHTML=pageHTML({text:`${t.name}をどう発展させますか？`});m.hidden=false;
     menu($('#sub'),[...opts.map(o=>({t:`${o.label||o.name}（${townCost(o)}）`})),{t:'やめる'}],j=>{if(j>=opts.length){say(['またいつでも相談してくれ。'],done);return}const o=opts[j];
-      const lack=(+o.gold&&S.gold<+o.gold)||(o.k1&&haveN(o.k1)<(+o.n1||1))||(o.k2&&haveN(o.k2)<(+o.n2||1));
+      const lack=(o.nv&&varById(o.nv)&&varVal(o.nv)<(+o.nn||0))||(+o.gold&&S.gold<+o.gold)||(o.k1&&haveN(o.k1)<(+o.n1||1))||(o.k2&&haveN(o.k2)<(+o.n2||1));
       if(lack){say([{text:J(`${o.label||o.name}には、${townCost(o)}が必要だ。\nまだ足りない。`,`${o.label||o.name}에는 ${ki(townCost(o))} 필요하다.\n아직 부족하다.`),se:'buzzer'}],done);return}
       S.gold-=(+o.gold||0);if(o.k1)take(o.k1,+o.n1||1);if(o.k2)take(o.k2,+o.n2||1);gold();S.townSt=S.townSt||{};S.townSt[id]=o.id;applyTowns();refreshNpcs();
       say([{text:o.msg?fill(o.msg):J(`${t.name}は「${o.name}」になった！`,`${ke(t.name)} 「${o.name}」${pj(o.name,'이','가')} 되었다!`),se:'get'},...checkTitles([])],done)},()=>say([J('またいつでも相談してくれ。','언제든지 또 상담하러 와 줘.')],done))};ask()}
@@ -3107,7 +3110,7 @@ function shop(n,pages){const S=G.S,el=$('#hud');
       note(sysText(n,'sellAsk',{item:x.name.replace(/（.*）/,''),price:x.price}));
       menu($('#sub'),[{t:J('はい','예')},{t:J('いいえ','아니요')}],k=>{if(k){sell();return}fresh();
         take(x.key);
-        S.gold+=x.price;gold();sfx('coin');say([sysText(n,'sold')],sell)},sell)},back,Math.min(si,list.length-1))};
+        S.gold+=x.price;if(n.sellVar){const sv=varById(n.sellVar);if(sv&&!sv.auto){S.vars=S.vars||{};S.vars[sv.id]=varVal(sv.id)+x.price}}gold();sfx('coin');say([sysText(n,'sold')],sell)},sell)},back,Math.min(si,list.length-1))};
   gold();if(pages.some(hasAny))say(pages,main);else main()}
 // ---- 記録（セーブ）：記録帳は3冊。ブラウザに保存する
 // 書き出したゲームのセーブは、ゲームごとに別の場所へ（エディタのテストプレイとは混ざらない）
