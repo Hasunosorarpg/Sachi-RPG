@@ -1192,6 +1192,7 @@ function statFields(a,p){const o=(v,l,cur)=>`<option value="${esc(v)}"${cur===v?
   return`<div style="display:grid;gap:6px"><div class="row" style="gap:6px"><select ${a('who')} aria-label="だれ" style="flex:1">${o('hero','主人公',p.who||'hero')}${o('all','仲間全員',p.who)}${(P.allies||[]).map(x=>o(x.id,x.name,p.who)).join('')}</select>
    <select ${a('stat')} aria-label="能力">${STATK.map(([k,l])=>o(k,l,p.stat||'str')).join('')}</select><input type="number" ${a('n')} value="${+p.n||0}" style="width:5em" aria-label="上げる量（マイナスで下げる）"></div>
    <div class="row" style="gap:6px;align-items:center"><select ${a('dur')} aria-label="長さ">${o('perm','ずっと',p.dur||'perm')}${o('steps','一時的（歩数のあいだ）',p.dur)}</select>${p.dur==='steps'?`<input type="number" min="1" ${a('steps')} value="${+p.steps||200}" style="width:6em" aria-label="歩数">歩`:''}</div>
+   ${p.dur==='steps'?`<label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" ${a('stack')}${p.stack?' checked':''}>重ねがけできる（オフなら、同じ強化がかかっている間は歩数が戻るだけ）</label>`:''}
    <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" ${a('quiet')}${p.quiet?' checked':''}>メッセージを出さない</label>
    <p class="note" style="margin:0">上げる量をマイナスにすると下がります。仲間は、そのとき連れている人だけに効きます。一時的な強化は料理と別に重ねられ、歩くと減ります。</p></div>`}
 function partyFields(a,p){return`<div class="row"><select ${a('ally')} aria-label="仲間" style="flex:1">${(P.allies||[]).map(x=>`<option value="${esc(x.id)}"${p.ally===x.id?' selected':''}>${esc(x.name)}</option>`).join('')||'<option value="">（「仲間」タブで作る）</option>'}</select><select ${a('on')} aria-label="加える／外す"><option value="1"${p.on!==false?' selected':''}>を仲間に加える</option><option value="0"${p.on===false?' selected':''}>を仲間から外す</option></select></div>`}
@@ -3606,7 +3607,10 @@ function execCmd(p,next){const S=G.S;
   if(p.kind==='flag'){if(p.flag)setFlag(p.flag,!!p.on);const L=checkTitles([]);if(L.length){say(L,next);return}next();return}
   if(p.kind==='stat'){restoreHero();const H=heroS(),w=p.who||'hero',st=STATK.find(x=>x[0]===p.stat)?p.stat:'str',nm=STATK.find(x=>x[0]===st)[1],nmK={str:'힘',vit:'내구',spd:'민첩',mag:'마력',maxhp:'최대HP',maxmp:'최대MP'}[st],v=+p.n||0;
     const L=w==='all'?partyActors():w==='hero'?[H]:(H.mem&&H.mem[w]&&partyOrder().includes(w)?[memView(H.mem[w])]:[]);if(!L.length||!v){next();return}const out=[];
-    for(const a of L){if(p.dur==='steps'){const n=Math.max(1,+p.steps||200);a.buffs=[...(a.buffs||[]),{name:nm,fx:[{t:st,v}],steps:n}];withActor(a,applyBonus);out.push(J(`${a.name}の${nm}が${Math.abs(v)}${v>0?'上がった！':'下がった……'}（${n}歩のあいだ）`,`${a.name}의 ${nmK}${pj(nmK,'이','가')} ${Math.abs(v)} ${v>0?'올랐다!':'내려갔다……'} (${n}걸음 동안)`))}
+    for(const a of L){if(p.dur==='steps'){const n=Math.max(1,+p.steps||200),key=st+':'+v,old=!p.stack&&(a.buffs||[]).find(b=>b&&b.key===key&&b.steps>0);
+        // 試作版236：同じ強化（同じ能力・同じ量）は重ねず、歩数だけ戻す（温泉に何度も入っても強くなりすぎない）。p.stack で重ねがけ可
+        if(old){old.steps=Math.max(old.steps,n);out.push(J(`${a.name}の${nm}の強化が${old.steps}歩に戻った。`,`${a.name}의 ${nmK} 강화가 ${old.steps}걸음으로 돌아왔다.`));continue}
+        a.buffs=[...(a.buffs||[]),{name:nm,fx:[{t:st,v}],steps:n,key}];withActor(a,applyBonus);out.push(J(`${a.name}の${nm}が${Math.abs(v)}${v>0?'上がった！':'下がった……'}（${n}歩のあいだ）`,`${a.name}의 ${nmK}${pj(nmK,'이','가')} ${Math.abs(v)} ${v>0?'올랐다!':'내려갔다……'} (${n}걸음 동안)`))}
       else{a[st]=Math.max(st==='maxhp'?1:0,(+a[st]||0)+v);if(st==='maxhp')a.hp=Math.min(a.maxhp,Math.max(1,(+a.hp||0)+Math.max(0,v)));if(st==='maxmp')a.mp=Math.min(a.maxmp,(+a.mp||0)+Math.max(0,v));out.push(J(`${a.name}の${nm}が${Math.abs(v)}${v>0?'上がった！':'下がった……'}`,`${a.name}의 ${nmK}${pj(nmK,'이','가')} ${Math.abs(v)} ${v>0?'올랐다!':'내려갔다……'}`))}}
     hud();if(p.quiet){next();return}say([{text:out.join('\n'),se:v>0?'levelup':'buzzer'}],next);return}
   if(p.kind==='look'){const S=G.S;S.look=S.look||{};S.lookH=S.lookH||{};const w=p.who||'hero',L=S.look[w]=S.look[w]||{},H=S.lookH[w]=S.lookH[w]||{};
