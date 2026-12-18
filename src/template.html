@@ -1144,7 +1144,7 @@ function renderVariants(){const n=selNpc,el=$('#nVariants');if(!n||!el)return;n.
     ${fields}<span class="blabel">${t.msgLabel}</span>
     <div class="boxes" data-field="v:${i}"></div>${boxAddRow('v:'+i)}</div>`}).join('')}
 // 会話枠の下の「会話枠を追加」と「命令を追加…」
-const boxAddRow=f=>`<div class="row"><button type="button" data-addbox="${f}">会話枠を追加</button><select data-addcmd="${f}" aria-label="命令を追加"><option value="">命令を追加…</option>${Object.entries(CMD_KINDS).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></div>`;
+const boxAddRow=f=>'';const boxAddRowOld=f=>`<div class="row"><button type="button" data-addbox="${f}">会話枠を追加</button><select data-addcmd="${f}" aria-label="命令を追加"><option value="">命令を追加…</option>${Object.entries(CMD_KINDS).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></div>`;
 function npcCmdFields(a,p,self){if(!self&&(p.who==null||p.who==='')){const f=P.maps.flatMap(m=>m.npcs)[0];if(f)p.who=String(f.id)}const opts=P.maps.map(m=>m.npcs.length?`<optgroup label="${esc(m.name)}">${m.npcs.map(n=>`<option value="${esc(String(n.id))}"${String(p.who)===String(n.id)?' selected':''}>${esc(n.name)}（${n.x}, ${n.y}）</option>`).join('')}</optgroup>`:'').join('');
   return`<div class="row"><select ${a('who')} aria-label="NPC" style="flex:1">${self?`<option value="self"${!p.who||p.who==='self'?' selected':''}>話しかけたこのNPC</option>`:''}${opts||(self?'':'<option value="">（NPCがいません）</option>')}</select><select ${a('on')} aria-label="消す／出す"><option value="0"${p.on!==true?' selected':''}>を消す</option><option value="1"${p.on===true?' selected':''}>を出す</option></select></div>
   <p class="note" style="margin:0">消したNPCは、「出す」を使うまでずっと出てきません（マップを出入りしても同じ）。「出す」は、この命令で消したNPCと、「最初は出さない」にしたNPCを出します（出てくる条件も満たしている必要があります）。</p>`}
@@ -1183,11 +1183,9 @@ function cmdBoxHTML(f,p,i,len){const a=k=>`data-cf="${f}" data-ci="${i}" data-ck
   else if(p.kind==='flag')body=`<div class="row"><select ${a('flag')} aria-label="フラグ" style="flex:1">${flagOpts(p.flag||'')}</select><select ${a('on')} aria-label="ON/OFF"><option value="1"${p.on?' selected':''}>ONにする</option><option value="0"${p.on?'':' selected'}>OFFにする</option></select></div>`;
   return`<div class="box cmdb"><div class="bh"><span>命令：${CMD_KINDS[p.kind]||p.kind}</span><button type="button" data-bmv="${f},${i},-1" aria-label="上へ"${i?'':' disabled'}>↑</button><button type="button" data-bmv="${f},${i},1" aria-label="下へ"${i<len-1?'':' disabled'}>↓</button><button type="button" data-bdel="${f},${i}" aria-label="この命令を消す">✕</button></div>${body}</div>`}
 function renderBoxes(){const n=selNpc;if(!n)return;
-  $('#whoList').innerHTML=[n.name,'{名前}'].map(v=>`<option value="${esc(v)}">`).join('');
-  for(const c of $$('#npcForm .boxes')){const f=c.dataset.field,arr=boxArr(n,f);
-    c.innerHTML=arr.map((b,i)=>isCmd(b)?cmdBoxHTML(f,b,i,arr.length):`<div class="box"><div class="bh"><span>会話 ${i+1}</span><button type="button" data-bmv="${f},${i},-1" aria-label="上へ"${i?'':' disabled'}>↑</button><button type="button" data-bmv="${f},${i},1" aria-label="下へ"${i<arr.length-1?'':' disabled'}>↓</button><button type="button" data-bdel="${f},${i}" aria-label="この会話枠を消す">✕</button></div>
-      <input data-bf="${f}" data-bi="${i}" data-bk="who" list="whoList" placeholder="話者（空なら名前の列なし）" value="${esc(b.who)}" aria-label="話者">
-      <textarea data-bf="${f}" data-bi="${i}" data-bk="text" placeholder="台詞" aria-label="台詞">${esc(b.text)}</textarea></div>`).join('')}}
+  $('#whoList').innerHTML=[n.name,'{名前}'].map(v=>`<option value="${esc(v)}">`).join('');if(!$('#evWho'))document.body.insertAdjacentHTML('beforeend','<datalist id="evWho"></datalist>');
+  // 試作版210：イベントと同じ編集部品（スチル・選択肢・条件で分ける・動かす・画面の効果・戦闘なども使える）
+  for(const c of $$('#npcForm .boxes')){const f=c.dataset.field;boxArr(n,f);c.innerHTML=evListHTML('n~'+f,'')}}
 // ---- NPCの種類（増やすときはここに1つ足す）
 // label: 種類の名前 / msgLabel: 会話欄の見出し / fields: 種類ごとの設定項目 / talk: 話しかけたときの動き
 const NPC_TYPES={
@@ -1288,7 +1286,7 @@ $('#nPass')&&$('#nPass').addEventListener('click',e=>{const t=e.target.closest('
 $('#nRouteRow').addEventListener('click',e=>{const b=e.target.closest('[data-rt]'),n=selNpc;if(!b||!n)return;const k=b.dataset.rt;let r=n.route||'';if(k==='-')r=r.slice(0,-1);else if(k==='x')r='';else if(r.length<200)r+=k;if(r)n.route=r;else delete n.route;save();npcTrigUI(n)});
 $('#nRouteLoop').addEventListener('change',e=>{const n=selNpc;if(!n)return;if(e.target.checked)delete n.rloop;else n.rloop=false;save()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lookimg]');if(!b)return;let p=null,rr=null;
-  if(b.dataset.cf!=null&&selNpc){p=boxArr(selNpc,b.dataset.cf)[+b.dataset.ci];rr=()=>renderBoxes()}else if(b.dataset.ef){const[ei,lp,pi]=b.dataset.ef.split('|');p=evList(+ei,lp)[+pi];rr=()=>{try{renderEvents()}catch(e){}}}
+  if(b.dataset.cf!=null&&selNpc){p=boxArr(selNpc,b.dataset.cf)[+b.dataset.ci];rr=()=>renderBoxes()}else if(b.dataset.ef){const[ei,lp,pi]=b.dataset.ef.split('|');p=evList(ei,lp)[+pi];rr=()=>{try{renderEvents()}catch(e){}}}
   if(!p)return;pendingPortrait=r=>{if(p.portrait&&asset(p.portrait))dropAsset(p.portrait);p.portrait=r;setTimeout(rr,0)};$('#portraitFile').click()});
 $('#nProp')&&$('#nProp').addEventListener('change',e=>{const n=selNpc;if(!n)return;if(e.target.checked)n.prop=true;else delete n.prop;save()});
 function showNpcForm(){const n=selNpc;$('#npcForm').hidden=!n;if(!n)return;renderPassGrid(n);$('#nProp').checked=!!n.prop;
@@ -1296,6 +1294,8 @@ function showNpcForm(){const n=selNpc;$('#npcForm').hidden=!n;if(!n)return;rende
   $('#nSprite').innerHTML=spriteOpts(n.sprite);$('#nBig').value=String(bigN(n));$('#nBigRow').hidden=bigN(n)<2;$('#nBimgSt').textContent=(n.bimg?'（絵：読み込み済み':'（絵：なし')+(n.bimg2?'・2枚目あり）':'）');$('#nRoar').value=n.roar||'';$('#nREvery').value=+n.rEvery||5;$('#nRLen').value=+n.rLen||.9;$('#nRoarT').hidden=$('#nRoarTNote').hidden=n.roar!=='idle';$('#nRoarSe').innerHTML='<option value="">なし</option>'+[...SE_LIST,...(P.seEx||[]).map(x=>[x.id,'★'+x.n])].map(([k,l])=>`<option value="${esc(k)}"${n.roarSe===k?' selected':''}>${esc(l)}</option>`).join('');
   $('#nCond').innerHTML=condOpts(condVal(n.cond));$('#nHide0').checked=!!n.hide0;$('#nCondNL').hidden=!needN(n.cond);$('#nCondNT').textContent='';$('#nCondN').value=needN(n.cond)?+n.cond.n||0:0;$('#nType').innerHTML=Object.entries(NPC_TYPES).map(([k,t])=>`<option value="${k}"${k===(n.type||'talk')?' selected':''}>${t.label}</option>`).join('');
   renderTypePanel()}
+$('#npcForm').addEventListener('input',e=>{const t0=e.target;if(t0.dataset&&(t0.dataset.ef||t0.dataset.ecmd)){e.stopImmediatePropagation();evInput(t0)}},true);
+$('#npcForm').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&(b.dataset.epick||b.dataset.eroute||b.dataset.eadd||b.dataset.edel||b.dataset.emv||b.dataset.lookimg)){if(!b.dataset.lookimg)e.stopImmediatePropagation();if(!b.dataset.lookimg)evClick(b)}},true);
 $('#npcForm').addEventListener('input',e=>{const n=selNpc;if(!n)return;const t=e.target,d=t.dataset;
   if(d.bf){boxArr(n,d.bf)[+d.bi][d.bk]=t.value;save();return}
   if(d.cf){const p=boxArr(n,d.cf)[+d.ci],k=d.ck;p[k]=t.type==='checkbox'?t.checked:k==='on'?t.value==='1':['skill','n','x','y'].includes(k)?+t.value:t.value;save();if((p.kind==='tint'&&k==='k')||(p.kind==='se'&&k==='se')||(p.kind==='read'&&k==='doc'))showNpcForm();return}
@@ -1987,12 +1987,13 @@ $('#tileFile').onchange=async e=>{const fs=[...e.target.files];e.target.value=''
   tileSel=P.tiles.length-1;save();renderTiles();buildPalette()};
 // ---- イベントの編集
 function stillOpts(v,first){return first.map(([k,l])=>`<option value="${k}"${v===k?' selected':''}>${l}</option>`).join('')+(P.stills||[]).map(s=>`<option value="${esc(s.id)}"${v===s.id?' selected':''}>${esc(s.name)}</option>`).join('')}
-const EVK={branch:'条件で分ける',craft:'調合の窓',se:'効果音',town:'町の発展',read:'手紙・本を読む',tod:'時間帯を変える',tint:'画面の色調',npc:'NPCを消す／出す',msg:'会話',choice:'選択肢',end:'イベントを終える',bgm:'BGM',move:'動かす',fx:'画面の効果',fame:'名声',diary:'日記',party:'仲間',vset:'変数',title:'称号',cutin:'カットイン',battle:'戦闘',give:'渡す',take:'受け取る',state:'状態異常',skill:'特技を覚える',flag:'フラグ',warp:'場所移動'};
+const EVK={branch:'条件で分ける',look:'見た目を変える',craft:'調合の窓',se:'効果音',town:'町の発展',read:'手紙・本を読む',tod:'時間帯を変える',tint:'画面の色調',npc:'NPCを消す／出す',msg:'会話',choice:'選択肢',end:'イベントを終える',bgm:'BGM',move:'動かす',fx:'画面の効果',fame:'名声',diary:'日記',party:'仲間',vset:'変数',title:'称号',cutin:'カットイン',battle:'戦闘',give:'渡す',take:'受け取る',state:'状態異常',skill:'特技を覚える',flag:'フラグ',warp:'場所移動'};
 const warpFields=(a,p,pick)=>`<select ${a('map')} aria-label="行き先のマップ">${P.maps.map(m=>`<option value="${esc(m.id)}"${p.map===m.id?' selected':''}>${esc(m.name)}</option>`).join('')}</select><div class="row"><label class="chk">X<input type="number" min="0" ${a('x')} value="${+p.x||0}" style="width:5em"></label><label class="chk">Y<input type="number" min="0" ${a('y')} value="${+p.y||0}" style="width:5em"></label><button type="button" ${pick}>マップで選ぶ</button></div>`;
 const bgmFields=(a,p)=>`<select ${a('track')} aria-label="曲"><option value=""${!p.track?' selected':''}>止める</option><option value="map"${p.track==='map'?' selected':''}>マップの曲に戻す</option>${(P.bgms||[]).map(b=>`<option value="${esc(b.id)}"${p.track===b.id?' selected':''}>${esc(b.name)}</option>`).join('')}</select><p class="note" style="margin:0">変えた曲は、別のマップへ移るか「マップの曲に戻す」まで流れます。</p>`;
 const stateFields=(a,p)=>`<div class="row"><select ${a('state')} aria-label="状態異常" style="flex:1"><option value="">（治すとき：すべて）</option>${(P.states||[]).map(x=>`<option value="${esc(x.id)}"${p.state===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select><select ${a('on')} aria-label="する/治す"><option value="1"${p.on?' selected':''}>にする</option><option value="0"${p.on?'':' selected'}>を治す</option></select></div>`;
 // 入れ子の一覧：lp は一覧の道筋（''＝一番上、'3.yes'＝3番目の選択肢の「はい」）
-function evList(ei,lp){let L=P.events[ei].pages;if(!lp)return L;const t=lp.split('.');for(let k=0;k<t.length;k+=2){const e=L[+t[k]];L=e[t[k+1]]=e[t[k+1]]||[]}return L}
+// 試作版210：NPCの会話もイベントと同じ編集画面で作る。ei が 'n~欄名' なら選んでいるNPCの会話（boxArr）
+function evList(ei,lp){let L=String(ei)[0]==='n'?boxArr(selNpc,String(ei).slice(2)):P.events[+ei].pages;if(!lp)return L;const t=lp.split('.');for(let k=0;k<t.length;k+=2){const e=L[+t[k]];L=e[t[k+1]]=e[t[k+1]]||[]}return L}
 const EVCMD_OPTS=`<option value="">命令を追加…</option><option value="choice">選択肢（はい／いいえ）</option><option value="branch">条件で分ける（フラグなどで別の流れへ）</option><option value="move">動かす（NPC・主人公）</option><option value="fx">画面の効果（暗く・光る・揺れる・待つ）</option><option value="cutin">カットイン（スチルの上にもう1枚）</option><option value="bgm">BGMを変える／止める</option><option value="battle">戦闘</option><option value="give">渡す（道具・装備・お金）</option><option value="take">受け取る（持ち物を減らす）</option><option value="skill">特技を覚える</option><option value="state">状態異常にする／治す</option><option value="flag">フラグをON/OFF</option><option value="fame">名声を増やす／減らす</option><option value="vset">変数を増やす／減らす</option><option value="diary">日記に書く</option><option value="party">仲間に加える／外す</option><option value="look">見た目を変える（立ち絵・歩く姿・顔）</option><option value="title">称号を与える／取り上げる</option><option value="warp">場所移動</option><option value="se">効果音を鳴らす</option><option value="tint">画面の色調</option><option value="tod">時間帯を変える</option><option value="npc">NPCを消す／出す</option><option value="read">手紙・本を読む</option><option value="town">町の発展</option><option value="craft">調合の窓を開く</option><option value="end">イベントを終える</option>`;
 function evListHTML(ei,lp){const L=evList(ei,lp);return L.map((p,i)=>evEntryHTML(ei,lp,p,i,L.length)).join('')+
   `<div class="row"><button data-eadd="${ei}|${lp}">会話を追加</button><select data-ecmd="${ei}|${lp}" aria-label="命令を追加">${EVCMD_OPTS}</select></div>`}
@@ -2041,7 +2042,7 @@ function evEntryHTML(ei,lp,p,pi,len){const k=p.kind||'msg',ref=`${ei}|${lp}|${pi
   else if(k==='read')body=readFields(a,p);
   else if(k==='town')body=townFields(a,p);
   else if(k==='craft')body=craftFields(a,p);
-  else if(k==='npc')body=npcCmdFields(a,p,false);
+  else if(k==='npc')body=npcCmdFields(a,p,String(ei)[0]==='n');
   else if(k==='title')body=titleFields(a,p);
   else if(k==='flag')body=`<div class="row"><select ${a('flag')} aria-label="フラグ" style="flex:1">${flagOpts(p.flag||'')}</select><select ${a('on')} aria-label="ON/OFF"><option value="1"${p.on?' selected':''}>ONにする</option><option value="0"${p.on?'':' selected'}>OFFにする</option></select></div>`;
   else if(k==='state')body=stateFields(a,p);
@@ -2161,36 +2162,42 @@ function renderEvents(){const L=$('#evList');if(!L)return;
     <label class="u">カットインの大きさ<select data-stcsz="${esc(s.id)}">${[['s','小'],['m','中（標準）'],['l','大']].map(([v,l])=>`<option value="${v}"${(s.csz||'m')===v?' selected':''}>${l}</option>`).join('')}</select></label>
     <button data-stdel="${esc(s.id)}" style="min-height:36px">削除</button></figure>`).join('');
   for(const s of P.stills||[])if(s.enemy!=null||bbgById(s.bg||''))stillSrc(s).then(u=>{const i=document.querySelector(`[data-stpv="${s.id}"]`);if(i&&u)i.src=u})}
-$('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;
+$('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(evInput(t))return;
   if(d.evf){const ev=P.events[+d.ei];ev[d.evf]=t.type==='checkbox'?t.checked:t.value;save()}
-  else if(d.ef&&(d.ek==='cond'||d.ek==='condn')){const[ei,lp,pi]=d.ef.split('|'),p=evList(+ei,lp)[+pi];if(d.ek==='cond'){const was=needN(p.cond);p.cond=condParse(t.value,p.cond);if(was!==needN(p.cond))renderEvents()}else if(p.cond)p.cond.n=+t.value||0;save()}
-  else if(d.ef){const[ei,lp,pi]=d.ef.split('|'),p=evList(+ei,lp)[+pi],k=d.ek;p[k]=t.type==='checkbox'?t.checked:k==='on'?t.value==='1':['enemy','skill','n','x','y','sec'].includes(k)?+t.value:t.value;
-    if((p.kind==='move'&&k==='mode')||(p.kind==='fx'&&k==='fx')||(p.kind==='se'&&k==='se')||(p.kind==='read'&&k==='doc')||(p.kind==='tint'&&k==='k'))renderEvents();
-    if(p.kind==='warp'&&k==='map'){const dd=mapById(p.map);if(dd){p.x=Math.min(+p.x||0,dd.map.w-1);p.y=Math.min(+p.y||0,dd.map.h-1)}renderEvents()}save()}
   else if(d.evcond!=null){const e=P.events[+d.evcond],was=needN(e.cond);e.cond=condParse(t.value,e.cond);save();if(was!==needN(e.cond))renderEvents()}
   else if(d.evcondn!=null){const e=P.events[+d.evcondn];if(e.cond)e.cond.n=+t.value||0;save()}
   else if(d.flagn){const f=P.flags.find(x=>x.id===d.flagn);if(f){f.name=t.value;save()}}
-  else if(d.ecmd){const k=t.value;if(!k)return;const[ei,lp]=d.ecmd.split('|');const def={branch:{cond:null,yes:[],no:[]},look:{who:'hero',sprite:'',face:'',portrait:''},craft:{place:''},se:{se:'thunder',wait:false},bgm:{track:''},move:{who:'player',mode:'route',route:'',dir:'player'},fx:{fx:'dark',sec:1},fame:{n:10},diary:{text:''},party:{ally:((P.allies||[])[0]||{}).id||'',on:true},vset:{var:((P.vars||[]).find(v=>!v.auto)||{}).id||'',op:'add',n:1},title:{title:((P.titles||[])[0]||{}).id||'',on:true},cutin:{mode:'show',still:(P.stills[0]||{}).id||'',size:'m',pos:'r',anim:'slide'},choice:{who:'',text:'',yesL:'はい',noL:'いいえ',yes:[],no:[]},end:{again:false},battle:{enemy:0,loseOk:false},give:{key:'i0',n:1},take:{key:'i0',n:1},skill:{skill:0},state:{state:'poison',on:false},flag:{flag:(P.flags[0]||{}).id||'',on:true},warp:{map:P.maps[0].id,x:1,y:1}}[k];
-    const d2=def||{read:{style:'book',title:'',text:''},tint:{k:'night'},tod:{tod:'night',sec:2},town:{town:((P.towns||[])[0]||{}).id||''}}[k]||{};// 試作版173：既定値のない命令でも追加できるように
-    evList(+ei,lp).push({kind:k,...JSON.parse(JSON.stringify(d2))});renderEvents();save()}
   else if(d.stn){const st=P.stills.find(x=>x.id===d.stn);if(st){st.name=t.value;save()}}
   else if(d.stcsz){const st=P.stills.find(x=>x.id===d.stcsz);if(st){if(t.value==='m')delete st.csz;else st.csz=t.value;save()}}
   else if(d.stsrc||d.stbg){const st=P.stills.find(x=>x.id===(d.stsrc||d.stbg));if(!st)return;if(d.stbg)st.bg=t.value;else if(t.value==='')delete st.enemy;else st.enemy=+t.value;save();renderEvents()}});
 $('#data').addEventListener('change',e=>{if(e.target.id==='evSel'){evSel=e.target.value;renderEvents();return}if(e.target.dataset.evf==='name'){const o=$('#evSel')&&$('#evSel').selectedOptions[0];if(o)o.textContent=e.target.value;return}if(e.target.dataset.stn)stillsChanged();else if(e.target.dataset.flagn)renderEvents()});
 $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(evClick(b))return;
   if(b.id==='evAdd'){evSel='ev'+Date.now().toString(36);P.events.push({id:evSel,name:'新しいイベント',once:true,cond:null,pages:[{kind:'msg',still:'none',who:'',text:''}]})}
-  else if(d.epick){const[ei,lp,pi]=d.epick.split('|'),p=evList(+ei,lp)[+pi];openCellPicker(p.map,p.x,p.y,(x,y)=>{p.x=x;p.y=y;renderEvents();save()});return}
-  else if(d.eroute){const[ei,lp,pi,c]=d.eroute.split('|'),p=evList(+ei,lp)[+pi];p.route=c==='⌫'?[...(p.route||'')].slice(0,-1).join(''):(p.route||'')+c;const inp=b.parentElement.querySelector('input');if(inp)inp.value=p.route;save();return}
-  else if(d.eadd){const[ei,lp]=d.eadd.split('|');evList(+ei,lp).push({kind:'msg',still:'',who:'',text:''})}
   else if(b.id==='flagAdd'){P.flags.push({id:'fl'+Date.now().toString(36),name:'新しいフラグ'})}
   else if(d.flagdel){const id=d.flagdel;P.flags=P.flags.filter(f=>f.id!==id);for(const e of P.events){if(e.cond&&e.cond.flag===id)e.cond=null;e.pages=mapEntries(e.pages,p=>p.kind==='flag'&&p.flag===id?null:p)}for(const n of P.maps.flatMap(m=>m.npcs)){if(n.cond&&n.cond.flag===id)n.cond=null;if(n.winFlag===id)n.winFlag='';if(n.variants)n.variants=n.variants.filter(v=>!(v.cond&&v.cond.flag===id))}}
-  else if(d.edel){const[ei,lp,pi]=d.edel.split('|');evList(+ei,lp).splice(+pi,1)}
-  else if(d.emv){const[ei,lp,pi,m]=d.emv.split('|'),a=evList(+ei,lp),i=+pi,j=i+ +m;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]}
   else if(d.evdel){const id=P.events[+d.evdel].id;evSel=(P.events[+d.evdel+1]||P.events[+d.evdel-1]||{}).id||null;P.events.splice(+d.evdel,1);for(const m of P.maps)m.evspots=m.evspots.filter(p=>p.ev!==id);for(const n of P.maps.flatMap(m=>m.npcs))if(n.event===id)n.event=''}
   else if(d.stdel){const st=P.stills.find(x=>x.id===d.stdel);if(st&&!String(st.asset).startsWith('builtin:'))dropAsset(st.asset);P.stills=P.stills.filter(x=>x.id!==d.stdel);
     for(const ev of P.events)for(const p of allEntries(ev.pages))if(p.still===d.stdel)p.still='';
     for(const k of P.skills)if(k.cut===d.stdel)k.cut='';for(const k of P.items)if(k.cut===d.stdel){delete k.cut;delete k.cside;delete k.csz}for(const en of P.enemies)for(const k of en.skills||[])if(k.cut===d.stdel)k.cut=''}
   else return;stillsChanged();save()});
+function evInput(t){const d=t.dataset;
+  if(d.ef&&(d.ek==='cond'||d.ek==='condn')){const[ei,lp,pi]=d.ef.split('|'),p=evList(ei,lp)[+pi];if(d.ek==='cond'){const was=needN(p.cond);p.cond=condParse(t.value,p.cond);if(was!==needN(p.cond))evRerender(ei)}else if(p.cond)p.cond.n=+t.value||0;save()}
+  else if(d.ef){const[ei,lp,pi]=d.ef.split('|'),p=evList(ei,lp)[+pi],k=d.ek;p[k]=t.type==='checkbox'?t.checked:k==='on'?t.value==='1':['enemy','skill','n','x','y','sec'].includes(k)?+t.value:t.value;
+    if((p.kind==='move'&&k==='mode')||(p.kind==='fx'&&k==='fx')||(p.kind==='se'&&k==='se')||(p.kind==='read'&&k==='doc')||(p.kind==='tint'&&k==='k'))evRerender(ei);
+    if(p.kind==='warp'&&k==='map'){const dd=mapById(p.map);if(dd){p.x=Math.min(+p.x||0,dd.map.w-1);p.y=Math.min(+p.y||0,dd.map.h-1)}evRerender(ei)}save()}
+  else if(d.ecmd){const k=t.value;if(!k)return;const[ei,lp]=d.ecmd.split('|');const def={branch:{cond:null,yes:[],no:[]},look:{who:'hero',sprite:'',face:'',portrait:''},craft:{place:''},se:{se:'thunder',wait:false},bgm:{track:''},move:{who:'player',mode:'route',route:'',dir:'player'},fx:{fx:'dark',sec:1},fame:{n:10},diary:{text:''},party:{ally:((P.allies||[])[0]||{}).id||'',on:true},vset:{var:((P.vars||[]).find(v=>!v.auto)||{}).id||'',op:'add',n:1},title:{title:((P.titles||[])[0]||{}).id||'',on:true},cutin:{mode:'show',still:(P.stills[0]||{}).id||'',size:'m',pos:'r',anim:'slide'},choice:{who:'',text:'',yesL:'はい',noL:'いいえ',yes:[],no:[]},end:{again:false},battle:{enemy:0,loseOk:false},give:{key:'i0',n:1},take:{key:'i0',n:1},skill:{skill:0},state:{state:'poison',on:false},flag:{flag:(P.flags[0]||{}).id||'',on:true},warp:{map:P.maps[0].id,x:1,y:1}}[k];
+    const d2=def||{read:{style:'book',title:'',text:''},tint:{k:'night'},tod:{tod:'night',sec:2},town:{town:((P.towns||[])[0]||{}).id||''}}[k]||{};// 試作版173：既定値のない命令でも追加できるように
+    evList(ei,lp).push({kind:k,...JSON.parse(JSON.stringify(d2))});evRerender(ei);save()}
+  else return false;return true}
+function evClick(b){const d=b.dataset;
+  if(d.epick){const[ei,lp,pi]=d.epick.split('|'),p=evList(ei,lp)[+pi];openCellPicker(p.map,p.x,p.y,(x,y)=>{p.x=x;p.y=y;evRerender(ei);save()});return}
+  else if(d.eroute){const[ei,lp,pi,c]=d.eroute.split('|'),p=evList(ei,lp)[+pi];p.route=c==='⌫'?[...(p.route||'')].slice(0,-1).join(''):(p.route||'')+c;const inp=b.parentElement.querySelector('input');if(inp)inp.value=p.route;save();return}
+  else if(d.eadd){const[ei,lp]=d.eadd.split('|');evList(ei,lp).push({kind:'msg',still:'',who:'',text:''});evRerender(ei);save()}
+  else if(d.edel){const[ei,lp,pi]=d.edel.split('|');evList(ei,lp).splice(+pi,1);evRerender(ei);save()}
+  else if(d.emv){const[ei,lp,pi,m]=d.emv.split('|'),a=evList(ei,lp),i=+pi,j=i+ +m;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];evRerender(ei);save()}
+  else return false;return true}
+function evRerender(ei){if(String(ei)[0]==='n'){renderBoxes()}else renderEvents()}
 function stillsChanged(){renderEvents();renderEnemy();renderRec('skills',$('#tSkills'))}
 $('#stillEnemy').onclick=()=>{if(!P.enemies.length)return;P.stills.push({id:'st'+Date.now().toString(36),name:P.enemies[0].name,asset:'',enemy:0});save();stillsChanged()};
 $('#stillFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const im=await load(await readFile(f));if(!im)return;
@@ -2679,7 +2686,9 @@ function faceFor(p){if(!p||typeof p==='string'||(!$('#evbg').hidden&&!$('#evimg'
   if(raw==='{名前}'){const f=lookOf('hero','face',P.player.face);return f===''?null:faceSrc(f||P.player.name)}
   {const nm=fill(raw),d=(P.allies||[]).find(x=>x.name===nm);if(d){const f=lookOf(d.id,'face',null);if(f!=null)return f===''?null:faceSrc(f)}}return faceSrc(fill(raw))}
 const hasText=p=>typeof p==='string'?!!p.trim():!!(p&&String(p.text||'').trim());
+const EV_ONLY=['choice','branch','end','move','fx','cutin','battle'];
 function say(pages,done){
+  if(!G.inEv&&pages.some(p=>p&&typeof p==='object'&&(EV_ONLY.includes(p.kind)||(p.still&&p.still!=='none')))){runEvent({id:'',once:false,pages},done);return}
   if(pages.some(isCmd)){let i=0;const step=()=>{if(i>=pages.length){done&&done();return}if(isCmd(pages[i])){execCmd({...pages[i++],__talk:1},step);return}
       const pg=[];while(i<pages.length&&!isCmd(pages[i]))pg.push(pages[i++]);say(pg,step)};step();return}
   pages=pages.filter(hasText).map(spkWrap);if(!pages.length){done&&done();return}
@@ -3018,7 +3027,7 @@ function loadGame(d){G.S=JSON.parse(JSON.stringify(d.S));G.S.mv=null;if(!mapById
   const st=G.S.store=G.S.store||{bag:{},gear:[]};if(!Array.isArray(st.gear))st.gear=(st.weapons||[]).map(i=>'w'+i);delete st.weapons;
   G.E=null;G.ver=-1;sync();closeAll();hud()}
 // タイトル画面：はじめから／つづきから
-function titleScreen(){G.S=null;G.E=null;G.bnpc=null;G.bgmOverride=null;closeAll();G.mode='title';$('#hud').innerHTML='';playBgm((P.bgm||{}).title||'');
+function titleScreen(){G.inEv=false;G.S=null;G.E=null;G.bnpc=null;G.bgmOverride=null;closeAll();G.mode='title';$('#hud').innerHTML='';playBgm((P.bgm||{}).title||'');
   const TS=P.titleScr||{},src=asset(TS.img),tt=$('#title');$('#ttName').textContent=P.title||'';$('#ttName').hidden=TS.show===false||!P.title;
   tt.style.background=src?`#000 url(${src}) center/cover no-repeat`:'';tt.classList.toggle('img',!!src);tt.classList.toggle('split',TS.layout==='split');
   tt.hidden=false;const el=$('#ttMenu');
@@ -3429,9 +3438,9 @@ function execCmd(p,next){const S=G.S;
 const isCmd=p=>p&&typeof p==='object'&&p.kind&&p.kind!=='msg';
 const hasAny=p=>hasText(p)||isCmd(p);
 // イベント：会話のページは続けて表示し、命令はその間で実行する
-function runEvent(ev){const S=G.S;let stopped=false;closeAll();cutTok++;$('#evcut').hidden=true;G.mode='menu';G.held=-1;$('#evimg').hidden=true;$('#evbg').classList.remove('black');
+function runEvent(ev,after){const S=G.S;let stopped=false;G.inEv=true;closeAll();cutTok++;$('#evcut').hidden=true;G.mode='menu';G.held=-1;$('#evimg').hidden=true;$('#evbg').classList.remove('black');
   const showBg=()=>{closeAll();G.mode='menu';$('#hud').hidden=true;$('#evbg').hidden=false};
-  const finish=count=>{if(stopped)return;stopped=true;cutTok++;$('#evcut').hidden=true;if(count&&ev.once&&!S.done.includes(ev.id))S.done.push(ev.id);$('#dark').classList.remove('on');G.script=null;backToField()};
+  const finish=count=>{if(stopped)return;stopped=true;G.inEv=false;cutTok++;$('#evcut').hidden=true;if(count&&ev.once&&!S.done.includes(ev.id))S.done.push(ev.id);$('#dark').classList.remove('on');G.script=null;backToField();if(after)after()};
   // 一覧を順に実行し、終わったら done。選択肢は選んだ方の一覧を実行してから続きへ
   const runList=(list,done,top)=>{let i=0;
     const next=()=>{if(stopped)return;if(i>=list.length){done();return}const p=list[i];
