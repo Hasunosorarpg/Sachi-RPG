@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 242）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 243）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -186,3 +186,4 @@
 - v240: マップ m.dayKeep（外の時間帯を引き継ぐ）。mapDay()＝時間帯が効くか（dayCycle か dayKeep）、新しい mapDayRun()＝歩くと時間が進むか（dayCycle だけ）。afterStep の時間を進める所だけ mapDayRun に。UI は dayCycle がオフのときだけ #mapDayKeep を出す。ユーザー：フィールドだけ時間が進む設定で、夜のまま村に入ったら村も夜にしたい。ダンジョン・室内はしたくないのでマップごとのチェック。
 - v241: スチル st.full（データベース→画像→スチルの「出し方」data-stfull）。setStill で #evimg に .full（inset0・object-fit:cover・枠なし）。syncVN() が #evimg/#evbg の hidden と class を MutationObserver で見て #screen.vn を付け外し→ .gw を rgba(6,5,15,.5) に（窓の色のテーマより優先）、#msg の文字に影。絵の縦横比が画面と違うと端が切れる（cover）。顔はスチルが出ている間は今まで通り出ない。
 - v242: st.full はカットイン（cutinCmd の #evcut、battleCut の #bcut）でも効く：className='full'（+in-fade）。CSS #evcut.full/#bcut.full。syncVN は #evcut が full で出ていても .vn。ユーザーがカットインで画面いっぱいのスチルを出したら「カットインの大きさ」に従ってしまったため。
+- v243: 特技 s.lookCut={変えた後の立ち絵ref:スチルid}（COLS.skills に 'lookcut' 列、select data-lkc="i|ref"）。skCut(s,A) が使った人（A.__view なら仲間）の今の立ち絵（lookOf）で選び、無ければ s.cut。主人公・仲間の特技の cut:s.cut を全部 skCut(s,S) に。スチルを消すと lookCut からも外す。状態異常の lookP（v233）と同じく「見た目を変える」の立ち絵がキー（lookPics）。
