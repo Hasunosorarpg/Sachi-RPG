@@ -2549,7 +2549,7 @@ function applyTestStart(){if(PLAYER)return;const S=G.S,need=list(P.growth.exp),l
   for(const id of TEST.flags||[])if(!(S.flags||[]).includes(id))S.flags.push(id)}
 function startTestAt(map,x,y){G.S=null;G.E=null;newGame();G.S.map=map;G.S.x=x;G.S.y=y;G.ver=-1;$('[data-tab=play]').click();scrollTo(0,$('#screen').getBoundingClientRect().top+scrollY-8)}
 function newGame(){const p=P.player;
-  G.S={name:p.name||'主人公',map:P.start.map,x:P.start.x,y:P.start.y,dir:0,mv:null,anim:0,lv:1,exp:0,gold:+p.gold||0,opened:[],defeated:[],done:[],st:[],flags:[],skills:(p.skills||[]).slice(),str:+p.str,vit:+p.vit,spd:+p.spd,mag:+p.mag||0,maxhp:+p.hp,maxmp:+p.mp,hp:+p.hp,mp:+p.mp,weapon:+p.weapon,owned:+p.weapon>0?[+p.weapon]:[],armor:+p.armor||0,ownedA:+p.armor>0?[+p.armor]:[],acc:+p.acc||0,ownedC:+p.acc>0?[+p.acc]:[],bag:{},store:{bag:{},gear:[]}};
+  G.S={name:p.name||'主人公',map:P.start.map,x:P.start.x,y:P.start.y,dir:0,mv:null,anim:0,lv:1,exp:0,gold:+p.gold||0,opened:[],defeated:[],done:[],st:[],flags:[],skills:(p.skills||[]).slice(),str:+p.str,vit:+p.vit,spd:+p.spd,mag:+p.mag||0,maxhp:+p.hp,maxmp:+p.mp,hp:+p.hp,mp:+p.mp,weapon:+p.weapon,owned:+p.weapon>0?[+p.weapon]:[],armor:+p.armor||0,ownedA:+p.armor>0?[+p.armor]:[],acc:+p.acc||0,ownedC:+p.acc>0?[+p.acc]:[],outfit:0,ownedO:[],bag:{},store:{bag:{},gear:[]}};
   G.S.fame=+((P.fame||{}).start)||0;G.S.vars={};G.S.cnt={};G.S.titles=[];G.S.title='';
   if(P.items[+p.item]&&+p.potions>0)G.S.bag['i'+(+p.item)]=Math.min(99,+p.potions);
   applyTestStart();checkTitles([],true);G.ver=-1;sync();G.E=null;closeAll();hud()}
@@ -3174,7 +3174,7 @@ function skillsField(){const sl=stFlag('noskill');if(sl){say([{text:J(`${G.S.nam
       if(partyActors().length>1){const me=S;pickActor(ta=>{G.S=me;doSk(ta)},()=>{G.S=me;skillsField()})}else doSk(S)}},()=>{pop();restoreHero();const w2=top();if(w2&&w2.el&&w2.el.id==='menu'){w2.el.hidden=false;hud()}})}
 function equip(inBattle,slot=0){const S=G.S,el=$('#hud');
   const showAD=()=>{applyBonus();el.innerHTML=J(`<span>攻撃力</span><span>${atk()}</span><span>防御力</span><span>${def()}</span><span>魔力</span><span>${magT()}</span>`,`<span>공격력</span><span>${atk()}</span><span>방어력</span><span>${def()}</span><span>마력</span><span>${magT()}</span>`)};showAD();
-  const types=Object.keys(GEAR).filter(t=>t!=='o'||(!S.__view&&(P.outfits||[]).length>1)),slotT=t=>`${GEAR[t].label}：${keyName(t+S[GEAR[t].eq])}`;
+  const types=Object.keys(GEAR).filter(t=>t!=='o'||(!S.__view&&(P.outfits||[]).length>1)),slotT=t=>`${GEAR[t].label}：${keyName(t+(+S[GEAR[t].eq]||0))}`;
   const back=()=>{closeAll();hud();if(inBattle)battleMenu();else fieldMenu()};
   if(!inBattle)$('#menu').hidden=true;$('#desc').hidden=true;
   const hasSub=subOK(),subT=()=>J('補助：','보조: ')+(SubW()?SubW().name:J('なし','없음'));
@@ -3259,7 +3259,7 @@ const two=n=>String(n).padStart(2,'0');
 function slotLabel(i,s){if(!s)return J(`${i+1}　（空き）`,`${i+1}　(비어 있음)`);const d=new Date(s.time);return`${i+1}　Lv${s.lv} ${s.name}　${d.getMonth()+1}/${d.getDate()} ${two(d.getHours())}:${two(d.getMinutes())}`}
 function writeSave(i){const S=G.S,a=loadSaves(),st=JSON.parse(JSON.stringify(S));st.mv=null;st.anim=0;
   a[i]={time:Date.now(),name:S.name,lv:S.lv,S:st};try{localStorage.setItem(SAVE_KEY,JSON.stringify(a));return true}catch(e){return false}}
-function loadGame(d){G.S=JSON.parse(JSON.stringify(d.S));G.S.mv=null;if(!mapById(G.S.map))G.S.map=P.maps[0].id;G.S.bag=G.S.bag||{};G.S.done=G.S.done||[];G.S.st=G.S.st||[];G.S.flags=G.S.flags||[];if(!Array.isArray(G.S.skills))G.S.skills=P.skills.map((_,i)=>i);if(G.S.mag==null)G.S.mag=+P.player.mag||0;
+function loadGame(d){G.S=JSON.parse(JSON.stringify(d.S));G.S.mv=null;if(!mapById(G.S.map))G.S.map=P.maps[0].id;G.S.bag=G.S.bag||{};G.S.outfit=+G.S.outfit||0;G.S.ownedO=G.S.ownedO||[];G.S.done=G.S.done||[];G.S.st=G.S.st||[];G.S.flags=G.S.flags||[];if(!Array.isArray(G.S.skills))G.S.skills=P.skills.map((_,i)=>i);if(G.S.mag==null)G.S.mag=+P.player.mag||0;
   for(const g of Object.values(GEAR)){if(!Array.isArray(G.S[g.own]))G.S[g.own]=[];if(G.S[g.eq]==null)G.S[g.eq]=0}
   const st=G.S.store=G.S.store||{bag:{},gear:[]};if(!Array.isArray(st.gear))st.gear=(st.weapons||[]).map(i=>'w'+i);delete st.weapons;
   G.E=null;G.ver=-1;sync();closeAll();hud()}
