@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 240）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 241）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -184,3 +184,4 @@
 - v238: faceFor()：話す人＝主人公の今の名前（fill('{名前}')）なら lookOf('hero','face') を使う。無ければ名前の顔→P.player.face。これまで今の顔に従うのは '{名前}' と仲間の名前だけだった。ユーザー：「顔を一つ決める仕様だと姿が3、4以上に増えると対応できない」。{名前} の候補に「主人公（今の名前・今の顔）」のラベル。
 - v239: fitSub→fitSub0。入りきらないとき #sub に .tight（line-height1.3・上下の余白小）を付けて測り直し、それでも無理なら今まで通り上へ動かし最後に maxHeight（スクロール）。.tight を付け外しすると #sub の MutationObserver（class を見ている）が回り続けるので、fitSub の最後に subMO.takeRecords() で捨てる。
 - v240: マップ m.dayKeep（外の時間帯を引き継ぐ）。mapDay()＝時間帯が効くか（dayCycle か dayKeep）、新しい mapDayRun()＝歩くと時間が進むか（dayCycle だけ）。afterStep の時間を進める所だけ mapDayRun に。UI は dayCycle がオフのときだけ #mapDayKeep を出す。ユーザー：フィールドだけ時間が進む設定で、夜のまま村に入ったら村も夜にしたい。ダンジョン・室内はしたくないのでマップごとのチェック。
+- v241: スチル st.full（データベース→画像→スチルの「出し方」data-stfull）。setStill で #evimg に .full（inset0・object-fit:cover・枠なし）。syncVN() が #evimg/#evbg の hidden と class を MutationObserver で見て #screen.vn を付け外し→ .gw を rgba(6,5,15,.5) に（窓の色のテーマより優先）、#msg の文字に影。絵の縦横比が画面と違うと端が切れる（cover）。顔はスチルが出ている間は今まで通り出ない。
