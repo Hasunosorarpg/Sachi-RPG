@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 253）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 254）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -197,3 +197,4 @@
 - v251: S.outfit が undefined だと keyName('oundefined')＝「？」。新しいゲームの G.S に outfit:0,ownedO:[]、loadGame でも補う、装備の窓は +S[eq]||0。新しい装備の種類を足すときは初期値を忘れないこと。
 - v252: 装備品タブに #gearTabs（data-gt）。各 .win に data-gw=w/a/c/o、showGearTab() で1つだけ出す（gearTab）。防具・アクセの .two は .gtwo で block に。
 - v253: skHead の末尾に見えない印 HEADM（U+2063）。say() の頭の splitHeads が、cut のあるページを ①{text:名前＋セリフ,cut,cside,csz,se:'magic'} ②{残り＝ダメージ文, fx, tgt, se…} に分ける。cut が無ければ印を消すだけ。ユーザー：エフェクト→一瞬でカットインの順だと何が起きたか分かりにくい。
+- v254: 道具 x.cat（COLS.items の 'icat'＝datalist #iCatDl つき input）。renderRec('items') の上に #iCatTabs（data-icat、iCat）で select の option をしぼる。cat の change で描き直し。ユーザーは調合で道具がかなり増える見込み（いなほの中で考えていた）。ゲーム内の袋の分類はまだ（必要なら次に）。
