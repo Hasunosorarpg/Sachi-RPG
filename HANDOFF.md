@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 245）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 246）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -189,3 +189,4 @@
 - v243: 特技 s.lookCut={変えた後の立ち絵ref:スチルid}（COLS.skills に 'lookcut' 列、select data-lkc="i|ref"）。skCut(s,A) が使った人（A.__view なら仲間）の今の立ち絵（lookOf）で選び、無ければ s.cut。主人公・仲間の特技の cut:s.cut を全部 skCut(s,S) に。スチルを消すと lookCut からも外す。状態異常の lookP（v233）と同じく「見た目を変える」の立ち絵がキー（lookPics）。
 - v244: スチル st.lookAlt={主人公の変えた後の立ち絵ref:スチルid}（データベース→画像のスチルの「見た目を変えたときの差し替え」、data-stalt）。altSt(id) が今の主人公の立ち絵で差し替える。setStill・cutinCmd・battleCut・innShow の4か所で使う＝会話/カットイン/戦闘/調合/道具/宿すべて。ユーザー：「主人公のスチルを使うどこにでも」。特技の lookCut（v243、使った人の立ち絵で選ぶ＝仲間にも効く）はそのまま残し、skCut→battleCut→altSt と両方効く。
 - v245: エフェクト ex.wide/shake/flash。playEfx の頭で wide なら playEfxWide：#screen を覆う canvas #efs（#bcut のあと・#msg の前＝会話の窓は上）に cover の大きさ×size% で中央に描く。efsId/efsUntil で、全体攻撃で敵ごとに呼ばれても流れている間はやり直さない。shake は #screen.bigshake を全体の35%の所で。flash は 30〜55% で白を重ねる。プレビュー（#efxPv）ではその小さい canvas に描く。ユーザーの例えはイオナズン。
+- v246: 衣装＝GEAR.o（list:'outfits',own:'ownedO',eq:'outfit',stat:'def'）。P.outfits は normalize の頭で作る（[0]=なし）。o.look={sprite,face,portrait}（outfitLookHTML、data-olk/olkimg/olkdel）。lookOf(who='hero') はイベントの look が無ければ outfitNow() の look を使う＝優先：イベント＞衣装＞最初。OU() は仲間を見ているとき（__view）は無し＝主人公だけ。def()・gearOn・playerRes に衣装を足した。装備の窓は衣装が「なし」しか無いゲームや仲間では衣装の行を出さない。lookPics に衣装の立ち絵も入れた。COLS/RS/REC_KEY/REC_N/REC_EL/renderDB/data-add に outfits。
