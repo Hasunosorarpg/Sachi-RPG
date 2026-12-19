@@ -1222,7 +1222,7 @@ function cmdBoxHTML(f,p,i,len){const a=k=>`data-cf="${f}" data-ci="${i}" data-ck
   else if(p.kind==='flag')body=`<div class="row"><select ${a('flag')} aria-label="フラグ" style="flex:1">${flagOpts(p.flag||'')}</select><select ${a('on')} aria-label="ON/OFF"><option value="1"${p.on?' selected':''}>ONにする</option><option value="0"${p.on?'':' selected'}>OFFにする</option></select></div>`;
   return`<div class="box cmdb"><div class="bh"><span>命令：${CMD_KINDS[p.kind]||p.kind}</span><button type="button" data-bmv="${f},${i},-1" aria-label="上へ"${i?'':' disabled'}>↑</button><button type="button" data-bmv="${f},${i},1" aria-label="下へ"${i<len-1?'':' disabled'}>↓</button><button type="button" data-bdel="${f},${i}" aria-label="この命令を消す">✕</button></div>${body}</div>`}
 function renderBoxes(){const n=selNpc;if(!n)return;
-  $('#whoList').innerHTML=[n.name,'{名前}'].map(v=>`<option value="${esc(v)}">`).join('');if(!$('#evWho'))document.body.insertAdjacentHTML('beforeend','<datalist id="evWho"></datalist>');
+  $('#whoList').innerHTML=[n.name,'{名前}'].map(v=>`<option value="${esc(v)}"${v==='{名前}'?' label="主人公（今の名前・今の顔）"':''}>`).join('');if(!$('#evWho'))document.body.insertAdjacentHTML('beforeend','<datalist id="evWho"></datalist>');
   // 試作版210：イベントと同じ編集部品（スチル・選択肢・条件で分ける・動かす・画面の効果・戦闘なども使える）
   for(const c of $$('#npcForm .boxes')){const f=c.dataset.field;boxArr(n,f);c.innerHTML=evListHTML('n~'+f,'')}}
 // ---- NPCの種類（増やすときはここに1つ足す）
@@ -1361,7 +1361,7 @@ $('#npcForm').addEventListener('input',e=>{const n=selNpc;if(!n)return;const t=e
   if(t.closest('[data-vi]'))return;
   if(t.id==='nType'){n.type=t.value;renderTypePanel();save();drawMap();return}
   n.name=$('#nName').value;n.hide0=$('#nHide0').checked;n.cond=condParse($('#nCond').value,n.cond);if(needN(n.cond)){if(t.id==='nCondN')n.cond.n=+t.value||0}$('#nCondNL').hidden=!needN(n.cond);n.dir=+$('#nDir').value;n.move=$('#nMove').value;n.trig=$('#nTrig').value;n.noIdle=$('#nNoIdle').checked;n.range=Math.max(1,Math.min(30,+$('#nRange').value||3));n.see=Math.max(1,Math.min(30,+$('#nSee').value||6));n.spd=+$('#nSpd').value||0.6;npcTrigUI(n);n.sprite=$('#nSprite').value;{const b=+$('#nBig').value||1;if(b!==bigN(n))delete n.pass;if(b>1)n.big=b;else delete n.big;$('#nBigRow').hidden=b<2;renderPassGrid(n);const r=$('#nRoar').value;if(r)n.roar=r;else delete n.roar;$('#nRoarT').hidden=$('#nRoarTNote').hidden=r!=='idle';{const ev=parseFloat($('#nREvery').value),ln=parseFloat($('#nRLen').value);if(ev>0)n.rEvery=Math.min(60,Math.max(.3,ev));if(ln>0)n.rLen=Math.min(10,Math.max(.05,ln))}const rs=$('#nRoarSe').value;if(rs)n.roarSe=rs;else delete n.roarSe;if(t.id==='nRoarSe'&&rs)sfx(rs)}
-  if(t.id==='nName')$('#whoList').innerHTML=[n.name,'{名前}'].map(v=>`<option value="${esc(v)}">`).join('');save();drawMap()});
+  if(t.id==='nName')$('#whoList').innerHTML=[n.name,'{名前}'].map(v=>`<option value="${esc(v)}"${v==='{名前}'?' label="主人公（今の名前・今の顔）"':''}>`).join('');save();drawMap()});
 $('#npcForm').addEventListener('click',e=>{const n=selNpc,b=e.target.closest('button');if(!n||!b)return;const d=b.dataset;
   if(b.id==='nBimgBtn'){$('#nBimgFile').click();return}
   if(b.id==='nBimg2Btn'){$('#nBimg2File').click();return}
@@ -2276,7 +2276,7 @@ function renderEvents(){const L=$('#evList');if(!L)return;
     <label style="display:grid;gap:2px;font-size:14px;color:var(--dim)">マップに置いたときの起こし方<select data-evf="trigger" data-ei="${ei}"><option value="step"${e.trigger!=='search'?' selected':''}>そのマスに入ったとき</option><option value="search"${e.trigger==='search'?' selected':''}>そのマス（の前）で「調査」したとき</option></select></label>
     <label style="display:grid;gap:2px;font-size:14px;color:var(--dim)">起きる条件<select data-evcond="${ei}">${condOpts(condVal(e.cond))}</select></label>${needN(e.cond)?`<label style="display:grid;gap:2px;font-size:14px;color:var(--dim)">値<input type="number" data-evcondn="${ei}" value="${+e.cond.n||0}" style="width:7em"></label>`:''}
     ${evListHTML(ei,'')}
-    <div class="row"><button data-evdel="${ei}">このイベントを消す</button></div></div>`).join('')+'<datalist id="evWho"><option value="{名前}"></datalist>';
+    <div class="row"><button data-evdel="${ei}">このイベントを消す</button></div></div>`).join('')+'<datalist id="evWho"><option value="{名前}" label="主人公（今の名前・今の顔）"></datalist>';
   $('#flagList').innerHTML=(P.flags||[]).map(f=>{const u=flagUses(f.id);return`<div class="evc"><div class="row"><input data-flagn="${esc(f.id)}" value="${esc(f.name)}" aria-label="フラグの名前" style="flex:1"><button data-flagdel="${esc(f.id)}">消す</button></div>
     <p class="note" style="margin:0">${u.length?u.map(esc).join('<br>'):'まだどこにも使われていません'}</p></div>`}).join('')||'<p class="note">フラグはまだありません。</p>';
   $('#stillList').innerHTML=(P.stills||[]).map(s=>`<figure><img alt="" data-stpv="${esc(s.id)}" src="${s.enemy==null&&!bbgById(s.bg||'')?asset(s.asset)||'':''}"><input data-stn="${esc(s.id)}" value="${esc(s.name)}" aria-label="スチルの名前">
@@ -2812,7 +2812,9 @@ function pageHTML(p){const who=typeof p==='string'?'':fill(p.who||'').trim(),lin
 function faceSrc(name){if(!name)return null;const u=(P.faces||[]).find(f=>f.name===name);if(u)return u.builtin?(BUILTIN_FACES[u.builtin]||null):(asset(u.asset)||u.src||null);return bOver(name)?null:(BUILTIN_FACES[name]||null)}
 function faceFor(p){if(!p||typeof p==='string'||(!$('#evbg').hidden&&!$('#evimg').hidden))return null;const raw=String(p.who||'').trim();if(!raw)return null;
   if(raw==='{名前}'){const f=lookOf('hero','face',P.player.face);return f===''?null:faceSrc(f||P.player.name)}
-  {const nm=fill(raw),d=(P.allies||[]).find(x=>x.name===nm);if(d){const f=lookOf(d.id,'face',null);if(f!=null)return f===''?null:faceSrc(f)}}return faceSrc(fill(raw))}
+  // 試作版238：話す人が主人公の名前そのもの（「サチ」など）でも、「見た目を変える」で変えた今の顔を使う（仲間と同じ扱い）。顔の名前をそのまま書けば、その顔に固定
+  {const nm=fill(raw);if(nm===fill('{名前}')){const f=lookOf('hero','face',null);if(f!=null)return f===''?null:faceSrc(f);return faceSrc(nm)||faceSrc(P.player.face)}
+   const d=(P.allies||[]).find(x=>x.name===nm);if(d){const f=lookOf(d.id,'face',null);if(f!=null)return f===''?null:faceSrc(f)}}return faceSrc(fill(raw))}
 const hasText=p=>typeof p==='string'?!!p.trim():!!(p&&String(p.text||'').trim());
 const EV_ONLY=['choice','branch','end','move','fx','cutin','battle'];
 function say(pages,done){
