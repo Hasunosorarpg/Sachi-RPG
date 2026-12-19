@@ -222,6 +222,7 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
 .evp{border-top:1px dashed #3a35a0;padding-top:8px;display:grid;gap:4px}.evp .bh{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--dim)}.evp .bh span{margin-right:auto}
 .evp .bh button{min-height:32px;padding:0 10px}.evp textarea{min-height:64px}
 .stills{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+[data-g=gear] .gtwo{display:block}[data-g=gear] [data-gw][hidden]{display:none}
 #stTabs button,#tpkTabs button{flex:0 0 auto;white-space:nowrap}
 .stgal{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px;max-height:46vh;overflow:auto;padding:2px}
 .stgal button{display:grid;gap:2px;padding:3px;min-height:0;align-content:start;text-align:center}.stgal button[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:-1px}
@@ -294,13 +295,14 @@ td input[type=color]{min-width:48px;padding:2px}
       <p class="note">効果は「HP回復」「MP回復」「効果なし」（売るだけの物や大事な物）。同じ道具は99個まで持てます。</p></div>
     </div>
     <div class="dbg" data-g="gear" hidden>
-      <div class="win"><h2>武器</h2><div class="scroll" id="tWeapons"></div>
+      <div id="gearTabs" class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px" role="tablist"><button type="button" data-gt="w" aria-pressed="true">武器</button><button type="button" data-gt="a" aria-pressed="false">防具</button><button type="button" data-gt="c" aria-pressed="false">アクセサリー</button><button type="button" data-gt="o" aria-pressed="false">衣装</button></div>
+      <div class="win" data-gw="w"><h2>武器</h2><div class="scroll" id="tWeapons"></div>
         <div class="row" style="margin-top:10px"><button data-add="weapons">武器を追加</button></div>
         <label style="margin-top:10px">武器の種類（「、」で区切る）<input id="wcats" data-wcats="1"></label><p class="note">素手は1番目の種類として扱います。</p></div>
-      <div class="two"><div class="win"><h2>防具</h2><div class="scroll" id="tArmors"></div>
-        <div class="row" style="margin-top:10px"><button data-add="armors">防具を追加</button></div><p class="note">1番目の「なし」は何も着ていない状態です。</p></div><div class="win"><h2>アクセサリー</h2><div class="scroll" id="tAccs"></div>
+      <div class="two gtwo"><div class="win" data-gw="a"><h2>防具</h2><div class="scroll" id="tArmors"></div>
+        <div class="row" style="margin-top:10px"><button data-add="armors">防具を追加</button></div><p class="note">1番目の「なし」は何も着ていない状態です。</p></div><div class="win" data-gw="c"><h2>アクセサリー</h2><div class="scroll" id="tAccs"></div>
         <div class="row" style="margin-top:10px"><button data-add="accs">アクセサリーを追加</button></div><p class="note">身につけると魔力が上がります。1番目の「なし」は何も着けていない状態です。</p></div></div>
-      <div class="win"><h2>衣装（主人公）</h2><div class="scroll" id="tOutfits"></div>
+      <div class="win" data-gw="o"><h2>衣装（主人公）</h2><div class="scroll" id="tOutfits"></div>
         <div class="row" style="margin-top:10px"><button data-add="outfits">衣装を追加</button></div><p class="note">着ると主人公の見た目（歩く姿・顔・立ち絵）が変わります。防御力や特殊効果も付けられます。1番目の「なし」はいつもの服です。イベントの「見た目を変える」（入浴など）はこれより優先され、「直前の見た目に戻す」で衣装の姿に戻ります。</p></div>
     </div>
     <div class="dbg" data-g="skill" hidden>
@@ -2351,6 +2353,9 @@ function renderEvents(){const L=$('#evList');if(!L)return;
   for(const s of P.stills||[])if(s.enemy!=null||bbgById(s.bg||''))stillSrc(s).then(u=>{for(const i of document.querySelectorAll(`[data-stpv="${s.id}"]`))if(u)i.src=u});
   {const g=$('#stillList'),b=g.querySelector('[aria-pressed=true]');if(b&&!stillsKeepScroll){const t=b.offsetTop-g.offsetTop;if(t<g.scrollTop||t+b.offsetHeight>g.scrollTop+g.clientHeight)g.scrollTop=Math.max(0,t-8)}}stillsKeepScroll=false}
 let stEd='',stillsKeepScroll=false;
+// 試作版252：装備品タブは「武器・防具・アクセサリー・衣装」のどれか1つだけを出す
+let gearTab='w';function showGearTab(){for(const w of document.querySelectorAll('[data-gw]'))w.hidden=w.dataset.gw!==gearTab;for(const b of document.querySelectorAll('#gearTabs [data-gt]'))b.setAttribute('aria-pressed',b.dataset.gt===gearTab)}
+$('#gearTabs').addEventListener('click',e=>{const b=e.target.closest('[data-gt]');if(!b)return;gearTab=b.dataset.gt;showGearTab()});showGearTab();
 $('#stillList').addEventListener('click',e=>{const b=e.target.closest('[data-stpick]');if(!b)return;stEd=b.dataset.stpick;stillsKeepScroll=true;renderEvents();const ed=$('#stillEdit');if(ed&&ed.getBoundingClientRect().top>innerHeight*.6)ed.scrollIntoView({block:'start',behavior:'smooth'})});
 $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(evInput(t))return;
   if(d.evf){const ev=P.events[+d.ei];ev[d.evf]=t.type==='checkbox'?t.checked:t.value;save()}
