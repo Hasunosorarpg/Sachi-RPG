@@ -394,7 +394,7 @@ td input[type=color]{min-width:48px;padding:2px}
         <p class="note">mp3・ogg・m4a などのほか、MIDI（.mid）も使えます。MIDIは楽器ごとに矩形波・三角波などで鳴らすので、昔のPCゲーム風の音になり、容量も数十KBで済みます。曲はくり返し再生します（勝利の曲だけ1回）。マップごとの曲はマップ編集の「マップ」欄で選びます。容量を抑えるには、96kbps くらい・1〜2分のループがおすすめです。</p></div>
     </div>
     <div class="dbg" data-g="art" hidden>
-      <div class="win"><h2>スチル</h2><div class="stills" id="stillList"></div>
+      <div class="win"><h2>スチル</h2><input id="stQ" type="search" placeholder="名前で探す" aria-label="スチルを探す" style="margin-bottom:6px"><div id="stTabs" class="row" style="gap:4px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;margin-bottom:6px"></div><datalist id="stCatDl"></datalist><div class="stills" id="stillList"></div>
         <div class="row" style="margin-top:10px"><label class="row" style="gap:6px"><span class="note" style="margin:0">スチルの画像を追加</span><input type="file" id="stillFile" accept="image/*"></label><button id="stillEnemy">敵の絵からスチルを作る</button></div>
         <p class="note">スチルは、イベントの会話とカットイン、戦闘での特技のカットインに使います。<br>「絵」を「敵：〇〇」にすると、その敵の今の絵をそのまま使います（敵の絵を替えればスチルも変わります。大きさ・高さの調整も同じ）。<br>「背景」を選ぶと、戦闘の背景（このページの下の「戦闘の背景」で追加）の上に絵を重ねます。背景つきのスチルは横2：縦1で表示します。背景なしの画像スチルは今まで通りです。</p></div>
       <div class="win"><h2>顔グラフィック</h2>
@@ -1539,11 +1539,24 @@ function outfitLookHTML(x,i){const L=x.look||{},a=f=>`data-olk="${i}|${f}"`;
   return`<fieldset style="grid-template-columns:1fr"><legend>着たときの見た目</legend>
     <label>歩く姿<select ${a('sprite')}><option value="">変えない</option>${spriteOpts(L.sprite||'')}</select></label>
     <label>顔<select ${a('face')}><option value="">変えない</option>${faceNames().map(n=>`<option value="${esc(n)}"${L.face===n?' selected':''}>${esc(n)}</option>`).join('')}</select></label>
-    <div class="row" style="gap:8px;align-items:center">立ち絵 ${asset(L.portrait)?`<img alt="" src="${asset(L.portrait)}" style="max-height:80px">`:'<span class="note" style="margin:0">変えない</span>'}<button type="button" data-olkimg="${i}">絵を読み込む</button>${L.portrait?`<button type="button" data-olkdel="${i}">外す</button>`:''}</div></fieldset>`}
+    <div class="row" style="gap:8px;align-items:center">立ち絵 ${asset(L.portrait)?`<img alt="" src="${asset(L.portrait)}" style="max-height:80px">`:'<span class="note" style="margin:0">変えない</span>'}<button type="button" data-olkimg="${i}">絵を読み込む</button>${L.portrait?`<button type="button" data-olkdel="${i}">外す</button>`:''}</div></fieldset>
+    ${asset(L.portrait)?outfitLinksHTML(L.portrait):'<p class="note" style="margin:0">立ち絵を読み込むと、この衣装のときの状態異常の絵・特技のカットイン・スチルの差し替えもここで決められます。</p>'}`}
+// 試作版247：衣装の画面から、この衣装（の立ち絵）のときの絵をまとめて決める。中身は状態異常の lookP・特技の lookCut・スチルの lookAlt と同じ所に入る（他のタブからも見える）
+function outfitLinksHTML(ref){const r=esc(ref),stRow=(x,key,nm)=>{const v=(x.lookP||{})[ref]||{};return`<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span style="min-width:4.5em">${esc(nm)}</span>${asset(v.p)?`<img alt="" src="${asset(v.p)}" style="max-height:64px">`:'<span class="note" style="margin:0">ふつうの絵</span>'}<button type="button" data-lkst="${key}|${r}">読込</button>${v.p?`<button type="button" data-lkstdel="${key}|${r}">外す</button>`:''}</div>`};
+  const sts=[stRow(P.dying||{},'dy|0',(P.dying||{}).name||'瀕死'),...(P.states||[]).map((x,i)=>stRow(x,'st|'+i,x.name||'？'))];
+  const sks=(P.skills||[]).map((k,i)=>k.cut?`<label>${esc(k.name)}<select data-lkc="${i}|${r}"><option value="">ふつうのカットイン</option>${(P.stills||[]).map(x=>`<option value="${esc(x.id)}"${(k.lookCut||{})[ref]===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`:'').filter(Boolean);
+  const pairs=(P.stills||[]).filter(x=>x.lookAlt&&x.lookAlt[ref]);
+  const cnt=a=>a.length?`（${a.length}）`:'';
+  return`<details class="sysd"><summary>この衣装のときの状態異常の絵${cnt(sts.filter((_,j)=>j===0?((P.dying||{}).lookP||{})[ref]:((P.states[j-1]||{}).lookP||{})[ref]))}</summary><div style="display:grid;gap:8px">${sts.join('')}</div></details>
+  <details class="sysd"><summary>この衣装のときの特技のカットイン</summary>${sks.length?`<div style="display:grid;gap:6px">${sks.join('')}</div>`:'<p class="note" style="margin:0">カットインのある特技がまだありません。</p>'}</details>
+  <details class="sysd"${pairs.length?' open':''}><summary>この衣装のときのスチルの差し替え${cnt(pairs)}</summary><div style="display:grid;gap:6px">${pairs.map(x=>`<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap"><span>${esc(x.name)} →</span><select data-stalt="${esc(x.id)}|${r}" style="flex:1;min-width:8em"><option value="">やめる</option>${(P.stills||[]).filter(y=>y.id!==x.id).map(y=>`<option value="${esc(y.id)}"${x.lookAlt[ref]===y.id?' selected':''}>${esc(y.name)}</option>`).join('')}</select></div>`).join('')}
+    <label>差し替えるスチルを足す<select data-oaltadd="${r}"><option value="">元のスチルを選ぶ</option>${(P.stills||[]).filter(x=>!(x.lookAlt||{})[ref]).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select></label></div></details>`}
+function remapLookRef(a,b){if(!a||!b||a===b)return;const mv=m=>{if(m&&m[a]!=null){m[b]=m[a];delete m[a]}};[P.dying||{},...(P.states||[])].forEach(x=>mv(x.lookP));(P.skills||[]).forEach(k=>mv(k.lookCut));(P.stills||[]).forEach(x=>mv(x.lookAlt))}
+$('#data').addEventListener('change',e=>{const t=e.target;if(!t.dataset.oaltadd||!t.value)return;const st=P.stills.find(x=>x.id===t.value);if(!st)return;st.lookAlt=st.lookAlt||{};st.lookAlt[t.dataset.oaltadd]=st.id;save();renderDB()});
 $('#data').addEventListener('input',e=>{const t=e.target;if(!t.dataset.olk)return;const[i,f]=t.dataset.olk.split('|'),x=P.outfits[+i];if(!x)return;x.look=x.look||{};if(t.value)x.look[f]=t.value;else delete x.look[f];save()});
 $('#data').addEventListener('click',e=>{const b=e.target.closest('[data-olkimg],[data-olkdel]');if(!b)return;const i=+(b.dataset.olkimg||b.dataset.olkdel),x=P.outfits[i];if(!x)return;x.look=x.look||{};
   if(b.dataset.olkdel!=null){dropAsset(x.look.portrait);delete x.look.portrait;save();renderDB();return}
-  pendingPortrait=r=>{if(x.look.portrait)dropAsset(x.look.portrait);x.look.portrait=r};$('#portraitFile').click()});
+  pendingPortrait=r=>{const old=x.look.portrait;if(old){remapLookRef(old,r);dropAsset(old)}x.look.portrait=r};$('#portraitFile').click()});
 function renderRec(k,el){if(!el)return;const L=P[k];if(RS[k]>=L.length)RS[k]=Math.max(0,L.length-1);const i=RS[k],x=L[i];
   const fixed=REC_KEY[k]&&k!=='items'&&i===0,u=x?recUses(k,i):[];
   el.innerHTML=`<div class="row evsel"><select data-recsel="${k}" aria-label="編集する${REC_N[k]}" style="flex:1;min-width:8em">${L.map((o,j)=>`<option value="${j}"${j===i?' selected':''}>${esc(o.name)}</option>`).join('')}</select></div>
@@ -1688,7 +1701,7 @@ const stObj=k=>{const[t,i]=k.split('|');return t==='dy'?P.dying:P.states[+i]};
 $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.stsel!=null){stSel=+d.stsel;renderStates();return}
   const lk=d.lkst||d.lkstdel;if(lk){const[t,i,...r]=lk.split('|'),ref=r.join('|'),x=stObj(t+'|'+i);x.lookP=x.lookP||{};const v=x.lookP[ref]||{};
-    if(d.lkst){pendingPortrait=nr=>{if(v.p)dropAsset(v.p);x.lookP[ref]={...v,p:nr}};$('#portraitFile').click()}else{if(v.p)dropAsset(v.p);delete x.lookP[ref];save();renderStates()}return}
+    if(d.lkst){pendingPortrait=nr=>{if(v.p)dropAsset(v.p);x.lookP[ref]={...v,p:nr}};$('#portraitFile').click()}else{if(v.p)dropAsset(v.p);delete x.lookP[ref];save();renderDB()}return}
   if(d.alst){const[t,i,id]=d.alst.split('|'),x=stObj(t+'|'+i);pendingPortrait=r=>{x.allyP=x.allyP||{};const v=x.allyP[id]||{};if(v.p)dropAsset(v.p);x.allyP[id]={...v,p:r}};$('#portraitFile').click();return}
   if(d.alstdel){const[t,i,id]=d.alstdel.split('|'),x=stObj(t+'|'+i),v=(x.allyP||{})[id];if(v&&v.p)dropAsset(v.p);delete x.allyP[id];save();renderStates()}});
 $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!d.lkc)return;const[i,...r]=d.lkc.split('|'),ref=r.join('|'),k=P.skills[+i];if(!k)return;k.lookCut=k.lookCut||{};if(t.value)k.lookCut[ref]=t.value;else delete k.lookCut[ref];if(!Object.keys(k.lookCut).length)delete k.lookCut;save()});
@@ -1925,19 +1938,32 @@ $$('[data-db]').forEach(b=>b.onclick=()=>{showDB(b.dataset.db);const y=$('#data'
 // ---- マップを見ながらマスを選ぶ窓（場所移動の行き先など）
 // 試作版209：条件の選び方。条件の<select>は隠して、押すと「種類のタブ＋検索」の窓で選ぶ（元の select の値を変えて change を送るので、保存の仕組みはそのまま）
 // 試作版226：タイルを選ぶ欄（下地・動き・変わる先など）も、カテゴリーのタブ＋検索＋絵の一覧で選ぶ
-let tpkSel=null,tpkTab='';
-function tpkOpen(sel){tpkSel=sel;const v=sel.value,t=P.tiles[+v];tpkTab=v!==''&&t?((P.tileCats||[]).includes(t.cat)?t.cat:'未分類'):'';$('#tpkQ').value='';$('#tilePick').hidden=false;tpkDraw()}
-function tpkDraw(){const sel=tpkSel;if(!sel)return;const q=$('#tpkQ').value.trim(),cur=sel.value,opts=[...sel.options],ex=opts.filter(o=>!/^\d+$/.test(o.value)),tl=opts.filter(o=>/^\d+$/.test(o.value)).map(o=>+o.value);
+let tpkSel=null,tpkTab='',tpkMode='tile',stCat='';
+// 試作版247：スチルにもカテゴリー（st.cat）。スチルを選ぶ欄はどこでも「スチルを選ぶ」窓（タイルの窓を使い回す。tpkMode='still'）
+const stillCatOf=s=>s&&s.cat?s.cat:'未分類';
+function stillCats(){const L=[];for(const s of P.stills||[]){const c=stillCatOf(s);if(c!=='未分類'&&!L.includes(c))L.push(c)}if((P.stills||[]).some(s=>!s.cat))L.push('未分類');return L}
+function isStillSel(sel){if(sel.dataset.tpk||sel.closest('#tilePick'))return false;const ids=new Set((P.stills||[]).map(x=>x.id));if(!ids.size)return false;let n=0;for(const o of sel.options){if(ids.has(o.value))n++;else if(!['','none','black'].includes(o.value))return false}return n>0}
+function spkThumb(s){if(s.enemy==null&&!bbgById(s.bg||''))return asset(s.asset)||'';return''}
+function tpkOpen(sel){tpkMode=sel.dataset.spk?'still':'tile';$('#tilePick h2').textContent=tpkMode==='still'?'スチルを選ぶ':'タイルを選ぶ';$('#tpkQ').placeholder=tpkMode==='still'?'名前で探す':'名前か番号で探す';if(tpkMode==='still'){tpkSel=sel;const st=(P.stills||[]).find(x=>x.id===sel.value);tpkTab=st?stillCatOf(st):'';$('#tpkQ').value='';$('#tilePick').hidden=false;tpkDraw();return}tpkSel=sel;const v=sel.value,t=P.tiles[+v];tpkTab=v!==''&&t?((P.tileCats||[]).includes(t.cat)?t.cat:'未分類'):'';$('#tpkQ').value='';$('#tilePick').hidden=false;tpkDraw()}
+function tpkDraw(){const sel=tpkSel;if(!sel)return;if(tpkMode==='still'){const q=$('#tpkQ').value.trim(),cur=sel.value,ids=new Set((P.stills||[]).map(x=>x.id)),opts=[...sel.options],ex=opts.filter(o=>!ids.has(o.value)),have=new Set(opts.map(o=>o.value));
+    const cats=['',...stillCats()];$('#tpkTabs').innerHTML=cats.map(c=>`<button type="button" data-tpkt="${esc(c)}" aria-pressed="${!q&&tpkTab===c}">${c?esc(c):'すべて'}</button>`).join('');
+    $('#tpkExtra').innerHTML=ex.map(o=>`<button type="button" data-tpkv="${esc(o.value)}"${o.value===cur?' style="outline:2px solid var(--acc)"':''}>${esc(o.textContent)}</button>`).join('');
+    const L=(P.stills||[]).filter(s=>have.has(s.id)&&(q?(s.name||'').includes(q):!tpkTab||stillCatOf(s)===tpkTab));
+    $('#tpkList').innerHTML=L.map(s=>`<button type="button" data-tpkv="${esc(s.id)}"${s.id===cur?' class="on"':''} title="${esc(s.name)}"><img alt="" data-spkim="${esc(s.id)}" src="${spkThumb(s)}" style="object-fit:contain;background:#000"><span>${esc(s.name)}</span></button>`).join('');
+    for(const s of L)if(!spkThumb(s))stillSrc(s).then(u=>{const i=document.querySelector(`[data-spkim="${s.id}"]`);if(i&&u)i.src=u});
+    $('#tpkN').textContent=`${L.length}枚`;{const pb=$('#tpkTabs [aria-pressed=true]');if(pb)pb.scrollIntoView({block:'nearest',inline:'center'})}return}const q=$('#tpkQ').value.trim(),cur=sel.value,opts=[...sel.options],ex=opts.filter(o=>!/^\d+$/.test(o.value)),tl=opts.filter(o=>/^\d+$/.test(o.value)).map(o=>+o.value);
   const cats=['',...tileCatList()];$('#tpkTabs').innerHTML=cats.map(c=>`<button type="button" data-tpkt="${esc(c)}" aria-pressed="${!q&&tpkTab===c}">${c?esc(c):'すべて'}</button>`).join('');
   $('#tpkExtra').innerHTML=ex.map(o=>`<button type="button" data-tpkv="${esc(o.value)}"${o.value===cur?' style="outline:2px solid var(--acc)"':''}>${esc(o.textContent)}</button>`).join('');
   const L=tl.filter(i=>{const t=P.tiles[i];if(!t)return false;if(q)return String(i)===q||(t.n||'').includes(q);return inCat(t,tpkTab)});
   $('#tpkList').innerHTML=L.map(i=>`<button type="button" data-tpkv="${i}"${String(i)===cur?' class="on"':''} title="${i}：${esc(P.tiles[i].n||'')}"><img alt="" src="${tcUrl(TC[i])}"><span>${i} ${esc(P.tiles[i].n||'')}</span></button>`).join('');
   $('#tpkN').textContent=`${L.length}枚`;{const pb=$('#tpkTabs [aria-pressed=true]');if(pb)pb.scrollIntoView({block:'nearest',inline:'center'})}}
 function tpkPick(v){const sel=tpkSel;$('#tilePick').hidden=true;tpkSel=null;if(!sel)return;sel.value=v;if(sel._tpkb)sel._tpkb.textContent='▼ '+(sel.options[sel.selectedIndex]||{}).textContent;sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}))}
-function tpkEnhance(root){for(const sel of (root||document).querySelectorAll('select[data-tpk]:not([data-tpkd])')){sel.dataset.tpkd='1';sel.style.display='none';const b=document.createElement('button');b.type='button';b.className='cpkb';b.textContent='▼ '+((sel.options[sel.selectedIndex]||{}).textContent||'');b.onclick=()=>tpkOpen(sel);sel.after(b);sel._tpkb=b}}
-new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1&&(n.matches&&n.matches('select[data-tpk]')||n.querySelector&&n.querySelector('select[data-tpk]')))tpkEnhance(n.parentNode||n)}).observe(document.body,{childList:true,subtree:true});
+function tpkEnhance(root){for(const sel of (root||document).querySelectorAll('select:not([data-tpk]):not([data-spkd])'))if(isStillSel(sel)){sel.dataset.spk='1';sel.dataset.spkd='1';sel.dataset.tpk='1'}
+  for(const sel of (root||document).querySelectorAll('select[data-tpk]:not([data-tpkd])')){sel.dataset.tpkd='1';sel.style.display='none';const b=document.createElement('button');b.type='button';b.className='cpkb';b.textContent='▼ '+((sel.options[sel.selectedIndex]||{}).textContent||'');b.onclick=()=>tpkOpen(sel);sel.after(b);sel._tpkb=b}}
+new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1&&(n.matches&&n.matches('select')||n.querySelector&&n.querySelector('select')))tpkEnhance(n.parentNode||n)}).observe(document.body,{childList:true,subtree:true});
 setTimeout(()=>tpkEnhance(document),0);
 $('#tpkQ').addEventListener('input',tpkDraw);
+$('#stQ').addEventListener('input',()=>renderEvents());$('#stTabs').addEventListener('click',e=>{const b=e.target.closest('[data-stcatt]');if(!b)return;stCat=b.dataset.stcatt;$('#stQ').value='';renderEvents()});
 $('#tpkTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tpkt]');if(!b)return;tpkTab=b.dataset.tpkt;$('#tpkQ').value='';tpkDraw()});
 $('#tilePick').addEventListener('click',e=>{if(e.target.id==='tilePick'){$('#tilePick').hidden=true;tpkSel=null;return}const b=e.target.closest('[data-tpkv]');if(b)tpkPick(b.dataset.tpkv)});
 $('#tpkClose').onclick=()=>{$('#tilePick').hidden=true;tpkSel=null};
@@ -2302,7 +2328,10 @@ function renderEvents(){const L=$('#evList');if(!L)return;
     <div class="row"><button data-evdel="${ei}">このイベントを消す</button></div></div>`).join('')+'<datalist id="evWho"><option value="{名前}" label="主人公（今の名前・今の顔）"></datalist>';
   $('#flagList').innerHTML=(P.flags||[]).map(f=>{const u=flagUses(f.id);return`<div class="evc"><div class="row"><input data-flagn="${esc(f.id)}" value="${esc(f.name)}" aria-label="フラグの名前" style="flex:1"><button data-flagdel="${esc(f.id)}">消す</button></div>
     <p class="note" style="margin:0">${u.length?u.map(esc).join('<br>'):'まだどこにも使われていません'}</p></div>`}).join('')||'<p class="note">フラグはまだありません。</p>';
-  $('#stillList').innerHTML=(P.stills||[]).map(s=>`<figure><img alt="" data-stpv="${esc(s.id)}" src="${s.enemy==null&&!bbgById(s.bg||'')?asset(s.asset)||'':''}"><input data-stn="${esc(s.id)}" value="${esc(s.name)}" aria-label="スチルの名前">
+  {const cats=['',...stillCats()];if(!cats.includes(stCat))stCat='';$('#stTabs').innerHTML=cats.map(c=>`<button type="button" data-stcatt="${esc(c)}" aria-pressed="${stCat===c}">${c?esc(c):'すべて'}（${(P.stills||[]).filter(x=>!c||stillCatOf(x)===c).length}）</button>`).join('');$('#stCatDl').innerHTML=stillCats().filter(c=>c!=='未分類').map(c=>`<option value="${esc(c)}">`).join('')}
+  const stq=($('#stQ')||{}).value||'';
+  $('#stillList').innerHTML=(P.stills||[]).filter(s=>(stq?(s.name||'').includes(stq.trim()):!stCat||stillCatOf(s)===stCat)).map(s=>`<figure><img alt="" data-stpv="${esc(s.id)}" src="${s.enemy==null&&!bbgById(s.bg||'')?asset(s.asset)||'':''}"><input data-stn="${esc(s.id)}" value="${esc(s.name)}" aria-label="スチルの名前">
+    <label class="u">カテゴリー<input data-stcat="${esc(s.id)}" value="${esc(s.cat||'')}" list="stCatDl" placeholder="例：お風呂、戦闘、調合"></label>
     <label class="u">絵<select data-stsrc="${esc(s.id)}">${s.asset?`<option value=""${s.enemy==null?' selected':''}>読み込んだ画像</option>`:''}${P.enemies.map((e,j)=>`<option value="${j}"${s.enemy!=null&&+s.enemy===j?' selected':''}>敵：${esc(e.name)}</option>`).join('')}</select></label>
     <label class="u">背景<select data-stbg="${esc(s.id)}">${bbgOpts(s.bg||'','なし（黒）')}</select></label>
     <label class="u">出し方<select data-stfull="${esc(s.id)}"><option value=""${s.full?'':' selected'}>枠の中（スチル）</option><option value="1"${s.full?' selected':''}>画面いっぱい（会話の窓は半透明）</option></select></label>${s.full?'<span class="u">カットインで出しても画面いっぱい（大きさ・位置は無視）</span>':''}
@@ -2316,10 +2345,11 @@ $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(evInput(
   else if(d.flagn){const f=P.flags.find(x=>x.id===d.flagn);if(f){f.name=t.value;save()}}
   else if(d.stn){const st=P.stills.find(x=>x.id===d.stn);if(st){st.name=t.value;save()}}
   else if(d.stalt){const[id,...r]=d.stalt.split('|'),ref=r.join('|'),st=P.stills.find(x=>x.id===id);if(st){st.lookAlt=st.lookAlt||{};if(t.value)st.lookAlt[ref]=t.value;else delete st.lookAlt[ref];if(!Object.keys(st.lookAlt).length)delete st.lookAlt;save()}}
+  else if(d.stcat){const st=P.stills.find(x=>x.id===d.stcat);if(st){if(t.value.trim())st.cat=t.value.trim();else delete st.cat;save()}}
   else if(d.stfull){const st=P.stills.find(x=>x.id===d.stfull);if(st){if(t.value)st.full=true;else delete st.full;save()}}
   else if(d.stcsz){const st=P.stills.find(x=>x.id===d.stcsz);if(st){if(t.value==='m')delete st.csz;else st.csz=t.value;save()}}
   else if(d.stsrc||d.stbg){const st=P.stills.find(x=>x.id===(d.stsrc||d.stbg));if(!st)return;if(d.stbg)st.bg=t.value;else if(t.value==='')delete st.enemy;else st.enemy=+t.value;save();renderEvents()}});
-$('#data').addEventListener('change',e=>{if(e.target.id==='evSel'){evSel=e.target.value;renderEvents();return}if(e.target.dataset.evf==='name'){const o=$('#evSel')&&$('#evSel').selectedOptions[0];if(o)o.textContent=e.target.value;return}if(e.target.dataset.stn)stillsChanged();else if(e.target.dataset.flagn)renderEvents()});
+$('#data').addEventListener('change',e=>{if(e.target.id==='evSel'){evSel=e.target.value;renderEvents();return}if(e.target.dataset.evf==='name'){const o=$('#evSel')&&$('#evSel').selectedOptions[0];if(o)o.textContent=e.target.value;return}if(e.target.dataset.stn)stillsChanged();else if(e.target.dataset.stcat)renderEvents();else if(e.target.dataset.flagn)renderEvents()});
 $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(evClick(b))return;
   if(b.id==='evAdd'){evSel='ev'+Date.now().toString(36);P.events.push({id:evSel,name:'新しいイベント',once:true,cond:null,pages:[{kind:'msg',still:'none',who:'',text:''}]})}
