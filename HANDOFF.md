@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 247）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 248）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -191,3 +191,4 @@
 - v245: エフェクト ex.wide/shake/flash。playEfx の頭で wide なら playEfxWide：#screen を覆う canvas #efs（#bcut のあと・#msg の前＝会話の窓は上）に cover の大きさ×size% で中央に描く。efsId/efsUntil で、全体攻撃で敵ごとに呼ばれても流れている間はやり直さない。shake は #screen.bigshake を全体の35%の所で。flash は 30〜55% で白を重ねる。プレビュー（#efxPv）ではその小さい canvas に描く。ユーザーの例えはイオナズン。
 - v246: 衣装＝GEAR.o（list:'outfits',own:'ownedO',eq:'outfit',stat:'def'）。P.outfits は normalize の頭で作る（[0]=なし）。o.look={sprite,face,portrait}（outfitLookHTML、data-olk/olkimg/olkdel）。lookOf(who='hero') はイベントの look が無ければ outfitNow() の look を使う＝優先：イベント＞衣装＞最初。OU() は仲間を見ているとき（__view）は無し＝主人公だけ。def()・gearOn・playerRes に衣装を足した。装備の窓は衣装が「なし」しか無いゲームや仲間では衣装の行を出さない。lookPics に衣装の立ち絵も入れた。COLS/RS/REC_KEY/REC_N/REC_EL/renderDB/data-add に outfits。
 - v247: (1) 衣装の画面に outfitLinksHTML(ref)：状態異常（data-lkst/lkstdel を使い回し。lkstdel は renderDB に変更）・特技（data-lkc）・スチルの差し替え（data-stalt、足すのは data-oaltadd＝いったん lookAlt[ref]=自分のid を置き場にして選ばせる。altSt は自分自身は無視）。衣装の立ち絵を読み込み直すと remapLookRef(old,new) で lookP/lookCut/lookAlt のキーを付け替える。(2) スチル st.cat、画像タブに #stQ と #stTabs（stCat、描画は renderEvents の中）。(3) スチルの select は自動で見つけて（isStillSel：value がスチルidか ''/none/black だけ）data-spk+data-tpk を付け、タイルの窓 #tilePick を tpkMode='still' で使い回す。MutationObserver は select が足されるたびに tpkEnhance。
+- v248: details に data-keep を付けると、toggle を KEEP_OPEN に覚えて描き直しても開いたまま（今は衣装の3つの欄だけ）。衣装の状態異常の行にも scRow（data-lkstsc＝既存の handler、プレビューは data-pv）。ユーザー報告：絵を入れると欄が閉じて不便、大きさとプレビューも欲しい。
