@@ -1633,6 +1633,8 @@ function renderStates(){if(!$('#stateList'))return;P.states=P.states||[];const D
       ${allyStHTML(x,'st|'+i)}${lookStHTML(x,'st|'+i)}
       <div class="row"><button data-stdel2="${i}">この状態異常を消す</button></div></div></div>`).join('')}
 let stSel=0;
+function stAltHTML(s){const L=lookPics().filter(l=>l.who==='hero');if(!L.length)return'';const m=s.lookAlt||{},n=L.filter(l=>m[l.ref]).length;
+  return`<details class="u"${n?' open':''}><summary>見た目を変えたときの差し替え（${n}/${L.length}）</summary><div style="display:grid;gap:6px;margin-top:4px">${L.map(l=>`<div class="row" style="gap:6px;align-items:center"><img alt="" src="${asset(l.ref)}" style="max-height:44px;width:auto;aspect-ratio:auto;border:0"><select data-stalt="${esc(s.id)}|${esc(l.ref)}" style="flex:1;min-width:0" aria-label="この姿のときに出すスチル"><option value="">このまま</option>${(P.stills||[]).filter(x=>x.id!==s.id).map(x=>`<option value="${esc(x.id)}"${m[l.ref]===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`).join('')}</div></details>`}
 // 試作版231：全身絵のプレビュー。ゲームの「状態」の窓と同じ置き方（placePort）で見せる。窓の中のつまみは元のつまみに伝える
 let pvSrc=null,pvPic='',pvWho='';
 // 試作版234：編集画面の「消す」「削除」ボタンは、押す前に必ず確かめる（うっかり消した、が3回あったため）。
@@ -2290,7 +2292,7 @@ function renderEvents(){const L=$('#evList');if(!L)return;
     <label class="u">背景<select data-stbg="${esc(s.id)}">${bbgOpts(s.bg||'','なし（黒）')}</select></label>
     <label class="u">出し方<select data-stfull="${esc(s.id)}"><option value=""${s.full?'':' selected'}>枠の中（スチル）</option><option value="1"${s.full?' selected':''}>画面いっぱい（会話の窓は半透明）</option></select></label>${s.full?'<span class="u">カットインで出しても画面いっぱい（大きさ・位置は無視）</span>':''}
     <label class="u">カットインの大きさ<select data-stcsz="${esc(s.id)}">${[['s','小'],['m','中（標準）'],['l','大']].map(([v,l])=>`<option value="${v}"${(s.csz||'m')===v?' selected':''}>${l}</option>`).join('')}</select></label>
-    <button data-stdel="${esc(s.id)}" style="min-height:36px">削除</button></figure>`).join('');
+    ${stAltHTML(s)}<button data-stdel="${esc(s.id)}" style="min-height:36px">削除</button></figure>`).join('');
   for(const s of P.stills||[])if(s.enemy!=null||bbgById(s.bg||''))stillSrc(s).then(u=>{const i=document.querySelector(`[data-stpv="${s.id}"]`);if(i&&u)i.src=u})}
 $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(evInput(t))return;
   if(d.evf){const ev=P.events[+d.ei];ev[d.evf]=t.type==='checkbox'?t.checked:t.value;save()}
@@ -2298,6 +2300,7 @@ $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(evInput(
   else if(d.evcondn!=null){const e=P.events[+d.evcondn];if(e.cond)e.cond.n=+t.value||0;save()}
   else if(d.flagn){const f=P.flags.find(x=>x.id===d.flagn);if(f){f.name=t.value;save()}}
   else if(d.stn){const st=P.stills.find(x=>x.id===d.stn);if(st){st.name=t.value;save()}}
+  else if(d.stalt){const[id,...r]=d.stalt.split('|'),ref=r.join('|'),st=P.stills.find(x=>x.id===id);if(st){st.lookAlt=st.lookAlt||{};if(t.value)st.lookAlt[ref]=t.value;else delete st.lookAlt[ref];if(!Object.keys(st.lookAlt).length)delete st.lookAlt;save()}}
   else if(d.stfull){const st=P.stills.find(x=>x.id===d.stfull);if(st){if(t.value)st.full=true;else delete st.full;save()}}
   else if(d.stcsz){const st=P.stills.find(x=>x.id===d.stcsz);if(st){if(t.value==='m')delete st.csz;else st.csz=t.value;save()}}
   else if(d.stsrc||d.stbg){const st=P.stills.find(x=>x.id===(d.stsrc||d.stbg));if(!st)return;if(d.stbg)st.bg=t.value;else if(t.value==='')delete st.enemy;else st.enemy=+t.value;save();renderEvents()}});
@@ -2310,6 +2313,7 @@ $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else if(d.evdel){const id=P.events[+d.evdel].id;evSel=(P.events[+d.evdel+1]||P.events[+d.evdel-1]||{}).id||null;P.events.splice(+d.evdel,1);for(const m of P.maps)m.evspots=m.evspots.filter(p=>p.ev!==id);for(const n of P.maps.flatMap(m=>m.npcs))if(n.event===id)n.event=''}
   else if(d.stdel){const st=P.stills.find(x=>x.id===d.stdel);if(st&&!String(st.asset).startsWith('builtin:'))dropAsset(st.asset);P.stills=P.stills.filter(x=>x.id!==d.stdel);
     for(const ev of P.events)for(const p of allEntries(ev.pages))if(p.still===d.stdel)p.still='';
+    for(const x of P.stills||[])if(x.lookAlt)for(const r in x.lookAlt)if(x.lookAlt[r]===d.stdel)delete x.lookAlt[r];
     for(const k of P.skills){if(k.cut===d.stdel)k.cut='';if(k.lookCut)for(const r in k.lookCut)if(k.lookCut[r]===d.stdel)delete k.lookCut[r]}for(const k of P.items)if(k.cut===d.stdel){delete k.cut;delete k.cside;delete k.csz}for(const en of P.enemies)for(const k of en.skills||[])if(k.cut===d.stdel)k.cut=''}
   else return;stillsChanged();save()});
 function evInput(t){const d=t.dataset;
@@ -3258,7 +3262,7 @@ function clinic(n,pages){const S=G.S,el=$('#hud');const gold=()=>{el.innerHTML=J
       say([{text:sysText(n,'done',{st:tg.map(x=>x.name).join('・')}),se:'heal'},...un],()=>{list().length?ask():backToField()})},()=>say([sysText(n,'bye')],backToField))};
   gold();if(pages.some(hasAny))say(pages,ask);else ask()}
 // 試作版219：宿屋で泊まる間の曲とスチル。曲は1回だけ流し、終わるまで（またはタップまで）暗いまま
-function innShow(L,f,done){let ended=false,t0=performance.now(),iv=null;const st=(P.stills||[]).find(x=>x.id===L.restStill);
+function innShow(L,f,done){let ended=false,t0=performance.now(),iv=null;const st=altSt(L.restStill);
   if(st)stillSrc(st).then(src=>{if(!ended&&src)f.innerHTML=`<img alt="" src="${src}" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:92%;max-height:92%;opacity:0;transition:opacity .8s" onload="this.style.opacity=1">`});
   const end=()=>{if(ended)return;ended=true;clearInterval(iv);removeEventListener('keydown',skip,true);$('#screen').removeEventListener('pointerdown',skip,true);const im=f.querySelector('img');if(im)im.style.opacity=0;setTimeout(()=>{playBgm(sceneBgm());done()},L.restBgm?300:500)};
   const skip=e=>{if(performance.now()-t0<600)return;e.preventDefault();e.stopPropagation();end()};
@@ -3589,19 +3593,21 @@ async function stillSrc(st){if(!st)return null;const en=st.enemy!=null?P.enemies
   else{const g=c.getContext('2d');g.drawImage(bgi,0,0,960,480);const im=await load(asset(st.asset)||'');if(im){const h=480*.92,w=im.width*h/im.height,k=Math.min(1,960*.95/w);g.drawImage(im,(960-w*k)/2,480*.97-h*k,w*k,h*k)}}
   return c.toDataURL('image/jpeg',.9)}
 let stillTok=0,cutTok=0,bcTok=0;
-function battleCut(id,side,csz){const im=$('#bcut'),tok=++bcTok;const st=id&&(P.stills||[]).find(x=>x.id===id);if(!st){im.hidden=true;return}
+// 試作版244：スチルそのものに「見た目を変えたときの差し替え」st.lookAlt={変えた後の主人公の立ち絵ref:スチルid}。スチルを出すところ全部（会話・カットイン・戦闘・調合・道具・宿）で効く
+function altSt(id){const L=P.stills||[],st=id&&L.find(x=>x.id===id);if(!st||!st.lookAlt||!G.S)return st;const cur=lookOf('hero','portrait',P.player.portrait),a=st.lookAlt[cur];return(a&&a!==id&&L.find(x=>x.id===a))||st}
+function battleCut(id,side,csz){const im=$('#bcut'),tok=++bcTok;const st=id&&altSt(id);if(!st){im.hidden=true;return}
   stillSrc(st).then(src=>{if(tok!==bcTok||!src)return;const z=['s','m','l'].includes(csz)?csz:st.csz;im.className=st.full?'full in-fade':`${['s','l'].includes(z)?z:'m'} p${side==='r'?'r':side==='c'?'c':'l'} ${side==='c'?'in-zoom':'in-slide'}`;
     const go=()=>{im.onload=null;im.hidden=false;void im.offsetWidth;requestAnimationFrame(()=>im.classList.remove('in-slide','in-zoom','in-fade'))};im.onload=go;if(im.getAttribute('src')===src&&im.complete)go();else im.src=src})}
 function cutinCmd(p,next){const im=$('#evcut'),tok=++cutTok;
   if(p.mode==='hide'){im.classList.add('in-fade');setTimeout(()=>{if(tok===cutTok){im.hidden=true;im.classList.remove('in-fade')}next()},250);return}
-  const st=(P.stills||[]).find(x=>x.id===p.still);if(!st){next();return}
+  const st=altSt(p.still);if(!st){next();return}
   stillSrc(st).then(src=>{if(tok!==cutTok)return;if(!src){next();return}
     const an=p.anim||'slide';im.className=st.full?'full'+(an!=='none'?' in-fade':''):`${p.size||'m'} p${p.pos||'r'}`+(an!=='none'?' in-'+an:'');im.style.transition=an==='none'?'none':'';
     im.onload=()=>{im.onload=null;im.hidden=false;void im.offsetWidth;requestAnimationFrame(()=>{im.classList.remove('in-slide','in-fade','in-zoom');setTimeout(next,an==='none'?0:300)})};if(im.getAttribute('src')===src&&im.complete)im.onload();else im.src=src})}
 // 試作版241：スチルの「出し方」st.full＝画面いっぱいのイラスト。出ている間は #screen に .vn（窓が半透明）。#evimg/#evbg の hidden を見て付け外し
 function syncVN(){const im=$('#evimg'),bg=$('#evbg'),cu=$('#evcut');$('#screen').classList.toggle('vn',!bg.hidden&&((!im.hidden&&im.classList.contains('full'))||(!cu.hidden&&cu.classList.contains('full'))))}
 new MutationObserver(syncVN).observe(document.querySelector('#evimg'),{attributes:true,attributeFilter:['hidden','class']});new MutationObserver(syncVN).observe(document.querySelector('#evbg'),{attributes:true,attributeFilter:['hidden']});new MutationObserver(syncVN).observe(document.querySelector('#evcut'),{attributes:true,attributeFilter:['hidden','class']});
-function setStill(ref){const im=$('#evimg'),bg=$('#evbg');if(ref==='')return;bg.classList.toggle('black',ref==='black');const st=(P.stills||[]).find(x=>x.id===ref),tok=++stillTok;im.classList.toggle('full',!!(st&&st.full));
+function setStill(ref){const im=$('#evimg'),bg=$('#evbg');if(ref==='')return;bg.classList.toggle('black',ref==='black');const st=altSt(ref),tok=++stillTok;im.classList.toggle('full',!!(st&&st.full));
   if(!st){im.hidden=true;im.removeAttribute('src');return}
   if(st.enemy==null&&!bbgById(st.bg||'')){const src=asset(st.asset);if(!src){im.hidden=true;im.removeAttribute('src');return}im.src=src;im.hidden=false;return}
   im.hidden=true;stillSrc(st).then(src=>{if(tok!==stillTok)return;if(!src){im.hidden=true;return}im.src=src;im.hidden=false})}
