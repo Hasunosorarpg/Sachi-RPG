@@ -2897,7 +2897,13 @@ function faceFor(p){if(!p||typeof p==='string'||(!$('#evbg').hidden&&!$('#evimg'
    const d=(P.allies||[]).find(x=>x.name===nm);if(d){const f=lookOf(d.id,'face',null);if(f!=null)return f===''?null:faceSrc(f)}}return faceSrc(fill(raw))}
 const hasText=p=>typeof p==='string'?!!p.trim():!!(p&&String(p.text||'').trim());
 const EV_ONLY=['choice','branch','end','move','fx','cutin','battle'];
-function say(pages,done){
+// 試作版253：特技の「名前！＋セリフ」（skHead）の後ろに印 HEADM を付けておき、カットインのあるページは2つに分ける：
+//  ①カットイン＋名前・セリフ（キーを待つ）→ ②カットインを消して、当たるエフェクト・効果音＋ダメージの文。カットインが無ければ印を消すだけ
+const HEADM='\u2063';
+function splitHeads(pages){const out=[];for(const p of pages){if(!p||typeof p!=='object'||typeof p.text!=='string'||!p.text.includes(HEADM)){out.push(typeof p==='string'?p.split(HEADM).join(''):p);continue}
+    const i=p.text.indexOf(HEADM),head=p.text.slice(0,i).replace(/\n$/,''),rest=p.text.slice(i+1).split(HEADM).join('');
+    if(p.cut&&head&&rest.trim()){const{cut,cside,csz,...b}=p;out.push({text:head,cut,cside,csz,se:'magic'},{...b,text:rest})}else out.push({...p,text:p.text.split(HEADM).join('')})}return out}
+function say(pages,done){pages=splitHeads(pages);
   if(!G.inEv&&pages.some(p=>p&&typeof p==='object'&&(EV_ONLY.includes(p.kind)||(p.still&&p.still!=='none')))){runEvent({id:'',once:false,pages},done);return}
   if(pages.some(isCmd)){let i=0;const step=()=>{if(i>=pages.length){done&&done();return}if(isCmd(pages[i])){execCmd({...pages[i++],__talk:1},step);return}
       const pg=[];while(i<pages.length&&!isCmd(pages[i]))pg.push(pages[i++]);say(pg,step)};step();return}
@@ -3505,7 +3511,7 @@ function battleMenu(){if(!G.E)return;restoreHero();const L=partyActors().filter(
 // 特技を使ったときの1行目：設定があればそれ、なければ「特技名！」（敵なら「敵の特技名！」）
 // 試作版243：特技のカットインを見た目ごとに。s.lookCut={変えた後の立ち絵ref:スチルid}。使った人の今の立ち絵で選ぶ
 function skCut(s,A){const m=s&&s.lookCut;if(!m)return s&&s.cut;const cur=A&&A.__view?lookOf(A.ally,'portrait',(allyDef(A.ally)||{}).portrait):lookOf('hero','portrait',P.player.portrait);return m[cur]||s.cut}
-function skHead(k,who,foe){const t=String(k.say||'').trim();if(t)return fill(t.replace(/\{名前\}/g,who))+'\n';if(!String(k.name||'').trim())return'';return foe?J(`${who}の${k.name}！\n`,`${who}의 ${k.name}!\n`):`${k.name}！\n`}
+function skHead(k,who,foe){const t=String(k.say||'').trim();if(t)return fill(t.replace(/\{名前\}/g,who))+'\n'+HEADM;if(!String(k.name||'').trim())return'';return (foe?J(`${who}の${k.name}！\n`,`${who}의 ${k.name}!\n`):`${k.name}！\n`)+HEADM}
 function bSkills(){const S=G.S,sk=learned();const sl=stFlag('noskill');if(sl){say([{text:J(`${S.name}は${sl.name}で特技が使えない！`,`${ke(S.name)} ${sl.name} 때문에 특기를 쓸 수 없다!`),se:'buzzer'}],battleMenu);return}if(!sk.length){say([J('特技をまだ覚えていない。','아직 특기를 배우지 않았다.')],battleMenu);return}$('#msg').hidden=true;
   menu($('#sub'),sk.map(s=>({t:`${s.name}（${mpCost(s)}）`})),i=>{const s=sk[i];
     if(S.mp<mpCost(s)){say([{text:J('MPが足りない。','MP가 부족하다.'),se:'buzzer'}],battleMenu);return}
