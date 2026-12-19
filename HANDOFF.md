@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 249）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 250）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -193,3 +193,4 @@
 - v247: (1) 衣装の画面に outfitLinksHTML(ref)：状態異常（data-lkst/lkstdel を使い回し。lkstdel は renderDB に変更）・特技（data-lkc）・スチルの差し替え（data-stalt、足すのは data-oaltadd＝いったん lookAlt[ref]=自分のid を置き場にして選ばせる。altSt は自分自身は無視）。衣装の立ち絵を読み込み直すと remapLookRef(old,new) で lookP/lookCut/lookAlt のキーを付け替える。(2) スチル st.cat、画像タブに #stQ と #stTabs（stCat、描画は renderEvents の中）。(3) スチルの select は自動で見つけて（isStillSel：value がスチルidか ''/none/black だけ）data-spk+data-tpk を付け、タイルの窓 #tilePick を tpkMode='still' で使い回す。MutationObserver は select が足されるたびに tpkEnhance。
 - v248: details に data-keep を付けると、toggle を KEEP_OPEN に覚えて描き直しても開いたまま（今は衣装の3つの欄だけ）。衣装の状態異常の行にも scRow（data-lkstsc＝既存の handler、プレビューは data-pv）。ユーザー報告：絵を入れると欄が閉じて不便、大きさとプレビューも欲しい。
 - v249: スチルの画面＝#stillList（.stgal、data-stpick の絵のボタン）＋#stillEdit（選んだ stEd の1枚だけ figure.sted）。data-stsel は状態異常で使っているので使わないこと。足したスチルは stCat のカテゴリーに入れて stEd に。#stTabs/#tpkTabs のボタンは flex:0 0 auto＋nowrap（縦に潰れていた）。一覧のスクロールは g.scrollTop で（scrollIntoView はページごと動くので使わない）。
+- v250: 状態の窓の .v は 80% までしか縮めず、それでも入らなければ white-space:normal＋word-break:keep-all で2行に（前は45%まで縮めて行がずれた）。料理は「名前\u200b（あと○歩）」で、（ の前で折れる。
