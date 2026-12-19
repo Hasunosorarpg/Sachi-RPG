@@ -221,7 +221,13 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
 .evp.cmd{background:#16133d;border-radius:4px;padding:8px}.evp .chk{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--dim)}
 .evp{border-top:1px dashed #3a35a0;padding-top:8px;display:grid;gap:4px}.evp .bh{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--dim)}.evp .bh span{margin-right:auto}
 .evp .bh button{min-height:32px;padding:0 10px}.evp textarea{min-height:64px}
-.stills{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.stills figure{margin:0;display:grid;gap:4px}.stills .u{display:grid;gap:2px;font-size:12px;color:var(--dim)}.stills img{width:100%;aspect-ratio:16/10;object-fit:contain;background:#000;border:2px solid var(--edge)}
+.stills{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+#stTabs button,#tpkTabs button{flex:0 0 auto;white-space:nowrap}
+.stgal{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px;max-height:46vh;overflow:auto;padding:2px}
+.stgal button{display:grid;gap:2px;padding:3px;min-height:0;align-content:start;text-align:center}.stgal button[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:-1px}
+.stgal img{width:100%;aspect-ratio:16/10;object-fit:contain;background:#000;display:block}.stgal span{font:12px/1.25 sans-serif;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-all}
+#stillEdit .sted{margin:12px 0 0;display:grid;gap:8px;border-top:1px solid var(--edge);padding-top:12px}#stillEdit .sted>img{width:100%;max-height:44vh;object-fit:contain;background:#000;border:2px solid var(--edge)}
+#stillEdit .stf{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}#stillEdit .u{display:grid;gap:2px;font-size:13px;color:var(--dim)}.stills figure{margin:0;display:grid;gap:4px}.stills .u{display:grid;gap:2px;font-size:12px;color:var(--dim)}.stills img{width:100%;aspect-ratio:16/10;object-fit:contain;background:#000;border:2px solid var(--edge)}
 .selist{display:grid;gap:6px;margin-top:10px}.selist .ser{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-bottom:1px dashed #3a35a0;padding:4px 0}.selist .ser b{flex:1;min-width:9em;font-weight:normal}.selist .ser small{color:var(--acc)}.selist button{min-height:36px;padding:0 10px}
 .dbtabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;position:sticky;top:0;z-index:5;background:var(--bg,#100e2e);padding:8px 0}
 #tmvBar{position:sticky;top:var(--dbtabsH,0px);z-index:4;background:#06050f;padding:6px 0;gap:8px;align-items:center;margin-bottom:6px;border-bottom:1px solid var(--edge)}#tmvBar button{min-width:3.2em}.dbtabs button{min-height:38px;padding:0 12px;font-size:15px}
@@ -394,7 +400,7 @@ td input[type=color]{min-width:48px;padding:2px}
         <p class="note">mp3・ogg・m4a などのほか、MIDI（.mid）も使えます。MIDIは楽器ごとに矩形波・三角波などで鳴らすので、昔のPCゲーム風の音になり、容量も数十KBで済みます。曲はくり返し再生します（勝利の曲だけ1回）。マップごとの曲はマップ編集の「マップ」欄で選びます。容量を抑えるには、96kbps くらい・1〜2分のループがおすすめです。</p></div>
     </div>
     <div class="dbg" data-g="art" hidden>
-      <div class="win"><h2>スチル</h2><input id="stQ" type="search" placeholder="名前で探す" aria-label="スチルを探す" style="margin-bottom:6px"><div id="stTabs" class="row" style="gap:4px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;margin-bottom:6px"></div><datalist id="stCatDl"></datalist><div class="stills" id="stillList"></div>
+      <div class="win"><h2>スチル</h2><input id="stQ" type="search" placeholder="名前で探す" aria-label="スチルを探す" style="margin-bottom:6px"><div id="stTabs" class="row" style="gap:4px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;margin-bottom:6px"></div><datalist id="stCatDl"></datalist><div class="stgal" id="stillList"></div><div id="stillEdit"></div>
         <div class="row" style="margin-top:10px"><label class="row" style="gap:6px"><span class="note" style="margin:0">スチルの画像を追加</span><input type="file" id="stillFile" accept="image/*"></label><button id="stillEnemy">敵の絵からスチルを作る</button></div>
         <p class="note">スチルは、イベントの会話とカットイン、戦闘での特技のカットインに使います。<br>「絵」を「敵：〇〇」にすると、その敵の今の絵をそのまま使います（敵の絵を替えればスチルも変わります。大きさ・高さの調整も同じ）。<br>「背景」を選ぶと、戦闘の背景（このページの下の「戦闘の背景」で追加）の上に絵を重ねます。背景つきのスチルは横2：縦1で表示します。背景なしの画像スチルは今まで通りです。</p></div>
       <div class="win"><h2>顔グラフィック</h2>
@@ -2333,14 +2339,19 @@ function renderEvents(){const L=$('#evList');if(!L)return;
     <p class="note" style="margin:0">${u.length?u.map(esc).join('<br>'):'まだどこにも使われていません'}</p></div>`}).join('')||'<p class="note">フラグはまだありません。</p>';
   {const cats=['',...stillCats()];if(!cats.includes(stCat))stCat='';$('#stTabs').innerHTML=cats.map(c=>`<button type="button" data-stcatt="${esc(c)}" aria-pressed="${stCat===c}">${c?esc(c):'すべて'}（${(P.stills||[]).filter(x=>!c||stillCatOf(x)===c).length}）</button>`).join('');$('#stCatDl').innerHTML=stillCats().filter(c=>c!=='未分類').map(c=>`<option value="${esc(c)}">`).join('')}
   const stq=($('#stQ')||{}).value||'';
-  $('#stillList').innerHTML=(P.stills||[]).filter(s=>(stq?(s.name||'').includes(stq.trim()):!stCat||stillCatOf(s)===stCat)).map(s=>`<figure><img alt="" data-stpv="${esc(s.id)}" src="${s.enemy==null&&!bbgById(s.bg||'')?asset(s.asset)||'':''}"><input data-stn="${esc(s.id)}" value="${esc(s.name)}" aria-label="スチルの名前">
+  const vis=(P.stills||[]).filter(s=>(stq?(s.name||'').includes(stq.trim()):!stCat||stillCatOf(s)===stCat));if(!vis.some(x=>x.id===stEd))stEd=(vis[0]||{}).id||'';
+  $('#stillList').innerHTML=vis.map(s=>`<button type="button" data-stpick="${esc(s.id)}" aria-pressed="${s.id===stEd}"><img alt="" data-stpv="${esc(s.id)}" src="${s.enemy==null&&!bbgById(s.bg||'')?asset(s.asset)||'':''}"><span>${esc(s.name)}</span></button>`).join('')||'<p class="note" style="margin:0">このカテゴリーのスチルはありません。</p>';
+  $('#stillEdit').innerHTML=(P.stills||[]).filter(s=>s.id===stEd).map(s=>`<figure class="sted"><img alt="" data-stpv="${esc(s.id)}" src="${s.enemy==null&&!bbgById(s.bg||'')?asset(s.asset)||'':''}"><label class="u">名前<input data-stn="${esc(s.id)}" value="${esc(s.name)}" aria-label="スチルの名前"></label><div class="stf">
     <label class="u">カテゴリー<input data-stcat="${esc(s.id)}" value="${esc(s.cat||'')}" list="stCatDl" placeholder="例：お風呂、戦闘、調合"></label>
     <label class="u">絵<select data-stsrc="${esc(s.id)}">${s.asset?`<option value=""${s.enemy==null?' selected':''}>読み込んだ画像</option>`:''}${P.enemies.map((e,j)=>`<option value="${j}"${s.enemy!=null&&+s.enemy===j?' selected':''}>敵：${esc(e.name)}</option>`).join('')}</select></label>
     <label class="u">背景<select data-stbg="${esc(s.id)}">${bbgOpts(s.bg||'','なし（黒）')}</select></label>
     <label class="u">出し方<select data-stfull="${esc(s.id)}"><option value=""${s.full?'':' selected'}>枠の中（スチル）</option><option value="1"${s.full?' selected':''}>画面いっぱい（会話の窓は半透明）</option></select></label>${s.full?'<span class="u">カットインで出しても画面いっぱい（大きさ・位置は無視）</span>':''}
     <label class="u">カットインの大きさ<select data-stcsz="${esc(s.id)}">${[['s','小'],['m','中（標準）'],['l','大']].map(([v,l])=>`<option value="${v}"${(s.csz||'m')===v?' selected':''}>${l}</option>`).join('')}</select></label>
-    ${stAltHTML(s)}<button data-stdel="${esc(s.id)}" style="min-height:36px">削除</button></figure>`).join('');
-  for(const s of P.stills||[])if(s.enemy!=null||bbgById(s.bg||''))stillSrc(s).then(u=>{const i=document.querySelector(`[data-stpv="${s.id}"]`);if(i&&u)i.src=u})}
+    </div>${stAltHTML(s)}<div class="row"><button data-stdel="${esc(s.id)}" style="min-height:36px">このスチルを消す</button></div></figure>`).join('');
+  for(const s of P.stills||[])if(s.enemy!=null||bbgById(s.bg||''))stillSrc(s).then(u=>{for(const i of document.querySelectorAll(`[data-stpv="${s.id}"]`))if(u)i.src=u});
+  {const g=$('#stillList'),b=g.querySelector('[aria-pressed=true]');if(b&&!stillsKeepScroll){const t=b.offsetTop-g.offsetTop;if(t<g.scrollTop||t+b.offsetHeight>g.scrollTop+g.clientHeight)g.scrollTop=Math.max(0,t-8)}}stillsKeepScroll=false}
+let stEd='',stillsKeepScroll=false;
+$('#stillList').addEventListener('click',e=>{const b=e.target.closest('[data-stpick]');if(!b)return;stEd=b.dataset.stpick;stillsKeepScroll=true;renderEvents();const ed=$('#stillEdit');if(ed&&ed.getBoundingClientRect().top>innerHeight*.6)ed.scrollIntoView({block:'start',behavior:'smooth'})});
 $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(evInput(t))return;
   if(d.evf){const ev=P.events[+d.ei];ev[d.evf]=t.type==='checkbox'?t.checked:t.value;save()}
   else if(d.evcond!=null){const e=P.events[+d.evcond],was=needN(e.cond);e.cond=condParse(t.value,e.cond);save();if(was!==needN(e.cond))renderEvents()}
@@ -2382,11 +2393,11 @@ function evClick(b){const d=b.dataset;
   else return false;return true}
 function evRerender(ei){if(String(ei)[0]==='n'){renderBoxes()}else renderEvents()}
 function stillsChanged(){renderEvents();renderEnemy();renderRec('skills',$('#tSkills'))}
-$('#stillEnemy').onclick=()=>{if(!P.enemies.length)return;P.stills.push({id:'st'+Date.now().toString(36),name:P.enemies[0].name,asset:'',enemy:0});save();stillsChanged()};
+$('#stillEnemy').onclick=()=>{if(!P.enemies.length)return;{const id='st'+Date.now().toString(36);P.stills.push({id,name:P.enemies[0].name,asset:'',enemy:0,...(stCat&&stCat!=='未分類'?{cat:stCat}:{})});stEd=id}save();stillsChanged()};
 $('#stillFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const im=await load(await readFile(f));if(!im)return;
   const k=Math.min(1,960/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
   let src=c.toDataURL('image/webp',.88);if(!src.startsWith('data:image/webp'))src=c.toDataURL('image/jpeg',.88);
-  P.stills.push({id:'st'+Date.now().toString(36),name:f.name.replace(/\.[^.]+$/,'').slice(0,20)||'スチル',asset:putAsset(src)});stillsChanged();save()};
+  {const id='st'+Date.now().toString(36);P.stills.push({id,name:f.name.replace(/\.[^.]+$/,'').slice(0,20)||'スチル',asset:putAsset(src),...(stCat&&stCat!=='未分類'?{cat:stCat}:{})});stEd=id}stillsChanged();save()};
 // 8コマのシートを読み込み、白い背景を透明にして 512x64 に揃える
 // 角の小さな離れた点（AIの透かしマークなど）を消す。背景を抜いたあとに使う。
 // 範囲 [rx, rx+rw) の中で、つながった不透明な塊を調べ、四隅（幅・高さの22%）に収まる小さな塊（一番大きい塊の3%未満）を透明にする。
