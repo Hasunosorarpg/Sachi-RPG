@@ -146,7 +146,8 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
             <p class="note" style="margin:0">大きなNPCは動きません。置いた場所が足元（いちばん下の段の真ん中）になり、体のマスにぶつかり（下の「通れるマス」で通り道を作れます）、どこから話しかけても反応します。絵がない時は「見た目」のキャラを大きく描きます。<span id="nBimgSt"></span></p>
             <span class="note" style="margin:0">通れるマス（タップで切り替え。緑＝通れる、赤＝ぶつかる）</span><div id="nPass" class="npass"></div>
             <p class="note" style="margin:0">門や鳥居なら、柱だけ赤にして通り道と屋根を緑にします。足元の段より奥を歩くと、絵が主人公の上にかぶさって、くぐって見えます。</p>
-            <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="nProp">置物（話しかけても反応しない。建物・門など）</label></div>
+            <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="nProp">置物（話しかけても反応しない。建物・門など）</label>
+            <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="nFloor">床に敷く（キャラより下に描いて、上を歩ける。大きなカーペット・魔法陣など）</label></div>
           <label>出てくる条件<select id="nCond"></select></label><label id="nCondNL" hidden><span id="nCondNT"></span>値<input type="number" id="nCondN" style="width:7em"></label>
           <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="nHide0">最初は出さない（命令「NPCを出す」で登場）</label>
           <label>動き<select id="nMove"><option value="fixed">その場に立つ</option><option value="wander">うろうろ歩く</option><option value="chase">主人公を追いかける</option><option value="flee">主人公から逃げる</option><option value="route">決めた道順で動く</option></select></label>
@@ -704,7 +705,8 @@ function drawChar(g,id,dir,frame,x,y){let s=sheetOf(id);if(!s||!s.img||!(s.img.w
 const bigN=n=>Math.max(1,Math.min(8,+(n&&n.big)||1));
 function npcCovers(n,x,y){const b=bigN(n);if(b<2)return n.x===x&&n.y===y;const l=n.x-((b-1)>>1);return x>=l&&x<l+b&&y<=n.y&&y>n.y-b}
 // 試作版195：大きなNPCの通れるマス。pass＝通れるマスの番号（上の段から 段×大きさ＋列）
-function npcSolid(n,x,y){if(!npcCovers(n,x,y))return false;const b=bigN(n);if(b<2||!n.pass||!n.pass.length)return true;const l=n.x-((b-1)>>1);return !n.pass.includes((y-(n.y-b+1))*b+(x-l))}
+// 試作版257：n.floor＝床に敷くNPC（キャラより先に描く・どのマスも通れる）
+function npcSolid(n,x,y){if(n.floor||!npcCovers(n,x,y))return false;const b=bigN(n);if(b<2||!n.pass||!n.pass.length)return true;const l=n.x-((b-1)>>1);return !n.pass.includes((y-(n.y-b+1))*b+(x-l))}
 function npcDist(n,x,y){const b=bigN(n);if(b<2)return Math.abs(x-n.x)+Math.abs(y-n.y);const l=n.x-((b-1)>>1),dx=x<l?l-x:x>l+b-1?x-(l+b-1):0,dy=y>n.y?y-n.y:y<n.y-b+1?n.y-b+1-y:0;return dx+dy}
 const BIGIM={};function bigImg(ref){if(!ref)return null;let im=BIGIM[ref];if(!im){im=BIGIM[ref]=new Image();im.onload=()=>{try{if(!PLAYER)drawMap()}catch(e){}};im.src=asset(ref)||''}return im.complete&&im.naturalWidth?im:null}
 // 試作版146：2枚目の絵（咆哮など）。roar＝'idle'（ときどき）／'talk'（話しかけた時）。bb＝元の絵の中での切り抜き位置（割合）で、2枚の位置を合わせる
@@ -1354,8 +1356,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-lookimg]')
   if(b.dataset.cf!=null&&selNpc){p=boxArr(selNpc,b.dataset.cf)[+b.dataset.ci];rr=()=>renderBoxes()}else if(b.dataset.ef){const[ei,lp,pi]=b.dataset.ef.split('|');p=evList(ei,lp)[+pi];rr=()=>{try{evRerender(ei);save()}catch(e){}}}
   if(!p)return;pendingPortrait=r=>{if(p.portrait&&asset(p.portrait))dropAsset(p.portrait);p.portrait=r;setTimeout(rr,0)};$('#portraitFile').click()});
 $('#nStamp').onclick=()=>{setStamp(npcStamp?null:selNpc)};
+$('#nFloor')&&$('#nFloor').addEventListener('change',e=>{const n=selNpc;if(!n)return;if(e.target.checked)n.floor=true;else delete n.floor;save();drawMap()});
 $('#nProp')&&$('#nProp').addEventListener('change',e=>{const n=selNpc;if(!n)return;if(e.target.checked)n.prop=true;else delete n.prop;save()});
-function showNpcForm(){const n=selNpc;$('#npcForm').hidden=!n;if(!n)return;renderPassGrid(n);$('#nProp').checked=!!n.prop;
+function showNpcForm(){const n=selNpc;$('#npcForm').hidden=!n;if(!n)return;renderPassGrid(n);$('#nProp').checked=!!n.prop;$('#nFloor').checked=!!n.floor;
   $('#nName').value=n.name;$('#nDir').value=n.dir;$('#nMove').value=n.move;$('#nTrig').value=n.trig||'talk';$('#nNoIdle').checked=!!n.noIdle;$('#nRange').value=n.range||3;$('#nSee').value=n.see||6;$('#nSpd').value=String(n.spd||0.6);npcTrigUI(n);
   $('#nSprite').innerHTML=spriteOpts(n.sprite);$('#nBig').value=String(bigN(n));$('#nBigRow').hidden=bigN(n)<2;$('#nBimgSt').textContent=(n.bimg?'（絵：読み込み済み':'（絵：なし')+(n.bimg2?'・2枚目あり）':'）');$('#nRoar').value=n.roar||'';$('#nREvery').value=+n.rEvery||5;$('#nRLen').value=+n.rLen||.9;$('#nRoarT').hidden=$('#nRoarTNote').hidden=n.roar!=='idle';$('#nRoarSe').innerHTML='<option value="">なし</option>'+[...SE_LIST,...(P.seEx||[]).map(x=>[x.id,'★'+x.n])].map(([k,l])=>`<option value="${esc(k)}"${n.roarSe===k?' selected':''}>${esc(l)}</option>`).join('');
   $('#nCond').innerHTML=condOpts(condVal(n.cond));$('#nHide0').checked=!!n.hide0;$('#nCondNL').hidden=!needN(n.cond);$('#nCondNT').textContent='';$('#nCondN').value=needN(n.cond)?+n.cond.n||0:0;$('#nType').innerHTML=Object.entries(NPC_TYPES).map(([k,t])=>`<option value="${k}"${k===(n.type||'talk')?' selected':''}>${t.label}</option>`).join('');
@@ -3030,7 +3033,7 @@ function fieldMenu(){restoreHero();G.mode='menu';const FIELD=KO()?FIELD_KO:FIELD
 function backToField(){restoreHero();closeAll();hud();G.spkN=null}
 const RT_A={U:'↑',D:'↓',L:'←',R:'→',W:'休'};
 function npcTrigUI(n){$('#nChaseRow').hidden=!['chase','flee','route'].includes(n.move);$('#nSeeL').hidden=n.move==='route';$('#nRouteRow').hidden=n.move!=='route';if(n.move==='route'){$('#nRouteTxt').textContent=[...(n.route||'')].map(c=>RT_A[c]||'').join('')||'（まだありません）';$('#nRouteLoop').checked=n.rloop!==false}$('#nRangeL').hidden=(n.trig||'talk')!=='near';$('#nTrigNote').hidden=(n.trig||'talk')==='talk'}
-function npcTalkAt(x,y){return G.npcs.find(n=>!n.prop&&(npcCovers(n,x,y)||(n.mv&&n.mv.tx===x&&n.mv.ty===y)))}
+function npcTalkAt(x,y){const ok=n=>!n.prop&&(npcCovers(n,x,y)||(n.mv&&n.mv.tx===x&&n.mv.ty===y));return G.npcs.find(n=>!n.floor&&ok(n))||G.npcs.find(n=>n.floor&&ok(n))}
 function npcFront(x,y,d){const[dx,dy]=DIRS[d];let n=npcTalkAt(x+dx,y+dy);if(!n&&(TILES[tileAt(x+dx,y+dy)]||{}).ctr)n=npcTalkAt(x+2*dx,y+2*dy);return n}
 function talk(){const S=G.S;let n=npcFront(S.x,S.y,S.dir);
   if(!n)for(let d=0;d<4;d++){n=npcFront(S.x,S.y,d);if(n){S.dir=d;break}}
@@ -3872,7 +3875,8 @@ function drawField(){if(!TC.length)return;const NOW=performance.now();const S=G.
   for(let y=y0-1;y<=y0+VH+1;y++)for(let x=x0-1;x<=x0+VW+1;x++){const t=animTile(tileAt(x,y),NOW),c=t>=0&&TC[t];if(c&&c.ov&&!c.top){gg.imageSmoothingEnabled=false;gg.drawImage(c.ov.im,Math.round((x-cx)*T)+c.ov.dx,Math.round((y-cy)*T)+c.ov.dy,c.ov.w,c.ov.w)}}
   for(const v of P.vehicles||[]){if(v.id===S.ride||!vehShown(v))continue;const p=vehPos(v);if(p.map!==S.map)continue;drawVeh(gg,v,Math.round((p.x-cx)*T),Math.round((p.y-cy)*T),vehDir(v))}
   const rv=S.ride&&vehById(S.ride),rx=Math.round((px-cx)*T),ry=Math.round((py-cy)*T);
-  const ents=[...G.npcs.map(n=>({e:n,id:n.sprite})),...(rv?[]:[{e:S,id:leaderSprite()}])].map(o=>({...o,p:pos(o.e)})).sort((a,b)=>a.p[1]-b.p[1]);
+  {const fl=G.npcs.filter(n=>n.floor).map(n=>({e:n,p:pos(n)})).sort((a,b)=>a.p[1]-b.p[1]);for(const o of fl)drawNpc(gg,o.e,o.e.sprite,o.e.dir,bigN(o.e)>1?0:frame(o.e),Math.round((o.p[0]-cx)*T),Math.round((o.p[1]-cy)*T))}
+  const ents=[...G.npcs.filter(n=>!n.floor).map(n=>({e:n,id:n.sprite})),...(rv?[]:[{e:S,id:leaderSprite()}])].map(o=>({...o,p:pos(o.e)})).sort((a,b)=>a.p[1]-b.p[1]);
   if(rv){const sh=rv.show||'half';if(sh==='full'){drawVeh(gg,rv,rx,ry,S.dir);drawChar(gg,leaderSprite(),S.dir,0,rx,ry)}
     else if(sh==='half'){drawVeh(gg,rv,rx,ry,S.dir);const up=Math.round((Math.max(1,Math.min(3,+rv.size||1))-1)*T*.53);gg.save();gg.beginPath();gg.rect(rx-T,ry-T-up,T*3,T*1.62);gg.clip();drawChar(gg,leaderSprite(),S.dir,0,rx,ry-up-Math.round(T*.06));gg.restore();drawVeh(gg,rv,rx,ry,S.dir,1)}
     else drawVeh(gg,rv,rx,ry,S.dir)}
