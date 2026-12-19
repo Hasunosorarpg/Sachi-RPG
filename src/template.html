@@ -1083,7 +1083,7 @@ if(!PLAYER){renderDevlog();renderManual();const cur=(DEVLOG.log||[])[0];if(cur){
   $('#dlNewOk').onclick=()=>{$('#dlNew').hidden=true};$('#dlNewAll').onclick=()=>{$('#dlNew').hidden=true;$('[data-tab="devlog"]').click()}}
 $$('[data-tab]').forEach(b=>b.onclick=()=>{TU=null;$$('[data-tab]').forEach(x=>x.classList.toggle('on',x===b));
   $$('.pane').forEach(p=>p.hidden=p.id!==b.dataset.tab);
-  if(b.dataset.tab==='play'){enterPlay();setTimeout(()=>{try{const w=$('#screen').clientWidth;if(w)localStorage.setItem('rpgmaker-scrw',w)}catch(e){}},50)}else{G.active=false;BGM_EL.pause();midiStop();BGM_NOW=''}
+  if(b.dataset.tab==='play'){enterPlay();setTimeout(()=>{try{const w=$('#screen').clientWidth;if(w)localStorage.setItem('rpgmaker-scrw',w)}catch(e){}},50)}else{if(G.innEnd)G.innEnd();G.active=false;BGM_EL.pause();midiStop();BGM_NOW=''}
   if(b.dataset.tab==='data')renderDB();if(b.dataset.tab==='map')drawMap()});
 
 // ---- マップエディタ
@@ -3282,7 +3282,7 @@ function loadGame(d){G.S=JSON.parse(JSON.stringify(d.S));G.S.mv=null;if(!mapById
   const st=G.S.store=G.S.store||{bag:{},gear:[]};if(!Array.isArray(st.gear))st.gear=(st.weapons||[]).map(i=>'w'+i);delete st.weapons;
   G.E=null;G.ver=-1;sync();closeAll();hud()}
 // タイトル画面：はじめから／つづきから
-function titleScreen(){G.inEv=false;G.S=null;G.E=null;G.bnpc=null;G.bgmOverride=null;closeAll();G.mode='title';$('#hud').innerHTML='';playBgm((P.bgm||{}).title||'');
+function titleScreen(){fadeReset();G.inEv=false;G.S=null;G.E=null;G.bnpc=null;G.bgmOverride=null;closeAll();G.mode='title';$('#hud').innerHTML='';playBgm((P.bgm||{}).title||'');
   const TS=P.titleScr||{},src=asset(TS.img),tt=$('#title');$('#ttName').textContent=P.title||'';$('#ttName').hidden=TS.show===false||!P.title;
   tt.style.background=src?`#000 url(${src}) center/cover no-repeat`:'';tt.classList.toggle('img',!!src);tt.classList.toggle('split',TS.layout==='split');
   tt.hidden=false;const el=$('#ttMenu');
@@ -3343,11 +3343,14 @@ function clinic(n,pages){const S=G.S,el=$('#hud');const gold=()=>{el.innerHTML=J
       say([{text:sysText(n,'done',{st:tg.map(x=>x.name).join('・')}),se:'heal'},...un],()=>{list().length?ask():backToField()})},()=>say([sysText(n,'bye')],backToField))};
   gold();if(pages.some(hasAny))say(pages,ask);else ask()}
 // 試作版219：宿屋で泊まる間の曲とスチル。曲は1回だけ流し、終わるまで（またはタップまで）暗いまま
-function innShow(L,f,done){let ended=false,t0=performance.now(),iv=null;const st=altSt(L.restStill);
+// 試作版255：泊まっている間に編集画面へ行く（＝ゲームが止まる）と、BGMが止まったのを「終わった」と見て done を呼び、
+// G.S が無いので途中でエラー→#fade が暗いまま・スチルが残ったままになっていた。ゲームが変わっていたら後片付けだけする。titleScreen でも #fade を元に戻す
+function fadeReset(){const f=$('#fade');if(!f)return;f.classList.remove('on');f.innerHTML='';f.style.background='';f.style.opacity='';f.style.transition=''}
+function innShow(L,f,done){let ended=false,t0=performance.now(),iv=null;const S0=G.S,st=altSt(L.restStill);
   if(st)stillSrc(st).then(src=>{if(!ended&&src)f.innerHTML=`<img alt="" src="${src}" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:92%;max-height:92%;opacity:0;transition:opacity .8s" onload="this.style.opacity=1">`});
-  const end=()=>{if(ended)return;ended=true;clearInterval(iv);removeEventListener('keydown',skip,true);$('#screen').removeEventListener('pointerdown',skip,true);const im=f.querySelector('img');if(im)im.style.opacity=0;setTimeout(()=>{playBgm(sceneBgm());done()},L.restBgm?300:500)};
+  const end=()=>{if(ended)return;ended=true;G.innEnd=null;clearInterval(iv);removeEventListener('keydown',skip,true);$('#screen').removeEventListener('pointerdown',skip,true);if(G.S!==S0||!G.S){fadeReset();return}const im=f.querySelector('img');if(im)im.style.opacity=0;setTimeout(()=>{playBgm(sceneBgm());done()},L.restBgm?300:500)};
   const skip=e=>{if(performance.now()-t0<600)return;e.preventDefault();e.stopPropagation();end()};
-  addEventListener('keydown',skip,true);$('#screen').addEventListener('pointerdown',skip,true);
+  addEventListener('keydown',skip,true);$('#screen').addEventListener('pointerdown',skip,true);G.innEnd=end;
   if(L.restBgm){const trk=(P.bgms||[]).find(b=>b.id===L.restBgm),mid=!!(trk&&trk.midi);playBgm(L.restBgm,true);iv=setInterval(()=>{const el=performance.now()-t0;if(el>180000||!trk){end();return}if(el<1200)return;if(mid?!MIDI.timer:(BGM_EL.ended||(el>6000&&BGM_EL.paused&&!BGM_EL.currentTime)))end()},250)}
   else setTimeout(end,3000)}
 // 試作版221：帰還（最後に記録した記録所の前へ。記録がなければ旅立ちの場所）。マップの noReturn では使えない
