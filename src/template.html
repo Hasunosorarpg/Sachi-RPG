@@ -672,6 +672,30 @@ function autoImg(t,get,depth=0){if(!AUTO_OF)autoIndex();const c=AUTO_OF.get(t);i
       g.closePath();g.clip();const sx=ox<0?h:0;g.drawImage(u2.im,sx,qy,h,h,qx,qy,h,h);g.restore()}
     const im=pi===c?(TC[c].base||TC[c]):(u?keyedPart(pi,mode):(TC[pi]&&(TC[pi].base||TC[pi])));if(im)g.drawImage(im,qx,qy,h,h,qx,qy,h,h)}
   AUTO_CACHE.set(key,cv);return cv}
+// 試作版276：オートタイルの部品を真ん中の絵から自動で作る。陸の側は透明に切り抜く（透明な所には隣の地面が敷かれる）。
+// 境目の深さ＝太さ＋ゆらぎ。ゆらぎは半マスごとにくり返し、4分の1の継ぎ目（0とh）では必ず0なので、どの部品どうしもぴったりつながる
+async function autoGenParts(c){const t=P.tiles[c],a=t&&t.auto;if(!a||!t.img||!asset(t.img))return 0;const im=await load(asset(t.img));if(!im)return 0;
+  const S=im.naturalWidth||im.width,h=S/2,B=S*(+a.gw||20)/100,A=S*(+(a.ga??5))/100,R=Math.max(0,Math.min(h-B-1,B))*((+(a.gr??70))/100),rim=+a.grim||0;
+  const src=document.createElement('canvas');src.width=src.height=S;const sg=src.getContext('2d');sg.imageSmoothingEnabled=false;sg.drawImage(im,0,0,S,S);const base=sg.getImageData(0,0,S,S).data;
+  const w=v=>{const u=((v%h)+h)%h/h*Math.PI*2;return A*(Math.sin(u)*.55+Math.sin(2*u+0)*.3+Math.sin(3*u)*.15)};
+  const SPEC={t:[1,0,0,0],b:[0,1,0,0],l:[0,0,1,0],r:[0,0,0,1],otl:[1,0,1,0],otr:[1,0,0,1],obl:[0,1,1,0],obr:[0,1,0,1]};
+  const INN={itl:[0,0],itr:[1,0],ibl:[0,1],ibr:[1,1]};const out={};
+  for(const [k] of AUTO_K){const cv=document.createElement('canvas');cv.width=cv.height=S;const g=cv.getContext('2d'),id=g.createImageData(S,S),d=id.data;
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){const px=x+.5,py=y+.5;let sd=1e9;
+      if(SPEC[k]){const [T_,B_,L_,R_]=SPEC[k];if(T_)sd=Math.min(sd,py-(B+w(px)));if(B_)sd=Math.min(sd,S-py-(B+w(px)));if(L_)sd=Math.min(sd,px-(B+w(py)));if(R_)sd=Math.min(sd,S-px-(B+w(py)));
+        if((T_||B_)&&(L_||R_)&&R>0){const X=L_?px:S-px,Y=T_?py:S-py,cx=B+R,cy=B+R;if(X<cx&&Y<cy)sd=Math.min(sd,R-Math.hypot(X-cx,Y-cy))}}
+      else{const [ix,iy]=INN[k],X=ix?S-px:px,Y=iy?S-py:py;sd=Math.hypot(X,Y)-B}
+      const al=Math.max(0,Math.min(1,sd+.5)),o=(y*S+x)*4;let f=1;if(rim&&sd>-1&&sd<S*.04+1){const q=1-Math.max(0,sd)/(S*.04+1);f=rim===1?1-.28*q:1+.22*q}
+      d[o]=Math.min(255,base[o]*f);d[o+1]=Math.min(255,base[o+1]*f);d[o+2]=Math.min(255,base[o+2]*f);d[o+3]=base[o+3]*al}
+    g.putImageData(id,0,0);out[k]=cv.toDataURL('image/png')}
+  a.gen=a.gen||{};const lab=Object.fromEntries(AUTO_K);let n=0;
+  for(const [k] of AUTO_K){const url=out[k];let i=a.gen[k];const old=P.tiles[i];
+    if(i==null||!old||old.genOf!==c){const nt=JSON.parse(JSON.stringify(t));delete nt.auto;delete nt.under;delete nt.gnd;nt.n=`${t.n||'タイル'}・境目（${String(lab[k]).replace(/（.*/,'')}）`;nt.genOf=c;nt.hide=true;nt.img=putAsset(url);P.tiles.push(nt);i=P.tiles.length-1;a.gen[k]=i}
+    else old.img=putAsset(url);a[k]=i;n++}
+  a.key='';return n}
+$('#data').addEventListener('input',e=>{const el=e.target.closest('[data-augw],[data-auga],[data-augr],[data-augrim]');if(!el)return;const a=(P.tiles[tileSel]||{}).auto;if(!a)return;const ds=el.dataset;if('augw'in ds)a.gw=+el.value;if('auga'in ds)a.ga=+el.value;if('augr'in ds)a.gr=+el.value;if('augrim'in ds)a.grim=+el.value;save()});
+$('#data').addEventListener('click',async e=>{const b=e.target.closest('[data-augen]');if(!b)return;b.disabled=true;b.textContent='作っています…';const n=await autoGenParts(tileSel);
+  await buildTC();autoIndex();save();renderTiles();buildPalette();drawMap();G.ver=-1;if(!n)alert('このタイルに絵がないので作れませんでした')});
 $('#data').addEventListener('click',e=>{const b=e.target.closest('[data-unhide]');if(!b)return;if(!AUTO_OF)autoIndex();(P.tiles||[]).forEach((t,i)=>{if(t&&t.hide&&(b.dataset.unhide==='all'||!AUTO_OF.has(i)))delete t.hide});save();renderTiles();buildPalette()});
 $('#data').addEventListener('click',e=>{const b=e.target.closest('[data-aurm]');if(!b)return;const a=(P.tiles[tileSel]||{}).auto;if(!a)return;a.also=String(a.also||'').split(/[,、\s]+/).filter(v=>v!==''&&v!==b.dataset.aurm).join(',');{const rt=P.tiles[+b.dataset.aurm];if(rt)delete rt.hide}buildPalette();save();autoIndex();renderTiles();drawMap();G.ver=-1});
 $('#data').addEventListener('click',e=>{const b=e.target.closest('[data-auhide]');if(!b)return;const a=(P.tiles[tileSel]||{}).auto;if(!a)return;let n=0;for(const v of [...AUTO_K.map(([k])=>String(a[k]??'')),...String(a.also||'').split(/[,、\s]+/)]){const t=P.tiles[+v];if(v!==''&&+v!==tileSel&&t&&!t.hide){t.hide=true;n++}}save();renderTiles();buildPalette();b.textContent=`${n}枚を隠しました`});
@@ -682,6 +706,13 @@ function autoTileHTML(t){const a=t.auto,on=!!a;return`<details class="sysd"${on?
   <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-tf="auto"${on?' checked':''}>このタイルをオートタイルにする</label>
   ${on?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px">${AUTO_K.map(([k,l])=>`<label>${l}<select data-tpk="1" data-showhid="1" data-tf="au_${k}"><option value="">選んでいない</option>${P.tiles.map((u,j)=>`<option value="${j}"${String(a[k]??'')===String(j)?' selected':''}>${j}：${esc(u.n)}</option>`).join('')}</select></label>`).join('')}</div>
   <label>重なり順（ほかのオートタイルと接したとき、数が大きいほうだけが境目を描く）<input type="number" data-tf="au_z" value="${+a.z||0}" style="max-width:6em"></label>
+  <div style="border:1px dashed var(--edge);padding:6px;border-radius:6px;display:grid;gap:6px" data-augbox="1"><b style="font-size:13px">部品を自動で作る</b>
+    <p class="note" style="margin:0">このタイル（真ん中）の絵から、外側を切り抜いた12枚の部品を作ります。切り抜いた所には隣の地面が敷かれます。道・雪原・土などに。${a.gen?'もう一度押すと、前に自動で作った部品を作り直します。':''}手で描いた部品を選んであった所も、自動の部品に置き換わります。</p>
+    <label>境目の太さ <input type="range" min="8" max="40" value="${a.gw??20}" data-augw="1"></label>
+    <label>ゆらぎ <input type="range" min="0" max="12" value="${a.ga??5}" data-auga="1"></label>
+    <label>角の丸み <input type="range" min="0" max="100" value="${a.gr??70}" data-augr="1"></label>
+    <label>ふち<select data-augrim="1"><option value="0"${!+a.grim?' selected':''}>なし</option><option value="1"${+a.grim===1?' selected':''}>少し暗く</option><option value="2"${+a.grim===2?' selected':''}>少し明るく</option></select></label>
+    <button type="button" data-augen="1">${a.gen?'部品を作り直す':'12枚の部品を作る'}</button></div>
   <p class="note" style="margin:0">例：水を 2、砂を 1 にすると、水と砂の間には水の波打ち際だけが描かれ、砂は草との境目だけを描きます。同じ数どうしは両方が描きます。</p>
   <label>部品の陸の所<select data-tf="au_key"><option value=""${!a.key?' selected':''}>そのまま（透明な所にだけ隣のタイルを敷く）</option><option value="green"${a.key==='green'?' selected':''}>緑（草）を抜いて、隣のタイルを敷く</option></select></label>
   <p class="note" style="margin:0">「緑を抜く」にすると、草入りの部品のままでも、隣が砂や雪なら波打ち際の形はそのままに陸だけ砂や雪になります。部品を「陸は透明」で描けば、どの色の陸にも合います。</p>
