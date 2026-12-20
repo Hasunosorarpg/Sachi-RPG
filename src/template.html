@@ -660,6 +660,7 @@ function autoImg(t,get){if(!AUTO_OF)autoIndex();const c=AUTO_OF.get(t);if(c==nul
   cv=document.createElement('canvas');cv.width=cv.height=T;const g=cv.getContext('2d');g.imageSmoothingEnabled=false;
   for(const[i,u,x,y]of parts){const ui=under(u),ux=ui!=null&&TC[ui],uim=ux&&(ux.base||ux);if(i!==c&&uim)g.drawImage(uim,x,y,h,h,x,y,h,h);const im=i===c?(TC[c].base||TC[c]):(uim?keyedPart(i,mode):(TC[i]&&(TC[i].base||TC[i])));if(im)g.drawImage(im,x,y,h,h,x,y,h,h)}
   AUTO_CACHE.set(key,cv);return cv}
+$('#data').addEventListener('click',e=>{const b=e.target.closest('[data-auhide]');if(!b)return;const a=(P.tiles[tileSel]||{}).auto;if(!a)return;let n=0;for(const v of String(a.also||'').split(/[,、\s]+/)){const t=P.tiles[+v];if(v!==''&&t&&!t.hide){t.hide=true;n++}}save();renderTiles();buildPalette();b.textContent=`${n}枚を隠しました`});
 $('#data').addEventListener('click',e=>{const b=e.target.closest('[data-gndset]');if(!b)return;const box=b.parentElement,cat=box.querySelector('[data-gndcat]').value,to=+box.querySelector('[data-gndto]').value;let n=0;
   (P.tiles||[]).forEach((t,i)=>{if((t.cat||'')!==cat||i===to||(t.auto))return;if(AUTO_OF&&AUTO_OF.has(i))return;if(t.gnd==null||t.gnd===''){t.gnd=to;n++}});save();autoIndex();drawMap();G.ver=-1;b.textContent=`にする（${n}枚に入れた）`});
 function autoTileHTML(t){const a=t.auto,on=!!a;return`<details class="sysd"${on?' open':''}><summary>オートタイル（境目を自動で描く）${on?'：使っている':''}</summary>
@@ -673,6 +674,7 @@ function autoTileHTML(t){const a=t.auto,on=!!a;return`<details class="sysd"${on?
     <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><select data-gndcat="1" aria-label="カテゴリー">${['',...(P.tileCats||[])].map(c=>`<option value="${esc(c)}">${c?esc(c):'未分類'}</option>`).join('')}</select>のタイルの地面を<select data-tpk="1" data-gndto="1" aria-label="地面にするタイル">${P.tiles.map((u,j)=>`<option value="${j}">${j}：${esc(u.n)}</option>`).join('')}</select><button type="button" data-gndset="1">にする</button></div></div>
   <label>このほかに同じ仲間として数えるタイル（番号を「,」で区切る）<input data-tf="au_also" value="${esc(a.also||'')}" placeholder="例：156,157,158"></label>
   <p class="note" style="margin:0">今までに手で置いた組み合わせの境目タイルをここに入れると、それも自動の形に描き直されます（置き直さなくてよい）。</p>
+  ${a.also?`<div class="row"><button type="button" data-auhide="1">ここに入れたタイルをまとめて隠す</button></div>`:''}
   ${AUTO_K.some(([k])=>a[k]==null||a[k]==='')?'<p class="note" style="margin:0;color:var(--acc)">12枚すべて選ぶと使えるようになります。</p>':''}`:''}</details>`}
 // 1枚分の絵を作る：読み込んだ画像があればそれ、なければ標準の描き方
 async function tileCanvas(t,depth=0){if(t&&t.img&&asset(t.img)){let im=await load(asset(t.img));if(im){const c=document.createElement('canvas');c.width=c.height=T;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
@@ -1140,10 +1142,13 @@ const inCat=(t,c)=>!c||(c==='未分類'?!t.cat||!(P.tileCats||[]).includes(t.cat
 // 試作版142：カテゴリーは1行の横スクロール。選んでいるものが見える位置へ寄せ、右端まで来たら端のぼかしを消す
 function catFit(el){if(!el)return;const b=el.querySelector('[aria-pressed=true]');if(b){const l=b.offsetLeft-el.offsetLeft,r=l+b.offsetWidth;if(l<el.scrollLeft)el.scrollLeft=l-8;else if(r>el.scrollLeft+el.clientWidth)el.scrollLeft=r-el.clientWidth+24}const f=()=>{el.classList.toggle('r',el.scrollLeft+el.clientWidth<el.scrollWidth-2);el.classList.toggle('l',el.scrollLeft>2)};f();if(!el.dataset.cf){el.dataset.cf=1;el.addEventListener('scroll',f,{passive:true})}}
 function catRow(el,cur,pick){if(!el)return;el.innerHTML=[['','すべて'],...tileCatList().map(c=>[c,c])].map(([v,l])=>`<button type="button" data-catv="${esc(v)}" aria-pressed="${cur===v}">${esc(l)}</button>`).join('');catFit(el);el.onclick=e=>{const b=e.target.closest('[data-catv]');if(b)pick(b.dataset.catv)}}
+// 試作版267：タイルを隠す（t.hide）。マップのパレットとタイルを選ぶ窓に出さない。消さないので、置いてあるマップはそのまま
+let palHid=false;
 function buildPalette(){
   if(brush>=TILES.length)brush=0;const nm=()=>{const t=TILES[brush]||{};$('#palName').textContent=`選択中：${brush}　${t.n||''}${t.w?'':'（通れない）'}`};
   catRow($('#palCats'),palCat,v=>{palCat=v;buildPalette()});
-  $('#pal').innerHTML=tileOrder().map(i=>[TILES[i],i]).map(([t,i])=>`<button data-t="${i}"${inCat(t,palCat)?'':' hidden'} aria-pressed="${i===brush}" title="${esc(t.n)}" aria-label="${i} ${esc(t.n)}"><img alt="" src="${tcUrl(TC[i])}"><span>${i}</span></button>`).join('');nm();
+  const nh=(P.tiles||[]).filter(t=>t&&t.hide).length;
+  $('#pal').innerHTML=tileOrder().map(i=>[TILES[i],i]).map(([t,i])=>`<button data-t="${i}"${inCat(t,palCat)&&(!(P.tiles[i]||{}).hide||palHid)?'':' hidden'}${(P.tiles[i]||{}).hide?' style="opacity:.45"':''} aria-pressed="${i===brush}" title="${esc(t.n)}" aria-label="${i} ${esc(t.n)}"><img alt="" src="${tcUrl(TC[i])}"><span>${i}</span></button>`).join('')+(nh?`<button type="button" id="palHidBtn" style="grid-column:1/-1;min-height:36px">${palHid?'隠したタイルをしまう':`隠したタイルも見る（${nh}枚）`}</button>`:'');nm();{const hb=$('#palHidBtn');if(hb)hb.onclick=()=>{palHid=!palHid;buildPalette()}}
   $$('[data-t]').forEach(b=>b.onclick=()=>{brush=+b.dataset.t;$$('[data-t]').forEach(x=>x.setAttribute('aria-pressed',x===b));nm()});
   $('#zones').innerHTML=ZCOL.map((c,i)=>`<button data-z="${i}" aria-pressed="${i===zoneBrush}"><b style="background:${i?c:'transparent'}"></b>${i}</button>`).join('');
   const zo=()=>{const el=$('#zoneOpt');if(!el)return;if(!zoneBrush){el.innerHTML='';return}const v=((P.zoneMax||{})[zoneBrush])||'';
@@ -2028,7 +2033,7 @@ function tpkDraw(){const sel=tpkSel;if(!sel)return;if(tpkMode==='still'){const q
     $('#tpkN').textContent=`${L.length}枚`;{const pb=$('#tpkTabs [aria-pressed=true]');if(pb)pb.scrollIntoView({block:'nearest',inline:'center'})}return}const q=$('#tpkQ').value.trim(),cur=sel.value,opts=[...sel.options],ex=opts.filter(o=>!/^\d+$/.test(o.value)),tl=opts.filter(o=>/^\d+$/.test(o.value)).map(o=>+o.value);
   const cats=['',...tileCatList()];$('#tpkTabs').innerHTML=cats.map(c=>`<button type="button" data-tpkt="${esc(c)}" aria-pressed="${!q&&tpkTab===c}">${c?esc(c):'すべて'}</button>`).join('');
   $('#tpkExtra').innerHTML=ex.map(o=>`<button type="button" data-tpkv="${esc(o.value)}"${o.value===cur?' style="outline:2px solid var(--acc)"':''}>${esc(o.textContent)}</button>`).join('');
-  const L=tl.filter(i=>{const t=P.tiles[i];if(!t)return false;if(q)return String(i)===q||(t.n||'').includes(q);return inCat(t,tpkTab)});
+  const L=tl.filter(i=>{const t=P.tiles[i];if(!t)return false;if(t.hide&&String(i)!==cur&&String(i)!==q)return false;if(q)return String(i)===q||(t.n||'').includes(q);return inCat(t,tpkTab)});
   $('#tpkList').innerHTML=L.map(i=>`<button type="button" data-tpkv="${i}"${String(i)===cur?' class="on"':''} title="${i}：${esc(P.tiles[i].n||'')}"><img alt="" src="${tcUrl(TC[i])}"><span>${i} ${esc(P.tiles[i].n||'')}</span></button>`).join('');
   $('#tpkN').textContent=`${L.length}枚`;{const pb=$('#tpkTabs [aria-pressed=true]');if(pb)pb.scrollIntoView({block:'nearest',inline:'center'})}}
 function tpkPick(v){const sel=tpkSel;$('#tilePick').hidden=true;tpkSel=null;if(!sel)return;sel.value=v;if(sel._tpkb)sel._tpkb.textContent='▼ '+(sel.options[sel.selectedIndex]||{}).textContent;sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}))}
@@ -2100,7 +2105,7 @@ function tileUses(i){if(!TU){TU=new Map();const add=v=>TU.set(v,(TU.get(v)||0)+1
 const TCURL=new WeakMap();const tcUrl=c=>{if(!c)return'';let u=TCURL.get(c);if(!u){u=c.toDataURL();TCURL.set(c,u)}return u};
 function renderTiles(){const G2=$('#tileGrid');if(!G2)return;if(tileSel>=P.tiles.length)tileSel=0;
   catRow($('#tgCats'),tgCat,v=>{tgCat=v;renderTiles()});if($('#tileCats')&&document.activeElement!==$('#tileCats'))$('#tileCats').value=(P.tileCats||[]).join('、');
-  G2.innerHTML=tileOrder().map(i=>[P.tiles[i],i]).map(([t,i])=>`<button data-tsel="${i}"${inCat(t,tgCat)?'':' hidden'} class="${t.w?'':'nw'}" aria-pressed="${i===tileSel}" title="${esc(t.n)}" aria-label="${i} ${esc(t.n)}"><img alt="" src="${tcUrl(TC[i])}"><span>${i}</span></button>`).join('');
+  G2.innerHTML=tileOrder().map(i=>[P.tiles[i],i]).map(([t,i])=>`<button data-tsel="${i}"${inCat(t,tgCat)?'':' hidden'}${t.hide?' style="opacity:.45"':''} class="${t.w?'':'nw'}" aria-pressed="${i===tileSel}" title="${esc(t.n)}" aria-label="${i} ${esc(t.n)}"><img alt="" src="${tcUrl(TC[i])}"><span>${i}</span></button>`).join('');
   {const tb=P.tiles[tileSel];$('#tmvName').textContent=tb?`並べ替え：${tileSel}：${tb.n}`:'';const nav=document.querySelector('.dbtabs');if(nav)document.documentElement.style.setProperty('--dbtabsH',nav.offsetHeight+'px')}
   const t=P.tiles[tileSel];if(!t){$('#tileDetail').innerHTML='';return}const s2=t.search||null,u=tileUses(tileSel);
   $('#tileDetail').innerHTML=`<h2>${tileSel}：${esc(t.n)}</h2><div class="tdet"><div style="display:grid;gap:6px"><img alt="" src="${tcUrl(TC[tileSel])}"><button data-timg="1">画像を読込</button>${t.img?`<button data-timgdel="1">${t.base>=0?'標準の絵に戻す':'画像を外す'}</button>`:''}</div>
@@ -2121,6 +2126,7 @@ function renderTiles(){const G2=$('#tileGrid');if(!G2)return;if(tileSel>=P.tiles
       ${t.img?`<label>絵の大きさ <b id="tscV">${+t.scale||100}%</b><input type="range" min="30" max="200" step="5" data-tsc="scale" value="${+t.scale||100}"></label>
       <label>絵の高さ（＋で持ち上げる・－で下げる） <b id="tlfV">${+t.lift||0}</b><input type="range" min="-50" max="70" step="5" data-tsc="lift" value="${+t.lift||0}"></label>`:''}
       ${t.img?`<label>下地（絵の透明な所に見えるタイル）<select data-tpk="1" data-tf="under"><option value="">なし（黒）</option>${P.tiles.map((u,j)=>j!==tileSel?`<option value="${j}"${String(t.under??'')===String(j)?' selected':''}>${j}：${esc(u.n)}</option>`:'').join('')}</select></label>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-tf="hide"${t.hide?' checked':''} style="width:auto;flex:none">隠す（マップのパレットとタイルを選ぶ窓に出さない。消さないので、置いてあるマップはそのまま）</label>
       <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-tf="flip"${t.flip?' checked':''} style="width:auto;flex:none">絵を左右反転</label>
       <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-tf="top"${t.top?' checked':''} style="width:auto;flex:none">絵をキャラより上に描く（看板・枝など）</label>`:''}
       <label>カテゴリー<select data-tf="cat"><option value="">未分類</option>${(P.tileCats||[]).map(c=>`<option${t.cat===c?' selected':''}>${esc(c)}</option>`).join('')}</select></label>
@@ -2194,6 +2200,7 @@ $('#data').addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.data
 $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!d.tf)return;const x=P.tiles[tileSel];if(!x)return;
   if(d.tf==='n'){x.n=t.value;$('#tileDetail h2').textContent=`${tileSel}：${t.value}`}
   else if(d.tf==='w'){x.w=t.checked?1:0;renderTiles()}
+  else if(d.tf==='hide'){if(t.checked)x.hide=true;else delete x.hide;save();renderTiles();buildPalette();return}
   else if(d.tf==='gnd'){if(t.value==='')delete x.gnd;else x.gnd=+t.value;save();autoIndex();drawMap();G.ver=-1;return}
   else if(d.tf==='gndAllG'||d.tf==='gndAllC'){return}
   else if(d.tf==='auto'){if(t.checked)x.auto=x.auto||{};else delete x.auto;save();autoIndex();renderTiles();drawMap();G.ver=-1;return}
