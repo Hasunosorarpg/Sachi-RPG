@@ -654,17 +654,23 @@ function autoImg(t,get){if(!AUTO_OF)autoIndex();const c=AUTO_OF.get(t);if(c==nul
   // 角ごと：[部品, 下に敷く隣のタイル]
   const pick=(v1,v2,d,inner,outer,edge1,edge2,dv,dh)=>v1&&v2?(d?[c,null]:[+a[inner],tAt(dh,dv)]):(!v1&&!v2?[+a[outer],tAt(0,dv)]:(!v1?[+a[edge1],tAt(0,dv)]:[+a[edge2],tAt(dh,0)]));
   const parts=[[...pick(N,W,NW,'itl','otl','t','l',-1,-1),0,0],[...pick(N,E,NE,'itr','otr','t','r',-1,1),h,0],[...pick(S,W,SW,'ibl','obl','b','l',1,-1),0,h],[...pick(S,E,SE,'ibr','obr','b','r',1,1),h,h]];
-  const under=u=>{if(u==null||u<0)return null;const cc=AUTO_OF.get(u);return cc!=null&&cc!==c?cc:u};
+  // 試作版266：敷くのは隣のタイルの「地面」（t.gnd → 下地 t.under → そのタイル）。山や森の絵の切れ端が岸に残らないように
+  const under=u=>{if(u==null||u<0)return null;const cc=AUTO_OF.get(u);if(cc!=null&&cc!==c)return cc;const tt=P.tiles[u]||{};const g=tt.gnd!=null&&tt.gnd!==''?+tt.gnd:(tt.under!=null&&tt.under!==''?+tt.under:u);const g2=AUTO_OF.get(g);return g2!=null&&g2!==c?g2:g};
   const key=c+':'+parts.map(q=>q[0]+'/'+(under(q[1])??'-')).join(',');let cv=AUTO_CACHE.get(key);if(cv)return cv;
   cv=document.createElement('canvas');cv.width=cv.height=T;const g=cv.getContext('2d');g.imageSmoothingEnabled=false;
   for(const[i,u,x,y]of parts){const ui=under(u),ux=ui!=null&&TC[ui],uim=ux&&(ux.base||ux);if(i!==c&&uim)g.drawImage(uim,x,y,h,h,x,y,h,h);const im=i===c?(TC[c].base||TC[c]):(uim?keyedPart(i,mode):(TC[i]&&(TC[i].base||TC[i])));if(im)g.drawImage(im,x,y,h,h,x,y,h,h)}
   AUTO_CACHE.set(key,cv);return cv}
+$('#data').addEventListener('click',e=>{const b=e.target.closest('[data-gndset]');if(!b)return;const box=b.parentElement,cat=box.querySelector('[data-gndcat]').value,to=+box.querySelector('[data-gndto]').value;let n=0;
+  (P.tiles||[]).forEach((t,i)=>{if((t.cat||'')!==cat||i===to||(t.auto))return;if(AUTO_OF&&AUTO_OF.has(i))return;if(t.gnd==null||t.gnd===''){t.gnd=to;n++}});save();autoIndex();drawMap();G.ver=-1;b.textContent=`にする（${n}枚に入れた）`});
 function autoTileHTML(t){const a=t.auto,on=!!a;return`<details class="sysd"${on?' open':''}><summary>オートタイル（境目を自動で描く）${on?'：使っている':''}</summary>
   <p class="note" style="margin:0 0 6px">このタイルを「真ん中」（たとえば水だけのタイル）にして、境目の部品になる12枚を選びます。マップでこのタイル（や部品）を塗ると、周りに合わせて海岸などの形が自動でつきます。部品は「その向きに陸がある」タイルです。</p>
   <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-tf="auto"${on?' checked':''}>このタイルをオートタイルにする</label>
   ${on?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px">${AUTO_K.map(([k,l])=>`<label>${l}<select data-tpk="1" data-tf="au_${k}"><option value="">選んでいない</option>${P.tiles.map((u,j)=>`<option value="${j}"${String(a[k]??'')===String(j)?' selected':''}>${j}：${esc(u.n)}</option>`).join('')}</select></label>`).join('')}</div>
   <label>部品の陸の所<select data-tf="au_key"><option value=""${!a.key?' selected':''}>そのまま（透明な所にだけ隣のタイルを敷く）</option><option value="green"${a.key==='green'?' selected':''}>緑（草）を抜いて、隣のタイルを敷く</option></select></label>
   <p class="note" style="margin:0">「緑を抜く」にすると、草入りの部品のままでも、隣が砂や雪なら波打ち際の形はそのままに陸だけ砂や雪になります。部品を「陸は透明」で描けば、どの色の陸にも合います。</p>
+  <div style="border:1px dashed var(--edge);padding:6px;border-radius:6px;display:grid;gap:6px"><b style="font-size:13px">地面をまとめて決める</b>
+    <p class="note" style="margin:0">山・森・村など、絵の描かれたタイルが岸に接すると、その絵の切れ端が岸に出てしまいます。カテゴリーごとに「地面」をまとめて決めると、岸にはその地面が敷かれます（雪山だけ雪原、などは各タイルで直せます）。</p>
+    <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><select data-gndcat="1" aria-label="カテゴリー">${['',...(P.tileCats||[])].map(c=>`<option value="${esc(c)}">${c?esc(c):'未分類'}</option>`).join('')}</select>のタイルの地面を<select data-tpk="1" data-gndto="1" aria-label="地面にするタイル">${P.tiles.map((u,j)=>`<option value="${j}">${j}：${esc(u.n)}</option>`).join('')}</select><button type="button" data-gndset="1">にする</button></div></div>
   <label>このほかに同じ仲間として数えるタイル（番号を「,」で区切る）<input data-tf="au_also" value="${esc(a.also||'')}" placeholder="例：156,157,158"></label>
   <p class="note" style="margin:0">今までに手で置いた組み合わせの境目タイルをここに入れると、それも自動の形に描き直されます（置き直さなくてよい）。</p>
   ${AUTO_K.some(([k])=>a[k]==null||a[k]==='')?'<p class="note" style="margin:0;color:var(--acc)">12枚すべて選ぶと使えるようになります。</p>':''}`:''}</details>`}
@@ -2122,6 +2128,7 @@ function renderTiles(){const G2=$('#tileGrid');if(!G2)return;if(tileSel>=P.tiles
       ${dayOn()?`<label>夜の戦闘の背景（昼と夜が巡るマップで、夜のとき）<select data-tf="bbgN">${bbgOpts(t.bbgN||'','昼と同じ')}</select></label>`:''}
       ${t.bbg&&bbgById(t.bbg)?`<img alt="" src="${asset(bbgById(t.bbg).asset)}" style="width:100%;max-width:240px;aspect-ratio:2/1;object-fit:cover;border:2px solid var(--edge)">`:''}
       ${t.img&&+t.scale>100?'<p class="note" style="margin:0">100%を超えた分は、上や横のマスにはみ出して描かれます（背の高い家具など）。</p>':''}<p class="note" style="margin:0">マップで使われている数：${u}マス</p>
+      <label>地面（海岸などの境目で、このタイルの代わりに下に敷くタイル）<select data-tpk="1" data-tf="gnd"><option value="">決めない（下地、なければこのタイルそのもの）</option>${P.tiles.map((u,j)=>j!==tileSel?`<option value="${j}"${String(t.gnd??'')===String(j)?' selected':''}>${j}：${esc(u.n)}</option>`:'').join('')}</select></label>
       ${autoTileHTML(t)}
       <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><span>並び順</span><select data-tmvafter="1" aria-label="このタイルの後ろへ移す"><option value="">…の後ろへ移す</option><option value="top">いちばん前へ</option>${tileOrder().filter(j=>j!==tileSel).map(j=>`<option value="${j}">${j}：${esc(P.tiles[j].n)} の後ろ</option>`).join('')}</select></div>
       <p class="note" style="margin:0">並び順は、一覧とマップのパレットでの見え方だけです。タイルの番号は変わりません。一覧の上の ◀ ▶ でも1つずつ動かせます。</p>
@@ -2187,6 +2194,8 @@ $('#data').addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.data
 $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!d.tf)return;const x=P.tiles[tileSel];if(!x)return;
   if(d.tf==='n'){x.n=t.value;$('#tileDetail h2').textContent=`${tileSel}：${t.value}`}
   else if(d.tf==='w'){x.w=t.checked?1:0;renderTiles()}
+  else if(d.tf==='gnd'){if(t.value==='')delete x.gnd;else x.gnd=+t.value;save();autoIndex();drawMap();G.ver=-1;return}
+  else if(d.tf==='gndAllG'||d.tf==='gndAllC'){return}
   else if(d.tf==='auto'){if(t.checked)x.auto=x.auto||{};else delete x.auto;save();autoIndex();renderTiles();drawMap();G.ver=-1;return}
   else if(d.tf&&d.tf.startsWith('au_')){x.auto=x.auto||{};const k=d.tf.slice(3);if(t.value==='')delete x.auto[k];else x.auto[k]=k==='also'||k==='key'?t.value:+t.value;save();autoIndex();renderTiles();drawMap();G.ver=-1;return}
   else if(d.tf==='ctr'){if(t.checked)x.ctr=true;else delete x.ctr}
