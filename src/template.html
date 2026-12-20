@@ -660,6 +660,7 @@ function autoImg(t,get){if(!AUTO_OF)autoIndex();const c=AUTO_OF.get(t);if(c==nul
   cv=document.createElement('canvas');cv.width=cv.height=T;const g=cv.getContext('2d');g.imageSmoothingEnabled=false;
   for(const[i,u,x,y]of parts){const ui=under(u),ux=ui!=null&&TC[ui],uim=ux&&(ux.base||ux);if(i!==c&&uim)g.drawImage(uim,x,y,h,h,x,y,h,h);const im=i===c?(TC[c].base||TC[c]):(uim?keyedPart(i,mode):(TC[i]&&(TC[i].base||TC[i])));if(im)g.drawImage(im,x,y,h,h,x,y,h,h)}
   AUTO_CACHE.set(key,cv);return cv}
+$('#data').addEventListener('click',e=>{const b=e.target.closest('[data-aurm]');if(!b)return;const a=(P.tiles[tileSel]||{}).auto;if(!a)return;a.also=String(a.also||'').split(/[,、\s]+/).filter(v=>v!==''&&v!==b.dataset.aurm).join(',');save();autoIndex();renderTiles();drawMap();G.ver=-1});
 $('#data').addEventListener('click',e=>{const b=e.target.closest('[data-auhide]');if(!b)return;const a=(P.tiles[tileSel]||{}).auto;if(!a)return;let n=0;for(const v of String(a.also||'').split(/[,、\s]+/)){const t=P.tiles[+v];if(v!==''&&t&&!t.hide){t.hide=true;n++}}save();renderTiles();buildPalette();b.textContent=`${n}枚を隠しました`});
 $('#data').addEventListener('click',e=>{const b=e.target.closest('[data-gndset]');if(!b)return;const box=b.parentElement,cat=box.querySelector('[data-gndcat]').value,to=+box.querySelector('[data-gndto]').value;let n=0;
   (P.tiles||[]).forEach((t,i)=>{if((t.cat||'')!==cat||i===to||(t.auto))return;if(AUTO_OF&&AUTO_OF.has(i))return;if(t.gnd==null||t.gnd===''){t.gnd=to;n++}});save();autoIndex();drawMap();G.ver=-1;b.textContent=`にする（${n}枚に入れた）`});
@@ -672,7 +673,10 @@ function autoTileHTML(t){const a=t.auto,on=!!a;return`<details class="sysd"${on?
   <div style="border:1px dashed var(--edge);padding:6px;border-radius:6px;display:grid;gap:6px"><b style="font-size:13px">地面をまとめて決める</b>
     <p class="note" style="margin:0">山・森・村など、絵の描かれたタイルが岸に接すると、その絵の切れ端が岸に出てしまいます。カテゴリーごとに「地面」をまとめて決めると、岸にはその地面が敷かれます（雪山だけ雪原、などは各タイルで直せます）。</p>
     <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><select data-gndcat="1" aria-label="カテゴリー">${['',...(P.tileCats||[])].map(c=>`<option value="${esc(c)}">${c?esc(c):'未分類'}</option>`).join('')}</select>のタイルの地面を<select data-tpk="1" data-gndto="1" aria-label="地面にするタイル">${P.tiles.map((u,j)=>`<option value="${j}">${j}：${esc(u.n)}</option>`).join('')}</select><button type="button" data-gndset="1">にする</button></div></div>
-  <label>このほかに同じ仲間として数えるタイル（番号を「,」で区切る）<input data-tf="au_also" value="${esc(a.also||'')}" placeholder="例：156,157,158"></label>
+  ${(()=>{const L=String(a.also||'').split(/[,、\s]+/).filter(v=>v!==''&&P.tiles[+v]);return`<div style="display:grid;gap:6px"><span style="font-size:13px;color:var(--dim)">このほかに同じ仲間として数えるタイル（${L.length}枚）</span>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:4px">${L.map(v=>`<button type="button" data-aurm="${v}" title="外す：${v} ${esc(P.tiles[+v].n||'')}" style="padding:2px;min-height:0;display:grid;justify-items:center;gap:1px"><img alt="" src="${tcUrl(TC[+v])}" style="width:44px;height:44px;image-rendering:pixelated"><span style="font-size:11px">${v} ✕</span></button>`).join('')}</div>
+    <label>タイルを選んで足す<select data-tpk="1" data-tf="au_add"><option value="">（押して選ぶ）</option>${P.tiles.map((u,j)=>j!==tileSel&&!L.includes(String(j))&&!AUTO_K.some(([k])=>String(a[k])===String(j))?`<option value="${j}">${j}：${esc(u.n)}</option>`:'').join('')}</select></label>
+    <details><summary style="font-size:13px;color:var(--dim)">番号でまとめて入れる</summary><input data-tf="au_also" value="${esc(a.also||'')}" placeholder="例：156,157,158"></details></div>`})()}
   <p class="note" style="margin:0">今までに手で置いた組み合わせの境目タイルをここに入れると、それも自動の形に描き直されます（置き直さなくてよい）。</p>
   ${a.also?`<div class="row"><button type="button" data-auhide="1">ここに入れたタイルをまとめて隠す</button></div>`:''}
   ${AUTO_K.some(([k])=>a[k]==null||a[k]==='')?'<p class="note" style="margin:0;color:var(--acc)">12枚すべて選ぶと使えるようになります。</p>':''}`:''}</details>`}
@@ -2204,6 +2208,7 @@ $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!d.tf)re
   else if(d.tf==='gnd'){if(t.value==='')delete x.gnd;else x.gnd=+t.value;save();autoIndex();drawMap();G.ver=-1;return}
   else if(d.tf==='gndAllG'||d.tf==='gndAllC'){return}
   else if(d.tf==='auto'){if(t.checked)x.auto=x.auto||{};else delete x.auto;save();autoIndex();renderTiles();drawMap();G.ver=-1;return}
+  else if(d.tf==='au_add'){if(t.value==='')return;x.auto=x.auto||{};const L=String(x.auto.also||'').split(/[,、\s]+/).filter(v=>v!=='');if(!L.includes(t.value))L.push(t.value);x.auto.also=L.join(',');save();autoIndex();renderTiles();drawMap();G.ver=-1;return}
   else if(d.tf&&d.tf.startsWith('au_')){x.auto=x.auto||{};const k=d.tf.slice(3);if(t.value==='')delete x.auto[k];else x.auto[k]=k==='also'||k==='key'?t.value:+t.value;save();autoIndex();renderTiles();drawMap();G.ver=-1;return}
   else if(d.tf==='ctr'){if(t.checked)x.ctr=true;else delete x.ctr}
   else if(d.tf==='cat'){x.cat=t.value;save();renderTiles();buildPalette();return}
