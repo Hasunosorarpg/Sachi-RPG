@@ -661,7 +661,7 @@ function autoImg(t,get){if(!AUTO_OF)autoIndex();const c=AUTO_OF.get(t);if(c==nul
   for(const[i,u,x,y]of parts){const ui=under(u),ux=ui!=null&&TC[ui],uim=ux&&(ux.base||ux);if(i!==c&&uim)g.drawImage(uim,x,y,h,h,x,y,h,h);const im=i===c?(TC[c].base||TC[c]):(uim?keyedPart(i,mode):(TC[i]&&(TC[i].base||TC[i])));if(im)g.drawImage(im,x,y,h,h,x,y,h,h)}
   AUTO_CACHE.set(key,cv);return cv}
 $('#data').addEventListener('click',e=>{const b=e.target.closest('[data-aurm]');if(!b)return;const a=(P.tiles[tileSel]||{}).auto;if(!a)return;a.also=String(a.also||'').split(/[,、\s]+/).filter(v=>v!==''&&v!==b.dataset.aurm).join(',');save();autoIndex();renderTiles();drawMap();G.ver=-1});
-$('#data').addEventListener('click',e=>{const b=e.target.closest('[data-auhide]');if(!b)return;const a=(P.tiles[tileSel]||{}).auto;if(!a)return;let n=0;for(const v of String(a.also||'').split(/[,、\s]+/)){const t=P.tiles[+v];if(v!==''&&t&&!t.hide){t.hide=true;n++}}save();renderTiles();buildPalette();b.textContent=`${n}枚を隠しました`});
+$('#data').addEventListener('click',e=>{const b=e.target.closest('[data-auhide]');if(!b)return;const a=(P.tiles[tileSel]||{}).auto;if(!a)return;let n=0;for(const v of [...AUTO_K.map(([k])=>String(a[k]??'')),...String(a.also||'').split(/[,、\s]+/)]){const t=P.tiles[+v];if(v!==''&&+v!==tileSel&&t&&!t.hide){t.hide=true;n++}}save();renderTiles();buildPalette();b.textContent=`${n}枚を隠しました`});
 $('#data').addEventListener('click',e=>{const b=e.target.closest('[data-gndset]');if(!b)return;const box=b.parentElement,cat=box.querySelector('[data-gndcat]').value,to=+box.querySelector('[data-gndto]').value;let n=0;
   (P.tiles||[]).forEach((t,i)=>{if((t.cat||'')!==cat||i===to||(t.auto))return;if(AUTO_OF&&AUTO_OF.has(i))return;if(t.gnd==null||t.gnd===''){t.gnd=to;n++}});save();autoIndex();drawMap();G.ver=-1;b.textContent=`にする（${n}枚に入れた）`});
 function autoTileHTML(t){const a=t.auto,on=!!a;return`<details class="sysd"${on?' open':''}><summary>オートタイル（境目を自動で描く）${on?'：使っている':''}</summary>
@@ -678,7 +678,8 @@ function autoTileHTML(t){const a=t.auto,on=!!a;return`<details class="sysd"${on?
     <label>タイルを選んで足す（何枚でもまとめて選べる）<select data-tpk="1" data-multi="1" data-tf="au_add"><option value="">（押して選ぶ）</option>${P.tiles.map((u,j)=>j!==tileSel&&!L.includes(String(j))&&!AUTO_K.some(([k])=>String(a[k])===String(j))?`<option value="${j}">${j}：${esc(u.n)}</option>`:'').join('')}</select></label>
     <details><summary style="font-size:13px;color:var(--dim)">番号でまとめて入れる</summary><input data-tf="au_also" value="${esc(a.also||'')}" placeholder="例：156,157,158"></details></div>`})()}
   <p class="note" style="margin:0">今までに手で置いた組み合わせの境目タイルをここに入れると、それも自動の形に描き直されます（置き直さなくてよい）。</p>
-  ${a.also?`<div class="row"><button type="button" data-auhide="1">ここに入れたタイルをまとめて隠す</button></div>`:''}
+  <div class="row"><button type="button" data-auhide="1">12枚の部品と、仲間のタイルをまとめて隠す</button></div>
+  <p class="note" style="margin:0">隠しても絵は消えないので、オートタイルの部品としてはそのまま使われます。マップでは真ん中のタイルを塗るだけです。</p>
   ${AUTO_K.some(([k])=>a[k]==null||a[k]==='')?'<p class="note" style="margin:0;color:var(--acc)">12枚すべて選ぶと使えるようになります。</p>':''}`:''}</details>`}
 // 1枚分の絵を作る：読み込んだ画像があればそれ、なければ標準の描き方
 async function tileCanvas(t,depth=0){if(t&&t.img&&asset(t.img)){let im=await load(asset(t.img));if(im){const c=document.createElement('canvas');c.width=c.height=T;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
