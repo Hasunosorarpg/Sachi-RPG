@@ -576,7 +576,7 @@ td input[type=color]{min-width:48px;padding:2px}
   <div id="tpkTabs" class="row" style="gap:4px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px"></div>
   <div id="tpkExtra" class="row" style="gap:4px;flex-wrap:wrap"></div>
   <div id="tpkList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));grid-auto-rows:max-content;gap:4px;overflow:auto;max-height:50vh"></div>
-  <div class="row"><span id="tpkN" class="note" style="margin:0;flex:1"></span><button id="tpkClose">やめる</button></div></div></div>
+  <div class="row"><span id="tpkN" class="note" style="margin:0;flex:1"></span><button id="tpkOk" hidden>決める</button><button id="tpkClose">やめる</button></div></div></div>
 <div id="condPick" class="cp" hidden role="dialog" aria-modal="true" aria-label="条件を選ぶ"><div class="cpw win" style="max-width:640px"><h2 style="margin:0">条件を選ぶ</h2>
   <input id="cpkQ" type="search" placeholder="名前で探す（例：温泉、鍵、野盗）" aria-label="条件を探す">
   <div id="cpkTabs" class="row" style="gap:4px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px"></div>
@@ -675,7 +675,7 @@ function autoTileHTML(t){const a=t.auto,on=!!a;return`<details class="sysd"${on?
     <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><select data-gndcat="1" aria-label="カテゴリー">${['',...(P.tileCats||[])].map(c=>`<option value="${esc(c)}">${c?esc(c):'未分類'}</option>`).join('')}</select>のタイルの地面を<select data-tpk="1" data-gndto="1" aria-label="地面にするタイル">${P.tiles.map((u,j)=>`<option value="${j}">${j}：${esc(u.n)}</option>`).join('')}</select><button type="button" data-gndset="1">にする</button></div></div>
   ${(()=>{const L=String(a.also||'').split(/[,、\s]+/).filter(v=>v!==''&&P.tiles[+v]);return`<div style="display:grid;gap:6px"><span style="font-size:13px;color:var(--dim)">このほかに同じ仲間として数えるタイル（${L.length}枚）</span>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:4px">${L.map(v=>`<button type="button" data-aurm="${v}" title="外す：${v} ${esc(P.tiles[+v].n||'')}" style="padding:2px;min-height:0;display:grid;justify-items:center;gap:1px"><img alt="" src="${tcUrl(TC[+v])}" style="width:44px;height:44px;image-rendering:pixelated"><span style="font-size:11px">${v} ✕</span></button>`).join('')}</div>
-    <label>タイルを選んで足す<select data-tpk="1" data-tf="au_add"><option value="">（押して選ぶ）</option>${P.tiles.map((u,j)=>j!==tileSel&&!L.includes(String(j))&&!AUTO_K.some(([k])=>String(a[k])===String(j))?`<option value="${j}">${j}：${esc(u.n)}</option>`:'').join('')}</select></label>
+    <label>タイルを選んで足す（何枚でもまとめて選べる）<select data-tpk="1" data-multi="1" data-tf="au_add"><option value="">（押して選ぶ）</option>${P.tiles.map((u,j)=>j!==tileSel&&!L.includes(String(j))&&!AUTO_K.some(([k])=>String(a[k])===String(j))?`<option value="${j}">${j}：${esc(u.n)}</option>`:'').join('')}</select></label>
     <details><summary style="font-size:13px;color:var(--dim)">番号でまとめて入れる</summary><input data-tf="au_also" value="${esc(a.also||'')}" placeholder="例：156,157,158"></details></div>`})()}
   <p class="note" style="margin:0">今までに手で置いた組み合わせの境目タイルをここに入れると、それも自動の形に描き直されます（置き直さなくてよい）。</p>
   ${a.also?`<div class="row"><button type="button" data-auhide="1">ここに入れたタイルをまとめて隠す</button></div>`:''}
@@ -2027,7 +2027,7 @@ const stillCatOf=s=>s&&s.cat?s.cat:'未分類';
 function stillCats(){const L=[];for(const s of P.stills||[]){const c=stillCatOf(s);if(c!=='未分類'&&!L.includes(c))L.push(c)}if((P.stills||[]).some(s=>!s.cat))L.push('未分類');return L}
 function isStillSel(sel){if(sel.dataset.tpk||sel.closest('#tilePick'))return false;const ids=new Set((P.stills||[]).map(x=>x.id));if(!ids.size)return false;let n=0;for(const o of sel.options){if(ids.has(o.value))n++;else if(!['','none','black'].includes(o.value))return false}return n>0}
 function spkThumb(s){if(s.enemy==null&&!bbgById(s.bg||''))return asset(s.asset)||'';return''}
-function tpkOpen(sel){tpkMode=sel.dataset.spk?'still':'tile';$('#tilePick h2').textContent=tpkMode==='still'?'スチルを選ぶ':'タイルを選ぶ';$('#tpkQ').placeholder=tpkMode==='still'?'名前で探す':'名前か番号で探す';if(tpkMode==='still'){tpkSel=sel;const st=(P.stills||[]).find(x=>x.id===sel.value);tpkTab=st?stillCatOf(st):'';$('#tpkQ').value='';$('#tilePick').hidden=false;tpkDraw();return}tpkSel=sel;const v=sel.value,t=P.tiles[+v];tpkTab=v!==''&&t?((P.tileCats||[]).includes(t.cat)?t.cat:'未分類'):'';$('#tpkQ').value='';$('#tilePick').hidden=false;tpkDraw()}
+function tpkOpen(sel){tpkMulti=sel.dataset.multi?new Set():null;$('#tpkOk').hidden=!tpkMulti;tpkMode=sel.dataset.spk?'still':'tile';$('#tilePick h2').textContent=tpkMode==='still'?'スチルを選ぶ':'タイルを選ぶ';$('#tpkQ').placeholder=tpkMode==='still'?'名前で探す':'名前か番号で探す';if(tpkMode==='still'){tpkSel=sel;const st=(P.stills||[]).find(x=>x.id===sel.value);tpkTab=st?stillCatOf(st):'';$('#tpkQ').value='';$('#tilePick').hidden=false;tpkDraw();return}tpkSel=sel;const v=sel.value,t=P.tiles[+v];tpkTab=v!==''&&t?((P.tileCats||[]).includes(t.cat)?t.cat:'未分類'):'';$('#tpkQ').value='';$('#tilePick').hidden=false;tpkDraw()}
 function tpkDraw(){const sel=tpkSel;if(!sel)return;if(tpkMode==='still'){const q=$('#tpkQ').value.trim(),cur=sel.value,ids=new Set((P.stills||[]).map(x=>x.id)),opts=[...sel.options],ex=opts.filter(o=>!ids.has(o.value)),have=new Set(opts.map(o=>o.value));
     const cats=['',...stillCats()];$('#tpkTabs').innerHTML=cats.map(c=>`<button type="button" data-tpkt="${esc(c)}" aria-pressed="${!q&&tpkTab===c}">${c?esc(c):'すべて'}</button>`).join('');
     $('#tpkExtra').innerHTML=ex.map(o=>`<button type="button" data-tpkv="${esc(o.value)}"${o.value===cur?' style="outline:2px solid var(--acc)"':''}>${esc(o.textContent)}</button>`).join('');
@@ -2038,9 +2038,12 @@ function tpkDraw(){const sel=tpkSel;if(!sel)return;if(tpkMode==='still'){const q
   const cats=['',...tileCatList()];$('#tpkTabs').innerHTML=cats.map(c=>`<button type="button" data-tpkt="${esc(c)}" aria-pressed="${!q&&tpkTab===c}">${c?esc(c):'すべて'}</button>`).join('');
   $('#tpkExtra').innerHTML=ex.map(o=>`<button type="button" data-tpkv="${esc(o.value)}"${o.value===cur?' style="outline:2px solid var(--acc)"':''}>${esc(o.textContent)}</button>`).join('');
   const L=tl.filter(i=>{const t=P.tiles[i];if(!t)return false;if(t.hide&&String(i)!==cur&&String(i)!==q)return false;if(q)return String(i)===q||(t.n||'').includes(q);return inCat(t,tpkTab)});
-  $('#tpkList').innerHTML=L.map(i=>`<button type="button" data-tpkv="${i}"${String(i)===cur?' class="on"':''} title="${i}：${esc(P.tiles[i].n||'')}"><img alt="" src="${tcUrl(TC[i])}"><span>${i} ${esc(P.tiles[i].n||'')}</span></button>`).join('');
+  setTimeout(tpkMark,0);$('#tpkList').innerHTML=L.map(i=>`<button type="button" data-tpkv="${i}"${String(i)===cur?' class="on"':''} title="${i}：${esc(P.tiles[i].n||'')}"><img alt="" src="${tcUrl(TC[i])}"><span>${i} ${esc(P.tiles[i].n||'')}</span></button>`).join('');
   $('#tpkN').textContent=`${L.length}枚`;{const pb=$('#tpkTabs [aria-pressed=true]');if(pb)pb.scrollIntoView({block:'nearest',inline:'center'})}}
-function tpkPick(v){const sel=tpkSel;$('#tilePick').hidden=true;tpkSel=null;if(!sel)return;sel.value=v;if(sel._tpkb)sel._tpkb.textContent='▼ '+(sel.options[sel.selectedIndex]||{}).textContent;sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}))}
+// 試作版269：data-multi の select は複数選べる（押すたびに✓、「決める」でまとめて渡す：sel.dataset.mv＝"1,2,3"）
+let tpkMulti=null;
+function tpkMark(){if(!tpkMulti)return;for(const b of document.querySelectorAll('#tpkList [data-tpkv]')){const on=tpkMulti.has(b.dataset.tpkv);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}const ok=$('#tpkOk');ok.textContent=`決める（${tpkMulti.size}枚）`;ok.disabled=!tpkMulti.size}
+function tpkPick(v){if(tpkMulti){if(tpkMulti.has(v))tpkMulti.delete(v);else tpkMulti.add(v);tpkMark();return}const sel=tpkSel;$('#tilePick').hidden=true;tpkSel=null;if(!sel)return;sel.value=v;if(sel._tpkb)sel._tpkb.textContent='▼ '+(sel.options[sel.selectedIndex]||{}).textContent;sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}))}
 function tpkEnhance(root){for(const sel of (root||document).querySelectorAll('select:not([data-tpk]):not([data-spkd])'))if(isStillSel(sel)){sel.dataset.spk='1';sel.dataset.spkd='1';sel.dataset.tpk='1'}
   for(const sel of (root||document).querySelectorAll('select[data-tpk]:not([data-tpkd])')){sel.dataset.tpkd='1';sel.style.display='none';const b=document.createElement('button');b.type='button';b.className='cpkb';b.textContent='▼ '+((sel.options[sel.selectedIndex]||{}).textContent||'');b.onclick=()=>tpkOpen(sel);sel.after(b);sel._tpkb=b}}
 new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1&&(n.matches&&n.matches('select')||n.querySelector&&n.querySelector('select')))tpkEnhance(n.parentNode||n)}).observe(document.body,{childList:true,subtree:true});
@@ -2048,6 +2051,7 @@ setTimeout(()=>tpkEnhance(document),0);
 $('#tpkQ').addEventListener('input',tpkDraw);
 $('#stQ').addEventListener('input',()=>renderEvents());$('#stTabs').addEventListener('click',e=>{const b=e.target.closest('[data-stcatt]');if(!b)return;stCat=b.dataset.stcatt;$('#stQ').value='';renderEvents()});
 $('#tpkTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tpkt]');if(!b)return;tpkTab=b.dataset.tpkt;$('#tpkQ').value='';tpkDraw()});
+$('#tpkOk').onclick=()=>{const sel=tpkSel,L=[...(tpkMulti||[])];$('#tilePick').hidden=true;tpkSel=null;tpkMulti=null;if(!sel||!L.length)return;sel.dataset.mv=L.join(',');sel.dispatchEvent(new Event('input',{bubbles:true}));delete sel.dataset.mv};
 $('#tilePick').addEventListener('click',e=>{if(e.target.id==='tilePick'){$('#tilePick').hidden=true;tpkSel=null;return}const b=e.target.closest('[data-tpkv]');if(b)tpkPick(b.dataset.tpkv)});
 $('#tpkClose').onclick=()=>{$('#tilePick').hidden=true;tpkSel=null};
 let cpkSel=null,cpkTab='';
@@ -2208,7 +2212,7 @@ $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!d.tf)re
   else if(d.tf==='gnd'){if(t.value==='')delete x.gnd;else x.gnd=+t.value;save();autoIndex();drawMap();G.ver=-1;return}
   else if(d.tf==='gndAllG'||d.tf==='gndAllC'){return}
   else if(d.tf==='auto'){if(t.checked)x.auto=x.auto||{};else delete x.auto;save();autoIndex();renderTiles();drawMap();G.ver=-1;return}
-  else if(d.tf==='au_add'){if(t.value==='')return;x.auto=x.auto||{};const L=String(x.auto.also||'').split(/[,、\s]+/).filter(v=>v!=='');if(!L.includes(t.value))L.push(t.value);x.auto.also=L.join(',');save();autoIndex();renderTiles();drawMap();G.ver=-1;return}
+  else if(d.tf==='au_add'){const add=(d.mv||t.value||'').split(',').filter(v=>v!=='');if(!add.length)return;x.auto=x.auto||{};const L=String(x.auto.also||'').split(/[,、\s]+/).filter(v=>v!=='');for(const v of add)if(!L.includes(v))L.push(v);x.auto.also=L.join(',');save();autoIndex();renderTiles();drawMap();G.ver=-1;return}
   else if(d.tf&&d.tf.startsWith('au_')){x.auto=x.auto||{};const k=d.tf.slice(3);if(t.value==='')delete x.auto[k];else x.auto[k]=k==='also'||k==='key'?t.value:+t.value;save();autoIndex();renderTiles();drawMap();G.ver=-1;return}
   else if(d.tf==='ctr'){if(t.checked)x.ctr=true;else delete x.ctr}
   else if(d.tf==='cat'){x.cat=t.value;save();renderTiles();buildPalette();return}
