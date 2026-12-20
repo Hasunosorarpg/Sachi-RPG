@@ -648,7 +648,9 @@ function keyedPart(i,mode){const k=i+':'+mode;if(AUTO_KEYED.has(k))return AUTO_K
   const cv=document.createElement('canvas');cv.width=cv.height=T;const g=cv.getContext('2d');g.drawImage(im,0,0,T,T);
   if(mode==='green'){try{const d=g.getImageData(0,0,T,T),a=d.data;for(let p=0;p<a.length;p+=4){const r=a[p],gg=a[p+1],b=a[p+2],e=gg-Math.max(r,b);if(e>18)a[p+3]=0;else if(e>6)a[p+3]=Math.round(a[p+3]*(18-e)/12)}g.putImageData(d,0,0)}catch(err){}}
   AUTO_KEYED.set(k,cv);return cv}
-function autoImg(t,get){if(!AUTO_OF)autoIndex();const c=AUTO_OF.get(t);if(c==null)return null;const tAt=(dx,dy)=>get(dx,dy),same=(dx,dy)=>{const v=get(dx,dy);return v==null||AUTO_OF.get(v)===c};
+// 試作版271：オートタイル同士が接したら「重なり順」（a.z）が高いほうだけが境目を描く。低いほうは高い相手を自分の仲間として扱う（＝境目を描かない）
+const autoZ=c=>+((P.tiles[c]||{}).auto||{}).z||0;
+function autoImg(t,get){if(!AUTO_OF)autoIndex();const c=AUTO_OF.get(t);if(c==null)return null;const zc=autoZ(c),tAt=(dx,dy)=>get(dx,dy),same=(dx,dy)=>{const v=get(dx,dy);if(v==null)return true;const g=AUTO_OF.get(v);return g===c||(g!=null&&autoZ(g)>zc)};
   const N=same(0,-1),S=same(0,1),W=same(-1,0),E=same(1,0),NW=same(-1,-1),NE=same(1,-1),SW=same(-1,1),SE=same(1,1);
   const a=P.tiles[c].auto,h=T/2,mode=a.key||'';
   // 角ごと：[部品, 下に敷く隣のタイル]
@@ -668,6 +670,8 @@ function autoTileHTML(t){const a=t.auto,on=!!a;return`<details class="sysd"${on?
   <p class="note" style="margin:0 0 6px">このタイルを「真ん中」（たとえば水だけのタイル）にして、境目の部品になる12枚を選びます。マップでこのタイル（や部品）を塗ると、周りに合わせて海岸などの形が自動でつきます。部品は「その向きに陸がある」タイルです。</p>
   <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-tf="auto"${on?' checked':''}>このタイルをオートタイルにする</label>
   ${on?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px">${AUTO_K.map(([k,l])=>`<label>${l}<select data-tpk="1" data-tf="au_${k}"><option value="">選んでいない</option>${P.tiles.map((u,j)=>`<option value="${j}"${String(a[k]??'')===String(j)?' selected':''}>${j}：${esc(u.n)}</option>`).join('')}</select></label>`).join('')}</div>
+  <label>重なり順（ほかのオートタイルと接したとき、数が大きいほうだけが境目を描く）<input type="number" data-tf="au_z" value="${+a.z||0}" style="max-width:6em"></label>
+  <p class="note" style="margin:0">例：水を 2、砂を 1 にすると、水と砂の間には水の波打ち際だけが描かれ、砂は草との境目だけを描きます。同じ数どうしは両方が描きます。</p>
   <label>部品の陸の所<select data-tf="au_key"><option value=""${!a.key?' selected':''}>そのまま（透明な所にだけ隣のタイルを敷く）</option><option value="green"${a.key==='green'?' selected':''}>緑（草）を抜いて、隣のタイルを敷く</option></select></label>
   <p class="note" style="margin:0">「緑を抜く」にすると、草入りの部品のままでも、隣が砂や雪なら波打ち際の形はそのままに陸だけ砂や雪になります。部品を「陸は透明」で描けば、どの色の陸にも合います。</p>
   <div style="border:1px dashed var(--edge);padding:6px;border-radius:6px;display:grid;gap:6px"><b style="font-size:13px">地面をまとめて決める</b>
@@ -2214,7 +2218,7 @@ $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!d.tf)re
   else if(d.tf==='gndAllG'||d.tf==='gndAllC'){return}
   else if(d.tf==='auto'){if(t.checked)x.auto=x.auto||{};else delete x.auto;save();autoIndex();renderTiles();drawMap();G.ver=-1;return}
   else if(d.tf==='au_add'){const add=(d.mv||t.value||'').split(',').filter(v=>v!=='');if(!add.length)return;x.auto=x.auto||{};const L=String(x.auto.also||'').split(/[,、\s]+/).filter(v=>v!=='');for(const v of add)if(!L.includes(v))L.push(v);x.auto.also=L.join(',');save();autoIndex();renderTiles();drawMap();G.ver=-1;return}
-  else if(d.tf&&d.tf.startsWith('au_')){x.auto=x.auto||{};const k=d.tf.slice(3);if(t.value==='')delete x.auto[k];else x.auto[k]=k==='also'||k==='key'?t.value:+t.value;save();autoIndex();renderTiles();drawMap();G.ver=-1;return}
+  else if(d.tf&&d.tf.startsWith('au_')){x.auto=x.auto||{};const k=d.tf.slice(3);if(t.value==='')delete x.auto[k];else x.auto[k]=k==='also'||k==='key'?t.value:+t.value;if(k==='z')AUTO_CACHE.clear();save();autoIndex();renderTiles();drawMap();G.ver=-1;return}
   else if(d.tf==='ctr'){if(t.checked)x.ctr=true;else delete x.ctr}
   else if(d.tf==='cat'){x.cat=t.value;save();renderTiles();buildPalette();return}
   else if(d.tf==='flip'||d.tf==='top'){if(t.checked)x[d.tf]=true;else delete x[d.tf];save();buildTC().then(()=>{buildPalette();renderTiles();drawMap()});G.ver=-1;return}
