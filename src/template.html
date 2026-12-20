@@ -2263,9 +2263,12 @@ function fxEditorHTML(k,i,x){return`${(x.fx||[]).map((f,j)=>{const d=FXN[f.t]||F
       return`<div class="row" style="gap:6px;align-items:center"><select ${a('t')} style="flex:1;min-width:10em">${FXT.map(o=>`<option value="${o[0]}"${o[0]===f.t?' selected':''}>${o[1]}</option>`).join('')}</select>
         ${d[3]==='state'?`<select ${a('s')}>${(P.states||[]).map(st=>`<option value="${esc(st.id)}"${f.s===st.id?' selected':''}>${esc(st.name)}</option>`).join('')}</select>`:d[3]==='elem'?`<select ${a('s')}>${(P.elems||[]).map(el=>`<option${f.s===el?' selected':''}>${esc(el)}</option>`).join('')}</select>`:''}
         ${d[2]===0?'':`<input type="number" ${a('v')} value="${+f.v||0}" style="width:5.5em" aria-label="数値">`}<button data-gfxdel="${k}|${i}|${j}" aria-label="この効果を消す" style="min-height:36px">×</button></div>`}).join('')}<div class="row"><button data-gfxadd="${k}|${i}">効果を追加</button></div>`}
-function renderAllies(){const el=$('#allyList');if(!el)return;P.allies=P.allies||[];
+// 試作版258：仲間タブは上の名前ボタンで1人だけを出す（alSel）
+let alSel=0;
+function renderAllies(){const el=$('#allyList');if(!el)return;P.allies=P.allies||[];if(alSel>=P.allies.length)alSel=P.allies.length-1;if(alSel<0)alSel=0;
   const gsel=(f,list,v)=>`<select data-al="${f}">${P[list].map((x,j)=>`<option value="${j}"${+v===j?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`;
-  el.innerHTML=P.allies.length?P.allies.map((x,i)=>{const a=f=>`data-al="${i}|${f}"`,num=(f,l)=>`<label>${l}<input type="number" min="0" ${a(f)} value="${+x[f]||0}" style="width:5em"></label>`;
+  const chips=P.allies.length>1?`<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">${P.allies.map((x,i)=>`<button type="button" data-alsel="${i}" aria-pressed="${i===alSel}" style="display:flex;gap:6px;align-items:center">${asset(x.portrait)?`<img alt="" src="${asset(x.portrait)}" style="height:28px;width:auto">`:''}${esc(x.name||'？')}</button>`).join('')}</div>`:'';
+  el.innerHTML=P.allies.length?chips+P.allies.map((x,i)=>{if(i!==alSel)return'';const a=f=>`data-al="${i}|${f}"`,num=(f,l)=>`<label>${l}<input type="number" min="0" ${a(f)} value="${+x[f]||0}" style="width:5em"></label>`;
     return`<div class="stc"><div style="display:grid;gap:4px">${asset(x.portrait)?`<img alt="" src="${asset(x.portrait)}">`:'<span class="note" style="margin:0">全身絵なし</span>'}<button data-alport="${i}">全身絵を読込</button>${x.portrait?`<button data-alportdel="${i}">外す</button>`:''}</div>
     <div class="f"><label>名前<input ${a('name')} value="${esc(x.name)}"></label>
      <label>歩く絵<select ${a('sprite')}>${spriteOpts(x.sprite)}</select></label>
@@ -2276,9 +2279,10 @@ function renderAllies(){const el=$('#allyList');if(!el)return;P.allies=P.allies|
      <span class="note" style="margin:0">最初から使える特技</span><div class="skc">${P.skills.map((k,j)=>`<label><input type="checkbox" data-alsk="${i}|${j}"${(x.skills||[]).includes(j)?' checked':''}>${esc(k.name)}</label>`).join('')}</div>
      <div class="row"><button data-aldel="${i}">この仲間を消す</button></div></div></div>`}).join(''):'<p class="note" style="margin:0">まだいません。</p>'}
 let allyPortFor=-1;
-$('#allyAdd').onclick=()=>{P.allies=P.allies||[];const sp=Object.keys(SHEETS).find(k=>k!==P.player.sprite)||P.player.sprite;P.allies.push({id:'al'+Date.now().toString(36),name:'新しい仲間',sprite:sp,lv:1,hp:20,mp:0,str:5,vit:4,spd:3,mag:0,weapon:0,armor:0,acc:0,skills:[]});save();renderAllies()};
+$('#allyList').addEventListener('click',e=>{const b=e.target.closest('[data-alsel]');if(!b)return;alSel=+b.dataset.alsel;renderAllies()});
+$('#allyAdd').onclick=()=>{P.allies=P.allies||[];alSel=P.allies.length;const sp=Object.keys(SHEETS).find(k=>k!==P.player.sprite)||P.player.sprite;P.allies.push({id:'al'+Date.now().toString(36),name:'新しい仲間',sprite:sp,lv:1,hp:20,mp:0,str:5,vit:4,spd:3,mag:0,weapon:0,armor:0,acc:0,skills:[]});save();renderAllies()};
 $('#allyList').addEventListener('change',e=>{const t=e.target,d=t.dataset;
-  if(d.al){const[i,f]=d.al.split('|'),x=P.allies[+i];x[f]=['name','sprite','title'].includes(f)?t.value:Math.max(0,+t.value||0);save();return}
+  if(d.al){const[i,f]=d.al.split('|'),x=P.allies[+i];x[f]=['name','sprite','title'].includes(f)?t.value:Math.max(0,+t.value||0);if(f==='name'){const c=document.querySelector(`[data-alsel="${i}"]`);if(c&&c.lastChild)c.lastChild.textContent=t.value||'？'}save();return}
   if(d.alsk){const[i,j]=d.alsk.split('|').map(Number),x=P.allies[i];x.skills=(x.skills||[]).filter(v=>v!==j);if(t.checked)x.skills.push(j);save()}});
 $('#allyList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.alport!=null){allyPortFor=+d.alport;pendingPortrait=r=>{const x=P.allies[allyPortFor];if(x.portrait)dropAsset(x.portrait);x.portrait=r};$('#portraitFile').click()}

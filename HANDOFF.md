@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 257）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 258）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -201,3 +201,4 @@
 - v255: 宿の innShow 中に編集タブへ行くと、戻ったとき enterPlay が sceneBgm を流して宿のBGMを上書き→「BGMが終わった」が来ず（上限180秒まで）#fade.on＋スチルが残った。タイトルへ戻っても #fade は誰も片付けないので残り続けた。直し：G.innEnd（タブを離れるときに呼ぶ）、end() は G.S が変わっていたら fadeReset() だけ、titleScreen の頭で fadeReset()。
 - v256: P.cur（curU()、空なら「両」）。sysText の置き換えに {単位}、宿 ask・鍛冶屋 ask の既定文と韓国語を {単位} に（ユーザーが自分で書き換えて保存した文は「両」のまま＝自分で直してもらう）。スチルの枠 P.stillFrame={kind,img,cut}／st.frame。applyFrame(im,st)：.fr-ornate（box-shadow の重ねで金の額縁）・.fr-none・.fr-img（border-image: url ${cut}% fill stretch）。setStill と innShow の img に付ける。カットインには付けていない。
 - v257: NPC n.floor（#nFloor）。drawField で ents の前に floor のNPCだけ y 順で描く（ents からは外す）。npcSolid は floor なら常に false（通れる）。npcTalkAt は floor でないNPCを優先。ユーザー：巨大NPCが下になれば大きなカーペットや魔法陣を数十のタイル無しで描ける。
+- v258: 仲間タブ alSel（data-alsel のボタン、2人以上のとき出す）。renderAllies は alSel の1人だけ描く。名前を変えたらボタンの文字も変える。
