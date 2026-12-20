@@ -654,7 +654,7 @@ function autoImg(t,get,depth=0){if(!AUTO_OF)autoIndex();const c=AUTO_OF.get(t);i
   const own=(dx,dy)=>{const v=get(dx,dy);return v==null||AUTO_OF.get(v)===c};
   // 試作版275：内側の角（小さな出っ張り）は、縦と横の隣が本当に自分の仲間のときだけ。片方が上に重なるオートタイル（水など）なら出さない
   const N=same(0,-1),S=same(0,1),W=same(-1,0),E=same(1,0),dg=(dx,dy)=>same(dx,dy)||!own(dx,0)||!own(0,dy),NW=dg(-1,-1),NE=dg(1,-1),SW=dg(-1,1),SE=dg(1,1);
-  const a=P.tiles[c].auto,h=T/2,mode=a.key||'';
+  const a=P.tiles[c].auto,h=T/2,mode=a.key||'',cen=t!==c&&P.tiles[t]&&P.tiles[t].autoKeep&&TC[t]?t:c; // 試作版278：仲間でも自分の絵のまま（蓮など）は真ん中に自分の絵
   // 試作版274：角ごとに [部品, 隣のdx, 隣のdy]。下に敷くのは、隣のマスの「描かれた姿」のうち、こちらに接する側の4分の1（隣もオートタイルならその合成した絵）。3つの地形が接する所で形がつながる
   const pick=(v1,v2,d,inner,outer,edge1,edge2,dv,dh)=>v1&&v2?(d?[c,0,0,0]:[+a[inner],dh,dv,0]):(!v1&&!v2?[+a[outer],0,dv,dh]:(!v1?[+a[edge1],0,dv,0]:[+a[edge2],dh,0,0]));
   const Q=[[...pick(N,W,NW,'itl','otl','t','l',-1,-1),0,0],[...pick(N,E,NE,'itr','otr','t','r',-1,1),h,0],[...pick(S,W,SW,'ibl','obl','b','l',1,-1),0,h],[...pick(S,E,SE,'ibr','obr','b','r',1,1),h,h]];
@@ -664,13 +664,13 @@ function autoImg(t,get,depth=0){if(!AUTO_OF)autoIndex();const c=AUTO_OF.get(t);i
     if(cc!=null&&cc!==c){if(depth<1){const im=autoImg(u,(ex,ey)=>get(dx+ex,dy+ey),depth+1);if(im)return{im,k:im._key}}const x=TC[cc];return x?{im:x.base||x,k:'p'+cc}:null}
     const g=ground(u),g2=AUTO_OF.get(g),gi=g2!=null&&g2!==c?g2:g,x=TC[gi];return x?{im:x.base||x,k:'p'+gi}:null};
   const L=Q.map(([pi,dx,dy,ox,qx,qy])=>{const u=pi===c?null:look(dx,dy),u2=ox&&pi!==c?look(ox,0):null;return{pi,dx,dy,ox,qx,qy,u,u2}});
-  const key=c+':'+L.map(q=>q.pi+'/'+(q.u?q.u.k:'-')+'/'+(q.u2?q.u2.k:'-')+'@'+q.dx+','+q.dy).join('|');let cv=AUTO_CACHE.get(key);if(cv)return cv;
+  const key=c+'/'+cen+':'+L.map(q=>q.pi+'/'+(q.u?q.u.k:'-')+'/'+(q.u2?q.u2.k:'-')+'@'+q.dx+','+q.dy).join('|');let cv=AUTO_CACHE.get(key);if(cv)return cv;
   cv=document.createElement('canvas');cv.width=cv.height=T;cv._key=key;const g=cv.getContext('2d');g.imageSmoothingEnabled=false;
   for(const q of L){const {pi,dx,dy,ox,qx,qy,u,u2}=q;if(pi!==c&&u){const sx=dx===0?qx:(dx<0?h:0),sy=dy===0?qy:(dy<0?h:0);g.drawImage(u.im,sx,sy,h,h,qx,qy,h,h)}
     if(u2&&u2.k!==(u&&u.k)){const top=qy===0,left=qx===0;g.save();g.beginPath();
       if(top&&left){g.moveTo(qx,qy);g.lineTo(qx,qy+h);g.lineTo(qx+h,qy+h)}else if(top){g.moveTo(qx+h,qy);g.lineTo(qx+h,qy+h);g.lineTo(qx,qy+h)}else if(left){g.moveTo(qx,qy);g.lineTo(qx+h,qy);g.lineTo(qx,qy+h)}else{g.moveTo(qx,qy);g.lineTo(qx+h,qy);g.lineTo(qx+h,qy+h)}
       g.closePath();g.clip();const sx=ox<0?h:0;g.drawImage(u2.im,sx,qy,h,h,qx,qy,h,h);g.restore()}
-    const im=pi===c?(TC[c].base||TC[c]):(u?keyedPart(pi,mode):(TC[pi]&&(TC[pi].base||TC[pi])));if(im)g.drawImage(im,qx,qy,h,h,qx,qy,h,h)}
+    const im=pi===c?(TC[cen].base||TC[cen]):(u?keyedPart(pi,mode):(TC[pi]&&(TC[pi].base||TC[pi])));if(im)g.drawImage(im,qx,qy,h,h,qx,qy,h,h)}
   AUTO_CACHE.set(key,cv);return cv}
 // 試作版276：オートタイルの部品を真ん中の絵から自動で作る。陸の側は透明に切り抜く（透明な所には隣の地面が敷かれる）。
 // 境目の深さ＝太さ＋ゆらぎ。ゆらぎは半マスごとにくり返し、4分の1の継ぎ目（0とh）では必ず0なので、どの部品どうしもぴったりつながる
@@ -2192,6 +2192,8 @@ function renderTiles(){const G2=$('#tileGrid');if(!G2)return;if(tileSel>=P.tiles
       ${t.bbg&&bbgById(t.bbg)?`<img alt="" src="${asset(bbgById(t.bbg).asset)}" style="width:100%;max-width:240px;aspect-ratio:2/1;object-fit:cover;border:2px solid var(--edge)">`:''}
       ${t.img&&+t.scale>100?'<p class="note" style="margin:0">100%を超えた分は、上や横のマスにはみ出して描かれます（背の高い家具など）。</p>':''}<p class="note" style="margin:0">マップで使われている数：${u}マス</p>
       <label>地面（海岸などの境目で、このタイルの代わりに下に敷くタイル）<select data-tpk="1" data-tf="gnd"><option value="">決めない（下地、なければこのタイルそのもの）</option>${P.tiles.map((u,j)=>j!==tileSel?`<option value="${j}"${String(t.gnd??'')===String(j)?' selected':''}>${j}：${esc(u.n)}</option>`:'').join('')}</select></label>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-tf="autoKeep"${t.autoKeep?' checked':''} style="width:auto;flex:none">オートタイルの仲間に入れても、この絵のまま描く（水に浮かぶ蓮・岩礁など）</label>
+      <p class="note" style="margin:0">水のオートタイルの「同じ仲間として数えるタイル」にこのタイルを足し、ここにチェックを入れると、周りに海岸ができず、絵も消えません。</p>
       ${autoTileHTML(t)}
       <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><span>並び順</span><select data-tmvafter="1" aria-label="このタイルの後ろへ移す"><option value="">…の後ろへ移す</option><option value="top">いちばん前へ</option>${tileOrder().filter(j=>j!==tileSel).map(j=>`<option value="${j}">${j}：${esc(P.tiles[j].n)} の後ろ</option>`).join('')}</select></div>
       <p class="note" style="margin:0">並び順は、一覧とマップのパレットでの見え方だけです。タイルの番号は変わりません。一覧の上の ◀ ▶ でも1つずつ動かせます。</p>
@@ -2265,6 +2267,7 @@ $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!d.tf)re
   else if(d.tf&&d.tf.startsWith('au_')){x.auto=x.auto||{};const k=d.tf.slice(3);if(AUTO_K.some(([kk])=>kk===k)){const old=P.tiles[+x.auto[k]];if(old&&x.auto[k]!==''&&String(x.auto[k])!==t.value)delete old.hide;buildPalette()}if(t.value==='')delete x.auto[k];else x.auto[k]=k==='also'||k==='key'?t.value:+t.value;if(k==='z')AUTO_CACHE.clear();save();autoIndex();if(k!=='z')renderTiles();drawMap();G.ver=-1;return}
   else if(d.tf==='ctr'){if(t.checked)x.ctr=true;else delete x.ctr}
   else if(d.tf==='cat'){x.cat=t.value;save();renderTiles();buildPalette();return}
+  else if(d.tf==='autoKeep'){if(t.checked)x.autoKeep=true;else delete x.autoKeep;save();AUTO_CACHE.clear();drawMap();G.ver=-1;return}
   else if(d.tf==='flip'||d.tf==='top'){if(t.checked)x[d.tf]=true;else delete x[d.tf];save();buildTC().then(()=>{buildPalette();renderTiles();drawMap()});G.ver=-1;return}
   else if(d.tf==='under'){x.under=t.value===''?null:+t.value;save();buildTC().then(()=>{buildPalette();renderTiles();drawMap()});return}
   else if(d.tf==='bbg'||d.tf==='bbgN'){x[d.tf]=t.value;save();renderTiles();renderBbg();return}
