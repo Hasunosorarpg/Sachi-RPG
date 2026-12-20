@@ -650,17 +650,25 @@ function keyedPart(i,mode){const k=i+':'+mode;if(AUTO_KEYED.has(k))return AUTO_K
   AUTO_KEYED.set(k,cv);return cv}
 // 試作版271：オートタイル同士が接したら「重なり順」（a.z）が高いほうだけが境目を描く。低いほうは高い相手を自分の仲間として扱う（＝境目を描かない）
 const autoZ=c=>+((P.tiles[c]||{}).auto||{}).z||0;
-function autoImg(t,get){if(!AUTO_OF)autoIndex();const c=AUTO_OF.get(t);if(c==null)return null;const zc=autoZ(c),tAt=(dx,dy)=>get(dx,dy),same=(dx,dy)=>{const v=get(dx,dy);if(v==null)return true;const g=AUTO_OF.get(v);return g===c||(g!=null&&autoZ(g)>zc)};
+function autoImg(t,get,depth=0){if(!AUTO_OF)autoIndex();const c=AUTO_OF.get(t);if(c==null)return null;const zc=autoZ(c),same=(dx,dy)=>{const v=get(dx,dy);if(v==null)return true;const g=AUTO_OF.get(v);return g===c||(g!=null&&autoZ(g)>zc)};
   const N=same(0,-1),S=same(0,1),W=same(-1,0),E=same(1,0),NW=same(-1,-1),NE=same(1,-1),SW=same(-1,1),SE=same(1,1);
   const a=P.tiles[c].auto,h=T/2,mode=a.key||'';
-  // 角ごと：[部品, 下に敷く隣のタイル]
-  const pick=(v1,v2,d,inner,outer,edge1,edge2,dv,dh)=>v1&&v2?(d?[c,null]:[+a[inner],tAt(dh,dv)]):(!v1&&!v2?[+a[outer],tAt(0,dv)]:(!v1?[+a[edge1],tAt(0,dv)]:[+a[edge2],tAt(dh,0)]));
-  const parts=[[...pick(N,W,NW,'itl','otl','t','l',-1,-1),0,0],[...pick(N,E,NE,'itr','otr','t','r',-1,1),h,0],[...pick(S,W,SW,'ibl','obl','b','l',1,-1),0,h],[...pick(S,E,SE,'ibr','obr','b','r',1,1),h,h]];
-  // 試作版266：敷くのは隣のタイルの「地面」（t.gnd → 下地 t.under → そのタイル）。山や森の絵の切れ端が岸に残らないように
-  const under=u=>{if(u==null||u<0)return null;const cc=AUTO_OF.get(u);if(cc!=null&&cc!==c)return cc;const tt=P.tiles[u]||{};const g=tt.gnd!=null&&tt.gnd!==''?+tt.gnd:(tt.under!=null&&tt.under!==''?+tt.under:u);const g2=AUTO_OF.get(g);return g2!=null&&g2!==c?g2:g};
-  const key=c+':'+parts.map(q=>q[0]+'/'+(under(q[1])??'-')).join(',');let cv=AUTO_CACHE.get(key);if(cv)return cv;
-  cv=document.createElement('canvas');cv.width=cv.height=T;const g=cv.getContext('2d');g.imageSmoothingEnabled=false;
-  for(const[i,u,x,y]of parts){const ui=under(u),ux=ui!=null&&TC[ui],uim=ux&&(ux.base||ux);if(i!==c&&uim)g.drawImage(uim,x,y,h,h,x,y,h,h);const im=i===c?(TC[c].base||TC[c]):(uim?keyedPart(i,mode):(TC[i]&&(TC[i].base||TC[i])));if(im)g.drawImage(im,x,y,h,h,x,y,h,h)}
+  // 試作版274：角ごとに [部品, 隣のdx, 隣のdy]。下に敷くのは、隣のマスの「描かれた姿」のうち、こちらに接する側の4分の1（隣もオートタイルならその合成した絵）。3つの地形が接する所で形がつながる
+  const pick=(v1,v2,d,inner,outer,edge1,edge2,dv,dh)=>v1&&v2?(d?[c,0,0,0]:[+a[inner],dh,dv,0]):(!v1&&!v2?[+a[outer],0,dv,dh]:(!v1?[+a[edge1],0,dv,0]:[+a[edge2],dh,0,0]));
+  const Q=[[...pick(N,W,NW,'itl','otl','t','l',-1,-1),0,0],[...pick(N,E,NE,'itr','otr','t','r',-1,1),h,0],[...pick(S,W,SW,'ibl','obl','b','l',1,-1),0,h],[...pick(S,E,SE,'ibr','obr','b','r',1,1),h,h]];
+  // 外の角は、縦の隣を敷いたあと、横の隣に近い三角だけ横の隣で敷き直す（2つの地形にまたがる角）
+  const ground=u=>{const tt=P.tiles[u]||{};const g=tt.gnd!=null&&tt.gnd!==''?+tt.gnd:(tt.under!=null&&tt.under!==''?+tt.under:u);return g};
+  const look=(dx,dy)=>{if(!dx&&!dy)return null;const u=get(dx,dy);if(u==null||u<0)return null;const cc=AUTO_OF.get(u);
+    if(cc!=null&&cc!==c){if(depth<1){const im=autoImg(u,(ex,ey)=>get(dx+ex,dy+ey),depth+1);if(im)return{im,k:im._key}}const x=TC[cc];return x?{im:x.base||x,k:'p'+cc}:null}
+    const g=ground(u),g2=AUTO_OF.get(g),gi=g2!=null&&g2!==c?g2:g,x=TC[gi];return x?{im:x.base||x,k:'p'+gi}:null};
+  const L=Q.map(([pi,dx,dy,ox,qx,qy])=>{const u=pi===c?null:look(dx,dy),u2=ox&&pi!==c?look(ox,0):null;return{pi,dx,dy,ox,qx,qy,u,u2}});
+  const key=c+':'+L.map(q=>q.pi+'/'+(q.u?q.u.k:'-')+'/'+(q.u2?q.u2.k:'-')+'@'+q.dx+','+q.dy).join('|');let cv=AUTO_CACHE.get(key);if(cv)return cv;
+  cv=document.createElement('canvas');cv.width=cv.height=T;cv._key=key;const g=cv.getContext('2d');g.imageSmoothingEnabled=false;
+  for(const q of L){const {pi,dx,dy,ox,qx,qy,u,u2}=q;if(pi!==c&&u){const sx=dx===0?qx:(dx<0?h:0),sy=dy===0?qy:(dy<0?h:0);g.drawImage(u.im,sx,sy,h,h,qx,qy,h,h)}
+    if(u2&&u2.k!==(u&&u.k)){const top=qy===0,left=qx===0;g.save();g.beginPath();
+      if(top&&left){g.moveTo(qx,qy);g.lineTo(qx,qy+h);g.lineTo(qx+h,qy+h)}else if(top){g.moveTo(qx+h,qy);g.lineTo(qx+h,qy+h);g.lineTo(qx,qy+h)}else if(left){g.moveTo(qx,qy);g.lineTo(qx+h,qy);g.lineTo(qx,qy+h)}else{g.moveTo(qx,qy);g.lineTo(qx+h,qy);g.lineTo(qx+h,qy+h)}
+      g.closePath();g.clip();const sx=ox<0?h:0;g.drawImage(u2.im,sx,qy,h,h,qx,qy,h,h);g.restore()}
+    const im=pi===c?(TC[c].base||TC[c]):(u?keyedPart(pi,mode):(TC[pi]&&(TC[pi].base||TC[pi])));if(im)g.drawImage(im,qx,qy,h,h,qx,qy,h,h)}
   AUTO_CACHE.set(key,cv);return cv}
 $('#data').addEventListener('click',e=>{const b=e.target.closest('[data-unhide]');if(!b)return;if(!AUTO_OF)autoIndex();(P.tiles||[]).forEach((t,i)=>{if(t&&t.hide&&(b.dataset.unhide==='all'||!AUTO_OF.has(i)))delete t.hide});save();renderTiles();buildPalette()});
 $('#data').addEventListener('click',e=>{const b=e.target.closest('[data-aurm]');if(!b)return;const a=(P.tiles[tileSel]||{}).auto;if(!a)return;a.also=String(a.also||'').split(/[,、\s]+/).filter(v=>v!==''&&v!==b.dataset.aurm).join(',');{const rt=P.tiles[+b.dataset.aurm];if(rt)delete rt.hide}buildPalette();save();autoIndex();renderTiles();drawMap();G.ver=-1});
