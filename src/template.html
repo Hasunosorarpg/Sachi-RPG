@@ -637,6 +637,27 @@ function seeded(s){return()=>(s=(s*1103515245+12345)&0x7fffffff)/0x7fffffff}
 
 // ---- タイル（草原と山は画像、ほかは仮にコードで描く）
 let TC=[],GR=null,MT=null;
+// 試作版264：オートタイル。中心のタイル t.auto={l,r,t,b,otl,otr,obl,obr,itl,itr,ibl,ibr}（部品のタイル番号）。
+// 中心と部品はみな「同じ仲間」。描くとき周り8マスを見て、1マスを4つの角に分け、角ごとに部品のその角を切り貼りする（47通り）
+const AUTO_K=[['l','左の辺（左側が陸）'],['r','右の辺'],['t','上の辺'],['b','下の辺'],['otl','外の角・左上'],['otr','外の角・右上'],['obl','外の角・左下'],['obr','外の角・右下'],['itl','内の角・左上（左上にだけ少し陸）'],['itr','内の角・右上'],['ibl','内の角・左下'],['ibr','内の角・右下']];
+let AUTO_OF=null;const AUTO_CACHE=new Map();
+function autoIndex(){AUTO_OF=new Map();AUTO_CACHE.clear();(P.tiles||[]).forEach((t,i)=>{const a=t&&t.auto;if(!a)return;if(AUTO_K.some(([k])=>a[k]==null||a[k]===''))return;AUTO_OF.set(i,i);for(const[k]of AUTO_K)if(!AUTO_OF.has(+a[k]))AUTO_OF.set(+a[k],i);for(const v of String(a.also||'').split(/[,、\s]+/))if(v!==''&&!isNaN(+v)&&!AUTO_OF.has(+v))AUTO_OF.set(+v,i)})}
+function autoImg(t,get){if(!AUTO_OF)autoIndex();const c=AUTO_OF.get(t);if(c==null)return null;const same=(dx,dy)=>{const v=get(dx,dy);return v==null||AUTO_OF.get(v)===c};
+  const N=same(0,-1),S=same(0,1),W=same(-1,0),E=same(1,0),NW=same(-1,-1),NE=same(1,-1),SW=same(-1,1),SE=same(1,1);
+  const key=c+':'+[N,S,W,E,NW,NE,SW,SE].map(b=>b?1:0).join('');let cv=AUTO_CACHE.get(key);if(cv)return cv;
+  const a=P.tiles[c].auto,src=i=>{const x=TC[i];return x&&(x.base||x)},h=T/2,q=(v,a1,a2,dg,ic,oc,e1,e2)=>v;
+  const pick=(v1,v2,d,inner,outer,edge1,edge2)=>v1&&v2?(d?c:+a[inner]):(!v1&&!v2?+a[outer]:(!v1?+a[edge1]:+a[edge2]));
+  // 角ごと：（縦の隣, 横の隣, 斜め） 縦が無い＝上/下の辺、横が無い＝左/右の辺
+  const parts=[[pick(N,W,NW,'itl','otl','t','l'),0,0],[pick(N,E,NE,'itr','otr','t','r'),h,0],[pick(S,W,SW,'ibl','obl','b','l'),0,h],[pick(S,E,SE,'ibr','obr','b','r'),h,h]];
+  cv=document.createElement('canvas');cv.width=cv.height=T;const g=cv.getContext('2d');g.imageSmoothingEnabled=false;
+  for(const[i,x,y]of parts){const im=src(i);if(im)g.drawImage(im,x,y,h,h,x,y,h,h)}AUTO_CACHE.set(key,cv);return cv}
+function autoTileHTML(t){const a=t.auto,on=!!a;return`<details class="sysd"${on?' open':''}><summary>オートタイル（境目を自動で描く）${on?'：使っている':''}</summary>
+  <p class="note" style="margin:0 0 6px">このタイルを「真ん中」（たとえば水だけのタイル）にして、境目の部品になる12枚を選びます。マップでこのタイル（や部品）を塗ると、周りに合わせて海岸などの形が自動でつきます。部品は「その向きに陸がある」タイルです。</p>
+  <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-tf="auto"${on?' checked':''}>このタイルをオートタイルにする</label>
+  ${on?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px">${AUTO_K.map(([k,l])=>`<label>${l}<select data-tpk="1" data-tf="au_${k}"><option value="">選んでいない</option>${P.tiles.map((u,j)=>`<option value="${j}"${String(a[k]??'')===String(j)?' selected':''}>${j}：${esc(u.n)}</option>`).join('')}</select></label>`).join('')}</div>
+  <label>このほかに同じ仲間として数えるタイル（番号を「,」で区切る）<input data-tf="au_also" value="${esc(a.also||'')}" placeholder="例：156,157,158"></label>
+  <p class="note" style="margin:0">今までに手で置いた組み合わせの境目タイルをここに入れると、それも自動の形に描き直されます（置き直さなくてよい）。</p>
+  ${AUTO_K.some(([k])=>a[k]==null||a[k]==='')?'<p class="note" style="margin:0;color:var(--acc)">12枚すべて選ぶと使えるようになります。</p>':''}`:''}</details>`}
 // 1枚分の絵を作る：読み込んだ画像があればそれ、なければ標準の描き方
 async function tileCanvas(t,depth=0){if(t&&t.img&&asset(t.img)){let im=await load(asset(t.img));if(im){const c=document.createElement('canvas');c.width=c.height=T;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
   if(t.flip){const f=document.createElement('canvas');f.width=im.naturalWidth||im.width;f.height=im.naturalHeight||im.height;const fg=f.getContext('2d');fg.translate(f.width,0);fg.scale(-1,1);fg.drawImage(im,0,0);im=f}
@@ -645,7 +666,7 @@ async function tileCanvas(t,depth=0){if(t&&t.img&&asset(t.img)){let im=await loa
   const k=Math.max(.2,Math.min(2,(+t.scale||100)/100)),w=T*k,ly=(+t.lift||0)*T/100;g.drawImage(im,Math.round((T-w)/2),Math.round(T-w-ly),Math.round(w),Math.round(w));if(k>1||ly<0)c.ov={im,w:Math.round(w),dx:Math.round((T-w)/2),dy:Math.round(T-w-ly)};
   if(c.base){const tp=document.createElement('canvas');tp.width=tp.height=T;const tg=tp.getContext('2d');tg.imageSmoothingEnabled=false;tg.drawImage(im,Math.round((T-w)/2),Math.round(T-w-ly),Math.round(w),Math.round(w));c.top=tp}
   return c}}return paintTile(t?+t.base:-1)}
-async function buildTC(){TC=await Promise.all(P.tiles.map(t=>tileCanvas(t)))}
+async function buildTC(){TC=await Promise.all(P.tiles.map(t=>tileCanvas(t)));AUTO_OF=null;AUTO_CACHE.clear()}
 function paintTile(id){
   const c=document.createElement('canvas');c.width=T;c.height=T;const g=c.getContext('2d'),R=seeded(id*97+13);
   if(!(id>=0&&id<TILES_DEF.length)){g.fillStyle='#3a3550';g.fillRect(0,0,T,T);g.fillStyle='#8a84c0';g.font='bold 28px sans-serif';g.textAlign='center';g.fillText('?',T/2,T/2+10);return c}
@@ -1124,7 +1145,7 @@ function drawMap(){if(!TC.length)return;const m=P.map,{W,H}=camView(),dpr=Math.m
   $('#zLbl').textContent=Math.round(cam.s/camFit*100)+'%';keepView();
   mg.setTransform(1,0,0,1,0,0);mg.fillStyle='#0b0a1e';mg.fillRect(0,0,mc.width,mc.height);const k=cam.s*dpr/T;mg.setTransform(k,0,0,k,-cam.x*cam.s*dpr,-cam.y*cam.s*dpr);
   const x0=Math.max(0,Math.floor(cam.x)),y0=Math.max(0,Math.floor(cam.y)),x1=Math.min(m.w,Math.ceil(cam.x+W/cam.s)),y1=Math.min(m.h,Math.ceil(cam.y+H/cam.s));
-  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=y*m.w+x;mg.drawImage(TC[m.t[i]]||TC[0],x*T,y*T);
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=y*m.w+x;mg.drawImage(autoImg(m.t[i],(dx,dy)=>{const nx=x+dx,ny=y+dy;return nx<0||ny<0||nx>=m.w||ny>=m.h?null:m.t[ny*m.w+nx]})||TC[m.t[i]]||TC[0],x*T,y*T);
     if(layer==='zone'&&m.z[i]){mg.fillStyle=ZCOL[m.z[i]%ZCOL.length]+'66';mg.fillRect(x*T,y*T,T,T);mg.fillStyle='#000';mg.font='bold 24px sans-serif';mg.fillText(m.z[i],x*T+24,y*T+40)}}
   for(let y=Math.max(0,y0-1);y<Math.min(m.h,y1+1);y++)for(let x=Math.max(0,x0-1);x<Math.min(m.w,x1+1);x++){const c=TC[m.t[y*m.w+x]];if(c&&c.ov)mg.drawImage(c.ov.im,x*T+c.ov.dx,y*T+c.ov.dy,c.ov.w,c.ov.w)}
   const drawRoofs=()=>{const R=m.r||[];mg.globalAlpha=layer==='roof'?1:.3;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const v=R[y*m.w+x];if(v>=0)mg.drawImage(TC[v]||TC[0],x*T,y*T)}mg.globalAlpha=1;
@@ -2091,6 +2112,7 @@ function renderTiles(){const G2=$('#tileGrid');if(!G2)return;if(tileSel>=P.tiles
       ${dayOn()?`<label>夜の戦闘の背景（昼と夜が巡るマップで、夜のとき）<select data-tf="bbgN">${bbgOpts(t.bbgN||'','昼と同じ')}</select></label>`:''}
       ${t.bbg&&bbgById(t.bbg)?`<img alt="" src="${asset(bbgById(t.bbg).asset)}" style="width:100%;max-width:240px;aspect-ratio:2/1;object-fit:cover;border:2px solid var(--edge)">`:''}
       ${t.img&&+t.scale>100?'<p class="note" style="margin:0">100%を超えた分は、上や横のマスにはみ出して描かれます（背の高い家具など）。</p>':''}<p class="note" style="margin:0">マップで使われている数：${u}マス</p>
+      ${autoTileHTML(t)}
       <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><span>並び順</span><select data-tmvafter="1" aria-label="このタイルの後ろへ移す"><option value="">…の後ろへ移す</option><option value="top">いちばん前へ</option>${tileOrder().filter(j=>j!==tileSel).map(j=>`<option value="${j}">${j}：${esc(P.tiles[j].n)} の後ろ</option>`).join('')}</select></div>
       <p class="note" style="margin:0">並び順は、一覧とマップのパレットでの見え方だけです。タイルの番号は変わりません。一覧の上の ◀ ▶ でも1つずつ動かせます。</p>
       <div class="row"><button data-tdup="1">このタイルを複製</button><button data-tdel="1">このタイルを消す</button></div></div></div>`}
@@ -2134,7 +2156,7 @@ function bbgOpts(v,none){return `<option value="">${none}</option>`+(P.bbgs||[])
 function renderBbg(){const L=$('#bbgList');if(!L)return;P.bbgs=P.bbgs||[];
   L.innerHTML=P.bbgs.length?P.bbgs.map(b=>{const ts=P.tiles.map((t,i)=>t.bbg===b.id?i+'：'+t.n:'').filter(Boolean),ms=P.maps.filter(m=>m.bbg===b.id).map(m=>m.name);
     return `<figure><img alt="" src="${asset(b.asset)||''}"><input data-bbgn="${esc(b.id)}" value="${esc(b.name)}" aria-label="背景の名前"><span class="u">${ts.length||ms.length?'使用：'+esc([...ts,...ms.map(n=>'マップ「'+n+'」')].join('、')):'未使用'}</span><button data-bbgdel="${esc(b.id)}" style="min-height:36px">削除</button></figure>`}).join(''):'<p class="note" style="margin:0">まだありません。</p>'}
-async function refreshTile(i){TC[i]=await tileCanvas(P.tiles[i]);renderTiles();buildPalette();drawMap();G.ver=-1}
+async function refreshTile(i){TC[i]=await tileCanvas(P.tiles[i]);AUTO_CACHE.clear();renderTiles();buildPalette();drawMap();G.ver=-1}
 $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.tsel!=null){tileSel=+d.tsel;renderTiles()}
   else if(d.timg){$('#tileImgFile').click()}
@@ -2155,6 +2177,8 @@ $('#data').addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.data
 $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!d.tf)return;const x=P.tiles[tileSel];if(!x)return;
   if(d.tf==='n'){x.n=t.value;$('#tileDetail h2').textContent=`${tileSel}：${t.value}`}
   else if(d.tf==='w'){x.w=t.checked?1:0;renderTiles()}
+  else if(d.tf==='auto'){if(t.checked)x.auto=x.auto||{};else delete x.auto;save();autoIndex();renderTiles();drawMap();G.ver=-1;return}
+  else if(d.tf&&d.tf.startsWith('au_')){x.auto=x.auto||{};const k=d.tf.slice(3);if(t.value==='')delete x.auto[k];else x.auto[k]=k==='also'?t.value:+t.value;save();autoIndex();renderTiles();drawMap();G.ver=-1;return}
   else if(d.tf==='ctr'){if(t.checked)x.ctr=true;else delete x.ctr}
   else if(d.tf==='cat'){x.cat=t.value;save();renderTiles();buildPalette();return}
   else if(d.tf==='flip'||d.tf==='top'){if(t.checked)x[d.tf]=true;else delete x[d.tf];save();buildTC().then(()=>{buildPalette();renderTiles();drawMap()});G.ver=-1;return}
@@ -3935,7 +3959,7 @@ function drawField(){if(!TC.length)return;const NOW=performance.now();const S=G.
   let cx=px-(VW-1)/2,cy=py-(VH-1)/2;cx=Math.max(0,Math.min(m.w-VW,cx));cy=Math.max(0,Math.min(m.h-VH,cy));G.view={x:(px-cx)*T+T/2,y:(py-cy)*T+T/2};
   gg.fillStyle='#000';gg.fillRect(0,0,gc.width,gc.height);
   const x0=Math.floor(cx),y0=Math.floor(cy);
-  for(let y=y0;y<=y0+VH;y++)for(let x=x0;x<=x0+VW;x++){const t=animTile(tileAt(x,y),NOW);if(t>=0){const c=TC[t]||TC[0];gg.drawImage(c.base||c,Math.round((x-cx)*T),Math.round((y-cy)*T))}}
+  for(let y=y0;y<=y0+VH;y++)for(let x=x0;x<=x0+VW;x++){const t=animTile(tileAt(x,y),NOW);if(t>=0){const c=TC[t]||TC[0],au=autoImg(t,(dx,dy)=>{const nx=x+dx,ny=y+dy;return nx<0||ny<0||nx>=m.w||ny>=m.h?null:tileAt(nx,ny)});gg.drawImage(au||c.base||c,Math.round((x-cx)*T),Math.round((y-cy)*T))}}
   for(let y=y0-1;y<=y0+VH+1;y++)for(let x=x0-1;x<=x0+VW+1;x++){const t=animTile(tileAt(x,y),NOW),c=t>=0&&TC[t];if(c&&c.ov&&!c.top){gg.imageSmoothingEnabled=false;gg.drawImage(c.ov.im,Math.round((x-cx)*T)+c.ov.dx,Math.round((y-cy)*T)+c.ov.dy,c.ov.w,c.ov.w)}}
   for(const v of P.vehicles||[]){if(v.id===S.ride||!vehShown(v))continue;const p=vehPos(v);if(p.map!==S.map)continue;drawVeh(gg,v,Math.round((p.x-cx)*T),Math.round((p.y-cy)*T),vehDir(v))}
   const rv=S.ride&&vehById(S.ride),rx=Math.round((px-cx)*T),ry=Math.round((py-cy)*T);

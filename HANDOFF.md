@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 263）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 264）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -207,3 +207,4 @@
 - v261: NPC 種類 tavern（tavern(n,pages)）。待っている仲間＝H.mem にいて H.order にいない人（leaveAlly は mem を消さないので、外れた仲間も自然に酒場にいる）。sysText に {仲間}。joinAlly は満員でも hasTavern() なら mem を作って 'tavern' を返す（event 'party' は「酒場で待っている」と言う）。パーティの上限は4のまま。
 - v262: 酒場の n.tvShow（既定オン）。addGuests(keep)：マップに tavern がいれば、待っている仲間ごとに {id:'tg_'+仲間id, guest, move:'wander'} の仮NPCを主人の近く（半径5）の空いたマスに足す。G.npcs を作る所（マップに入る・refreshNpcs）で呼ぶ。talkTo の頭で n.guest なら guestTalk（はい→H.order に足して仮NPCを消す）。仮NPCは保存されない（毎回作り直す）。
 - v263: 仲間 a.growth={str,vit,spd,mag,hp,mp}（無い欄は P.growth）、a.growType。GROW_T の倍率（力,耐久,速さ,魔力,HP,MP）で scaleGrow(P.growth[k],倍率) して表を作る（「n」は 1〜n として lo/hi に倍率）。levelUpOnce は S.ally の growth を先に見る。主人公の成長は今まで通り P.growth（＝標準）。
+- v264: オートタイル。中心タイル t.auto={l,r,t,b,otl,otr,obl,obr,itl,itr,ibl,ibr,also}。autoIndex() で AUTO_OF（タイル→中心）、autoImg(t,get) が周り8マスから角ごとの部品を選んで 64px の絵を合成（AUTO_CACHE、キー＝中心:8ビット）。角の選び方：縦横とも仲間→斜めも仲間なら中心、でなければ内の角／縦横とも違う→外の角／縦だけ違う→上下の辺／横だけ違う→左右の辺。マップの外は仲間扱い。drawField と drawMap（編集）で使う。buildTC で索引を捨てる。test.html に __buildTC を足した（tools/build.py）。ユーザーの海岸線タイル：140〜155,187,156〜160,186,188〜193（野）、水=2、海岸107〜139（水）、野水境界161〜168。どれがどの役かはユーザーが選ぶ。
