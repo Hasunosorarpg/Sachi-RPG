@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 261）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 262）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -205,3 +205,4 @@
 - v259: 特技 s.pmp/pmin/pboost（力を合わせる）と s.allmp/amul（使い切り）。bSkills で仲間の数とMPを確かめ、実行時に spendSk(s,S)（MPを払い {mult,flat,line}）→ skPow2 → headSp（skHead の HEADM の前に「○○が力を貸した！」などを入れる＝カットインのページに出る）。仲間の判定は sameActor（ally id）。今は戦闘の攻撃特技（単体・全体）だけ。回復特技やフィールドでは未対応。
 - v260: 戦闘中だけの補助 S.bb（PERS に 'bb'＝仲間ごと）。heal=5 属性付与（s.elem、atkElem() がふつうの攻撃の属性。W().elem||'' を全部 atkElem() に置き換えた）、heal=6 能力（s.bst/bpct/turns、bbMul(k) を atk/def/spdT/magT に掛ける）。supportSk(s,list)、turnEnd で bbTick、endBattle で bbClear。フィールドでは使えない。敵へのデバフ（ルカニ型）・敵の補助はまだ。
 - v261: NPC 種類 tavern（tavern(n,pages)）。待っている仲間＝H.mem にいて H.order にいない人（leaveAlly は mem を消さないので、外れた仲間も自然に酒場にいる）。sysText に {仲間}。joinAlly は満員でも hasTavern() なら mem を作って 'tavern' を返す（event 'party' は「酒場で待っている」と言う）。パーティの上限は4のまま。
+- v262: 酒場の n.tvShow（既定オン）。addGuests(keep)：マップに tavern がいれば、待っている仲間ごとに {id:'tg_'+仲間id, guest, move:'wander'} の仮NPCを主人の近く（半径5）の空いたマスに足す。G.npcs を作る所（マップに入る・refreshNpcs）で呼ぶ。talkTo の頭で n.guest なら guestTalk（はい→H.order に足して仮NPCを消す）。仮NPCは保存されない（毎回作り直す）。

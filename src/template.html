@@ -1284,7 +1284,7 @@ const NPC_TYPES={
       wdNone:['何も預けていないとき','まだ何も預かっておらんよ。'],have:['同じ武器を持っているとき','同じ物をもう持っておるようじゃな。'],
       full:['持ちきれないとき','それ以上は持ちきれんじゃろう。'],bye:['帰るとき','またいつでも来るがよい。']}},
   // 試作版261：酒場（ルイーダの酒場型）。一度仲間になった人を預けたり、連れ出したりする。連れて歩けるのは今まで通り主人公を入れて4人
-  tavern:{label:'酒場（仲間を預ける・連れていく）',msgLabel:'あいさつ（なしでもよい）',fields:['sys'],talk:(n,pages)=>tavern(n,pages),sysLabel:'酒場の主人のせりふ',vars:'{名前}・{仲間}',
+  tavern:{label:'酒場（仲間を預ける・連れていく）',msgLabel:'あいさつ（なしでもよい）',fields:['tvShow','sys'],talk:(n,pages)=>tavern(n,pages),sysLabel:'酒場の主人のせりふ',vars:'{名前}・{仲間}',
     texts:{menu:['用件を聞く','ここは旅の仲間が集う酒場よ。\n何の用かしら？'],pickList:['連れていく仲間を聞く','誰を連れていく？'],picked:['連れていった後','{仲間}が仲間に加わった！'],
       leaveList:['預ける仲間を聞く','誰をここで待たせる？'],left:['預けた後','{仲間}はここで待っているわね。'],none:['待っている仲間がいないとき','今は誰も待っていないわ。'],
       alone:['預ける仲間がいないとき','あなたひとりじゃない。'],full:['連れていけないとき','これ以上は連れていけないわ。誰かをここで待たせてからね。'],bye:['帰るとき','また寄ってちょうだい。']}}};
@@ -1311,6 +1311,7 @@ const NPC_FIELDS={
   noBuy:{init:false,html:n=>`<label class="chk"><input type="checkbox" data-nf="noBuy"${n.noBuy?' checked':''}>品物を売らない（買取屋。すぐ売る物の一覧が出ます）</label>`},
   sellRate:{init:50,html:n=>`<label>買い取りの値段（定価の何％で買い取るか）<input type="number" min="0" max="1000" data-nf="sellRate" value="${n.sellRate==null?50:+n.sellRate}"></label><p class="note" style="margin:0">標準は50％。けちな店は20、気前のいい買取屋は80…のように店ごとに変えられます。</p>`},
   sellVar:{init:'',html:n=>`<label>売った金額を足す変数（店や町の繁栄に）<select data-nf="sellVar" data-str="1"><option value="">なし</option>${(P.vars||[]).filter(v=>!v.auto).map(v=>`<option value="${esc(v.id)}"${n.sellVar===v.id?' selected':''}>${esc(v.name)}</option>`).join('')}</select></label><p class="note" style="margin:0">売るたびに、受け取ったお金をこの変数に足します。変数は「データベース→変数」で作ります（例：「カナザワ:売上」）。町の発展の「必要な実績」や、条件の「変数が〇以上」に使えます。</p>`},
+  tvShow:{init:true,html:n=>`<label class="chk"><input type="checkbox" data-nf="tvShow"${n.tvShow!==false?' checked':''}>待っている仲間を、このマップの中で歩かせる（話しかけると連れていける）</label>`},
   noFlee:{init:false,html:n=>`<label class="chk"><input type="checkbox" data-nf="noFlee"${n.noFlee?' checked':''}>逃げられない（ボス戦）</label>`},
   winFlag:{init:'',html:n=>`<label>勝ったらONにするフラグ<select data-nf="winFlag" data-str="1">${flagOpts(n.winFlag||'','なし')}</select></label>`},
   afterMsgs:{init:[],html:n=>`<div><span class="blabel">${n.type==='event'?'イベントの後の会話（「一度だけ」のとき2回目から）':'勝った後の会話（なしでもよい）'}</span><div class="boxes" data-field="afterMsgs"></div>${boxAddRow('afterMsgs')}</div>`},
@@ -2804,7 +2805,7 @@ function addDay(n=1){const S=G.S;S.dayN=(+S.dayN||0)+n;applyGrowth()}
 function sync(){if(G.ver===editVer)return;G.ver=editVer;if(G.active&&!G.E&&G.S)setTimeout(()=>{if(G.S&&!G.E)playBgm(sceneBgm())},0);const S=G.S;if(!mapById(S.map)){S.map=P.start.map;S.x=P.start.x;S.y=P.start.y}const M=RM(),m=M.map;
   // 開けた門は「マップid:マス番号」で覚える（古い記録の数字は最初のマップ）
   G.t=m.t.slice();for(const o of S.opened){const[mid,i]=typeof o==='number'?[P.maps[0].id,o]:[String(o).split(':')[0],+String(o).split(':')[1]];if(mid!==S.map)continue;const d=TILES[G.t[i]];if(d&&d.search)G.t[i]=d.search.to}applyGrowth();
-  G.npcs=M.npcs.filter(n=>npcShown(n)).map(n=>({...n,dir:+n.dir,mv:null,anim:0,wait:1+Math.random()*2}));G.npcs.forEach(n=>{if(n.trig&&n.trig!=='talk')n._in=npcInRange(n)});
+  G.npcs=M.npcs.filter(n=>npcShown(n)).map(n=>({...n,dir:+n.dir,mv:null,anim:0,wait:1+Math.random()*2}));addGuests();G.npcs.forEach(n=>{if(n.trig&&n.trig!=='talk')n._in=npcInRange(n)});
   if(S.x>=m.w||S.y>=m.h){S.map=P.start.map;S.x=P.start.x;S.y=P.start.y;S.mv=null;G.ver=-1;sync()}}
 function renderTest(){const el=$('#testBox');if(!el||PLAYER)return;
   el.innerHTML=`<p class="note" style="margin:0">テストプレイの時だけ効きます。書き出したゲームには入りません。</p>
@@ -3051,7 +3052,7 @@ function talk(){const S=G.S;let n=npcFront(S.x,S.y,S.dir);
   if(!n)for(let d=0;d<4;d++){n=npcFront(S.x,S.y,d);if(n){S.dir=d;break}}
   if(!n){say([J('周りには誰もいない。','주위에 아무도 없다.')],backToField);return}
   talkTo(n)}
-function talkTo(n){const S=G.S;if(n&&n.roar==='talk'&&n.bimg2&&n.roarSe)sfx(n.roarSe);
+function talkTo(n){const S=G.S;if(n&&n.guest){if(!n.mv)n.dir=[3,2,1,0][S.dir];guestTalk(n);return}if(n&&n.roar==='talk'&&n.bimg2&&n.roarSe)sfx(n.roarSe);
   if(!n.mv)n.dir=[3,2,1,0][S.dir];G.talkN=n.id;G.spkN=null;SYS_OUT.clear();
   // 条件つきの会話：上から順に調べ、合った最初のものを使う
   const doneKey=v=>`np:${n.id}:${v.id}`;
@@ -3341,14 +3342,24 @@ function record(n,pages){const S=G.S;S.lastRecord={map:S.map,x:S.x,y:S.y};
   const ask=()=>{fresh();note(sysText(n,'ask'));menu($('#sub'),[{t:J('はい','예')},{t:J('いいえ','아니요')}],y=>y?bye():slots(),bye)};
   say([...pages.filter(hasAny),info],ask)}
 // 倉庫：持ち物を預ける／引き出す。預けた物は全部の倉庫番で共通、数の上限なし
+// 試作版262：酒場で待っている仲間を、酒場のあるマップの中で歩かせる（酒場の主人の近くの空いたマスに出す）。話しかけると連れていける
+function addGuests(keep){const S=G.S;if(!S||!G.npcs)return;const tv=G.npcs.find(n=>n.type==='tavern'&&n.tvShow!==false);if(!tv)return;const H=heroS();if(!H||!H.mem)return;partyOrder();
+  const ids=Object.keys(H.mem).filter(id=>allyDef(id)&&!H.order.includes(id));const used=new Set(G.npcs.map(n=>n.x+','+n.y));used.add(S.x+','+S.y);
+  for(const id of ids){const gid='tg_'+id,old=keep&&keep.get(gid);if(old){G.npcs.push(old);used.add(old.x+','+old.y);continue}
+    let spot=null;for(let rr=1;rr<=5&&!spot;rr++)for(let k=0;k<30&&!spot;k++){const x=tv.x+Math.round((Math.random()*2-1)*rr),y=tv.y+Math.round((Math.random()*2-1)*rr);if(used.has(x+','+y))continue;if(free(x,y,{}))spot=[x,y]}
+    if(!spot)continue;used.add(spot.join(','));const d=allyDef(id);G.npcs.push({id:gid,guest:id,name:H.mem[id].name,x:spot[0],y:spot[1],sprite:lookOf(id,'sprite',d.sprite),dir:0,move:'wander',mv:null,anim:0,wait:1+Math.random()*3,msgs:[]})}}
+function guestTalk(n){const H=heroS(),m=H.mem[n.guest];if(!m){backToField();return}partyOrder();
+  const line={who:m.name,text:J(`待ってたよ。\nいつでも一緒に行くからね。`,`기다리고 있었어.\n언제든 같이 갈게.`)};
+  if(H.order.length>=4){say([line,J('（これ以上は連れていけない。酒場の主人に頼んで、誰かを待たせよう。）','(더는 데려갈 수 없다. 주점 주인에게 부탁해 누군가를 기다리게 하자.)')],backToField);return}
+  say([line],()=>{closeAll();G.mode='menu';note(J(`${m.name}を連れていきますか？`,`${ku(m.name)} 데려가겠습니까?`));menu($('#sub'),[{t:J('はい','예')},{t:J('いいえ','아니요')}],y=>{closeAll();if(y){backToField();return}H.order.push(n.guest);G.npcs=G.npcs.filter(x=>x!==n);hud();say([{text:J(`${m.name}が仲間に加わった！`,`${ki(m.name)} 동료가 되었다!`),se:'item'}],backToField)},()=>{closeAll();backToField()})})}
 function tavern(n,pages){const H=heroS();H.mem=H.mem||{};partyOrder();
   const fresh=()=>{closeAll();hud();G.mode='menu'};const bye=()=>{fresh();say([sysText(n,'bye')],backToField)};
   const waiting=()=>Object.keys(H.mem).filter(id=>allyDef(id)&&!H.order.includes(id)),inParty=()=>H.order.filter(id=>id!=='hero');
   const main=()=>{fresh();note(sysText(n,'menu'));menu($('#sub'),[{t:J('仲間を連れていく','동료를 데려간다')},{t:J('仲間を預ける','동료를 맡긴다')},{t:J('やめる','그만둔다')}],i=>[pick,leave,bye][i](),bye)};
   const pick=()=>{const L=waiting();if(!L.length){fresh();say([sysText(n,'none')],main);return}if(H.order.length>=4){fresh();say([sysText(n,'full')],main);return}
-    fresh();note(sysText(n,'pickList'));menu($('#sub'),L.map(id=>{const m=H.mem[id];return{t:`${m.name}　Lv${m.lv}`}}),j=>{const id=L[j];H.order.push(id);hud();fresh();say([{text:sysText(n,'picked',{ally:H.mem[id].name}),se:'item'}],main)},main)};
+    fresh();note(sysText(n,'pickList'));menu($('#sub'),L.map(id=>{const m=H.mem[id];return{t:`${m.name}　Lv${m.lv}`}}),j=>{const id=L[j];H.order.push(id);G.npcs=G.npcs.filter(x=>x.guest!==id);hud();fresh();say([{text:sysText(n,'picked',{ally:H.mem[id].name}),se:'item'}],main)},main)};
   const leave=()=>{const L=inParty();if(!L.length){fresh();say([sysText(n,'alone')],main);return}
-    fresh();note(sysText(n,'leaveList'));menu($('#sub'),L.map(id=>{const m=H.mem[id];return{t:`${m.name}　Lv${m.lv}`}}),j=>{const id=L[j];leaveAlly(id);hud();fresh();say([sysText(n,'left',{ally:H.mem[id].name})],main)},main)};
+    fresh();note(sysText(n,'leaveList'));menu($('#sub'),L.map(id=>{const m=H.mem[id];return{t:`${m.name}　Lv${m.lv}`}}),j=>{const id=L[j];leaveAlly(id);addGuests(new Map(G.npcs.map(x=>[x.id,x])));G.npcs=[...new Map(G.npcs.map(x=>[x.id,x])).values()];hud();fresh();say([sysText(n,'left',{ally:H.mem[id].name})],main)},main)};
   if(pages&&pages.length)say(pages,main);else main()}
 function storage(n,pages){const S=G.S,st=S.store=S.store||{bag:{},gear:[]};if(!Array.isArray(st.gear))st.gear=(st.weapons||[]).map(i=>'w'+i);
   // 試作版220：お金も預けられる（st.gold）。全滅するとお金は半分になるが、預けたお金は減らない
@@ -3775,7 +3786,7 @@ function setFlag(id,on){const S=G.S;S.flags=(S.flags||[]).filter(f=>f!==id);if(o
 function npcShown(n){const S=G.S;const has=(a,id)=>(a||[]).some(h=>String(h)===String(id));return !S.defeated.includes(n.id)&&!has(S.hid,n.id)&&(!n.hide0||has(S.shown,n.id))&&condOK(n.cond)}
 // 出てくる条件が変わったNPCを入れ替える（位置は今のまま）
 function refreshNpcs(){const S=G.S;if(!S||!G.npcs)return;applyCondTiles();
-  const keep=new Map(G.npcs.map(n=>[n.id,n]));G.npcs=RM().npcs.filter(n=>npcShown(n)).map(n=>keep.get(n.id)||(o=>(o._in=o.trig&&o.trig!=='talk'?npcInRange(o):false,o))({...n,dir:+n.dir,mv:null,anim:0,wait:1+Math.random()*2}))}
+  const keep=new Map(G.npcs.map(n=>[n.id,n]));G.npcs=RM().npcs.filter(n=>npcShown(n)).map(n=>keep.get(n.id)||(o=>(o._in=o.trig&&o.trig!=='talk'?npcInRange(o):false,o))({...n,dir:+n.dir,mv:null,anim:0,wait:1+Math.random()*2}));addGuests(keep)}
 // 命令（渡す・特技を覚える・フラグ）を1つ実行して next へ。イベントとNPCの会話で共通
 const CMD_KINDS={look:'見た目を変える（立ち絵・歩く姿・顔）',craft:'調合の窓を開く',se:'効果音を鳴らす',town:'町の発展',read:'手紙・本を読む',tod:'時間帯を変える',tint:'画面の色調',npc:'NPCを消す／出す',party:'仲間に加える／外す',diary:'日記に書く',vset:'変数を増やす／減らす',title:'称号を与える／取り上げる',fame:'名声を増やす／減らす',bgm:'BGMを変える',give:'渡す',take:'受け取る（持ち物を減らす）',state:'状態異常にする／治す',skill:'特技を覚える',flag:'フラグ',warp:'場所移動'};
 function execCmd(p,next){const S=G.S;
