@@ -1282,7 +1282,12 @@ const NPC_TYPES={
       deposited:['預かった後','{品物}、確かに預かったぞ。'],depNone:['預ける物がないとき','預けられる物は持っておらんようじゃな。'],
       wdList:['引き出す物を聞く','どれを返そうかの？'],wdNum:['引き出す数を聞く','{品物}をいくつ持っていく？'],returned:['返した後','{品物}を返したぞ。'],
       wdNone:['何も預けていないとき','まだ何も預かっておらんよ。'],have:['同じ武器を持っているとき','同じ物をもう持っておるようじゃな。'],
-      full:['持ちきれないとき','それ以上は持ちきれんじゃろう。'],bye:['帰るとき','またいつでも来るがよい。']}}};
+      full:['持ちきれないとき','それ以上は持ちきれんじゃろう。'],bye:['帰るとき','またいつでも来るがよい。']}},
+  // 試作版261：酒場（ルイーダの酒場型）。一度仲間になった人を預けたり、連れ出したりする。連れて歩けるのは今まで通り主人公を入れて4人
+  tavern:{label:'酒場（仲間を預ける・連れていく）',msgLabel:'あいさつ（なしでもよい）',fields:['sys'],talk:(n,pages)=>tavern(n,pages),sysLabel:'酒場の主人のせりふ',vars:'{名前}・{仲間}',
+    texts:{menu:['用件を聞く','ここは旅の仲間が集う酒場よ。\n何の用かしら？'],pickList:['連れていく仲間を聞く','誰を連れていく？'],picked:['連れていった後','{仲間}が仲間に加わった！'],
+      leaveList:['預ける仲間を聞く','誰をここで待たせる？'],left:['預けた後','{仲間}はここで待っているわね。'],none:['待っている仲間がいないとき','今は誰も待っていないわ。'],
+      alone:['預ける仲間がいないとき','あなたひとりじゃない。'],full:['連れていけないとき','これ以上は連れていけないわ。誰かをここで待たせてからね。'],bye:['帰るとき','また寄ってちょうだい。']}}};
 // 種類ごとのシステムメッセージ。NPCで書き換えていればそれを、なければ標準を使う
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.namebox){if(t.checked)delete P.nameBox;else P.nameBox=false;save()}});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.mfix)return;P.msgFix=P.msgFix||{};if(t.dataset.mfix==='on')P.msgFix.on=t.checked;else P.msgFix.lines=+t.value;save()});
@@ -1298,7 +1303,7 @@ function liveNpc(n){try{const m=RM(),b=((m&&m.npcs)||[]).find(x=>x.id===n.id);if
   if(n.variant!=null){const v=(b.variants||[]).find(v=>v.id===n.variant);if(!v)return n;const{id:_i,cond:_c,once:_o,msgs:_m,...vf}=v;return Object.assign({},b,vf,{type:v.type||'talk',variant:v.id})}
   return b.type===n.type?b:n}catch(e){return n}}
 function sysText(n,key,vars={}){n=liveNpc(n);G.spkN=n.sysWho?n:null;const t=(NPC_TYPES[n.type]||{}).texts||{},v=(n.sys&&n.sys[key]!=null&&n.sys[key]!=='')?n.sys[key]:((KO()&&SYS_KO[n.type+'.'+key])||(t[key]||[])[1]||'');
-  const r=v.replace(/\{経験値\}/g,vars.exp??'').replace(/\{値段\}/g,vars.price??'').replace(/\{単位\}/g,curU()).replace(/\{品物\}/g,vars.item??'').replace(/\{状態\}/g,vars.st??'').replace(/\{数\}/g,vars.n??'').replace(/\{集める物\}/g,vars.coin??'');if(r)SYS_OUT.add(r);return r}
+  const r=v.replace(/\{経験値\}/g,vars.exp??'').replace(/\{値段\}/g,vars.price??'').replace(/\{仲間\}/g,vars.ally??'').replace(/\{単位\}/g,curU()).replace(/\{品物\}/g,vars.item??'').replace(/\{状態\}/g,vars.st??'').replace(/\{数\}/g,vars.n??'').replace(/\{集める物\}/g,vars.coin??'');if(r)SYS_OUT.add(r);return r}
 // 設定項目ごとの、初期値と編集欄
 const NPC_FIELDS={
   enemy:{init:0,html:n=>`<label>戦う敵<select data-nf="enemy">${P.enemies.map((e,i)=>`<option value="${i}"${+n.enemy===i?' selected':''}>${esc(e.name)}</option>`).join('')}</select></label>`},
@@ -2891,11 +2896,13 @@ function lookOf(who,k,def){const L=G.S&&G.S.look&&G.S.look[who];if(L&&L[k]!=null
 function leaderSprite(){const H=heroS(),O=partyOrder(),up=x=>{const a=x==='hero'?H:(H&&H.mem||{})[x];return a&&a.hp>0&&!(a.st||[]).includes('faint')};const id=O.find(up)||O[0];const hs=lookOf('hero','sprite',P.player.sprite);if(id==='hero'||!id)return hs;if(id&&id!=='hero'){const d=allyDef(id);if(d&&d.sprite)return lookOf(id,'sprite',d.sprite)}return hs}
 function pickActor(cb,back,opt={}){const L=partyActors();if(L.length<=1){cb(L[0]);return}$('#menu').hidden=true;
   menu($('#sub'),L.map(a=>({t:`${a.name}　HP${a.hp}/${a.maxhp}`,dis:opt.alive&&a.hp<=0})),i=>{const a=L[i];if(opt.alive&&a.hp<=0){sfx('buzzer');return}pop();cb(a)},()=>{pop();(back||(()=>{closeAll();hud();fieldMenu()}))()})}
-function joinAlly(id){const H=heroS(),d=allyDef(id);if(!d)return'none';H.mem=H.mem||{};partyOrder();if(H.order.includes(id))return'in';if(H.order.length>=4)return'full';
+function joinAlly(id){const H=heroS(),d=allyDef(id);if(!d)return'none';H.mem=H.mem||{};partyOrder();if(H.order.includes(id))return'in';const full=H.order.length>=4;if(full&&!hasTavern())return'full';
   if(!H.mem[id]){const need=list(P.growth.exp),lv=Math.max(1,+d.lv||1);const m={ally:id,name:d.name,lv:1,exp:0,str:+d.str||1,vit:+d.vit||1,spd:+d.spd||1,mag:+d.mag||0,maxhp:+d.hp||10,maxmp:+d.mp||0,hp:+d.hp||10,mp:+d.mp||0,weapon:0,armor:0,acc:0,skills:(d.skills||[]).slice(),st:[],bonus:{}};
     H.mem[id]=m;withActor(memView(m),()=>{while(m.lv<lv){m.exp=need[m.lv-1]||m.exp;levelUpOnce(G.S)}});m.hp=m.maxhp;m.mp=m.maxmp;
     for(const[t,f] of [['w','weapon'],['a','armor'],['c','acc']]){const i=+d[f]||0,g=GEAR[t];if(i>0&&P[g.list][i]){H[g.own]=H[g.own]||[];if(!H[g.own].includes(i))H[g.own].push(i);m[g.eq]=i}}}
-  H.order.push(id);return''}
+  if(full)return'tavern';H.order.push(id);return''}
+// 酒場のあるゲームでは、満員のときに加わった仲間は酒場で待つ
+function hasTavern(){return (P.maps||[]).some(m=>(m.npcs||[]).some(n=>n.type==='tavern'))}
 function leaveAlly(id){const H=heroS();partyOrder();if(!H.order.includes(id))return false;H.order=H.order.filter(x=>x!==id);return true}
 function hud(){const S=heroS();if(!S)return;const L=partyActors();if(L.length>1&&G.mode!=='battle'||L.length>1&&!G.E){const el=$('#hud');el.hidden=false;el.classList.add('pty');
     el.innerHTML=L.map(a=>{withActor(a,applyBonus);const st=(a.st||[]).length;return`<span>${esc([...String(a.name)].slice(0,3).join(''))}</span><span${a.hp<=0?' class="dng"':st?' class="psn"':''}>${a.hp}</span><span>${a.mp}</span>`}).join('');return}
@@ -3334,6 +3341,15 @@ function record(n,pages){const S=G.S;S.lastRecord={map:S.map,x:S.x,y:S.y};
   const ask=()=>{fresh();note(sysText(n,'ask'));menu($('#sub'),[{t:J('はい','예')},{t:J('いいえ','아니요')}],y=>y?bye():slots(),bye)};
   say([...pages.filter(hasAny),info],ask)}
 // 倉庫：持ち物を預ける／引き出す。預けた物は全部の倉庫番で共通、数の上限なし
+function tavern(n,pages){const H=heroS();H.mem=H.mem||{};partyOrder();
+  const fresh=()=>{closeAll();hud();G.mode='menu'};const bye=()=>{fresh();say([sysText(n,'bye')],backToField)};
+  const waiting=()=>Object.keys(H.mem).filter(id=>allyDef(id)&&!H.order.includes(id)),inParty=()=>H.order.filter(id=>id!=='hero');
+  const main=()=>{fresh();note(sysText(n,'menu'));menu($('#sub'),[{t:J('仲間を連れていく','동료를 데려간다')},{t:J('仲間を預ける','동료를 맡긴다')},{t:J('やめる','그만둔다')}],i=>[pick,leave,bye][i](),bye)};
+  const pick=()=>{const L=waiting();if(!L.length){fresh();say([sysText(n,'none')],main);return}if(H.order.length>=4){fresh();say([sysText(n,'full')],main);return}
+    fresh();note(sysText(n,'pickList'));menu($('#sub'),L.map(id=>{const m=H.mem[id];return{t:`${m.name}　Lv${m.lv}`}}),j=>{const id=L[j];H.order.push(id);hud();fresh();say([{text:sysText(n,'picked',{ally:H.mem[id].name}),se:'item'}],main)},main)};
+  const leave=()=>{const L=inParty();if(!L.length){fresh();say([sysText(n,'alone')],main);return}
+    fresh();note(sysText(n,'leaveList'));menu($('#sub'),L.map(id=>{const m=H.mem[id];return{t:`${m.name}　Lv${m.lv}`}}),j=>{const id=L[j];leaveAlly(id);hud();fresh();say([sysText(n,'left',{ally:H.mem[id].name})],main)},main)};
+  if(pages&&pages.length)say(pages,main);else main()}
 function storage(n,pages){const S=G.S,st=S.store=S.store||{bag:{},gear:[]};if(!Array.isArray(st.gear))st.gear=(st.weapons||[]).map(i=>'w'+i);
   // 試作版220：お金も預けられる（st.gold）。全滅するとお金は半分になるが、預けたお金は減らない
   const hudS=()=>{$('#hud').innerHTML=J(`<span>お金</span><span>${S.gold}</span><span>預けたお金</span><span>${+st.gold||0}</span><span>持ち物</span><span>${bagKinds()}/${bagMax()}</span>`,`<span>돈</span><span>${S.gold}</span><span>맡긴 돈</span><span>${+st.gold||0}</span><span>소지품</span><span>${bagKinds()}/${bagMax()}</span>`)};
@@ -3785,7 +3801,7 @@ function execCmd(p,next){const S=G.S;
       if(v==='<'){if(!st.length)continue;const pv=st.pop();if(pv==null)delete L[k];else L[k]=pv;continue}
       st.push(k in L?L[k]:null);if(st.length>20)st.shift();if(v==='-')delete L[k];else L[k]=v==='none'&&k==='face'?'':v}
     if(!Object.keys(L).length)delete S.look[w];hud();next();return}
-  if(p.kind==='party'){const d=allyDef(p.ally);if(!d){next();return}if(p.on!==false){const r2=joinAlly(p.ally);hud();if(r2==='full'){say([J('これ以上、仲間を連れていけない。','더 이상 동료를 데려갈 수 없다.')],next);return}if(r2){next();return}say([{text:J(`${d.name}が仲間に加わった！`,`${ki(d.name)} 동료가 되었다!`),se:'levelup'}],next);return}
+  if(p.kind==='party'){const d=allyDef(p.ally);if(!d){next();return}if(p.on!==false){const r2=joinAlly(p.ally);hud();if(r2==='full'){say([J('これ以上、仲間を連れていけない。','더 이상 동료를 데려갈 수 없다.')],next);return}if(r2==='tavern'){say([{text:J(`${d.name}が仲間になった！\nでも、もう連れていけないので、酒場で待っている。`,`${ki(d.name)} 동료가 되었다!\n하지만 더는 데려갈 수 없어서 주점에서 기다린다.`),se:'levelup'}],next);return}if(r2){next();return}say([{text:J(`${d.name}が仲間に加わった！`,`${ki(d.name)} 동료가 되었다!`),se:'levelup'}],next);return}
     if(leaveAlly(p.ally)){hud();say([J(`${d.name}が仲間から外れた。`,`${ki(d.name)} 동료에서 빠졌다.`)],next);return}next();return}
   if(p.kind==='diary'){const tx=fill(p.text||'').trim();if(tx){S.diary=S.diary||[];const M=mapById(S.map);S.diary.push({t:tx,map:M?M.name:'',min:Math.floor((+cntOf().time||0)/60)})}const L=p.quiet||!tx?[]:[{text:J('（日記に書き留めた）','(일기에 적어 두었다)'),se:'get'}];checkTitles(L);if(L.length){say(L,next);return}next();return}
   if(p.kind==='vset'){const v=varById(p.var);if(v&&!v.auto){S.vars=S.vars||{};const cur=varVal(v.id),n=+p.n||0;S.vars[v.id]=p.op==='set'?n:p.op==='sub'?cur-n:cur+n}const L=checkTitles([]);if(L.length){say(L,next);return}next();return}
