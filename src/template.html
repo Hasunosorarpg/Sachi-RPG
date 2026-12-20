@@ -322,7 +322,7 @@ td input[type=color]{min-width:48px;padding:2px}
     </div>
     <div class="dbg" data-g="tile" hidden>
       <div class="win"><h2>タイル</h2>
-        <div class="catrow" id="tgCats"></div>
+        <div class="catrow" id="tgCats"></div><div id="tgHid" class="row" style="gap:6px;flex-wrap:wrap;margin:4px 0"></div>
         <div id="tmvBar" class="row"><span id="tmvName" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><button data-tmv="-1" aria-label="前へ">◀</button><button data-tmv="1" aria-label="後ろへ">▶</button></div>
         <div class="tgrid" id="tileGrid"></div>
         <label style="margin-top:8px;display:grid;gap:2px;font-size:14px;color:var(--dim)">カテゴリー（「、」で区切る。タイルごとに下の詳細で選ぶ）<input id="tileCats" data-tcats="1"></label>
@@ -662,6 +662,7 @@ function autoImg(t,get){if(!AUTO_OF)autoIndex();const c=AUTO_OF.get(t);if(c==nul
   cv=document.createElement('canvas');cv.width=cv.height=T;const g=cv.getContext('2d');g.imageSmoothingEnabled=false;
   for(const[i,u,x,y]of parts){const ui=under(u),ux=ui!=null&&TC[ui],uim=ux&&(ux.base||ux);if(i!==c&&uim)g.drawImage(uim,x,y,h,h,x,y,h,h);const im=i===c?(TC[c].base||TC[c]):(uim?keyedPart(i,mode):(TC[i]&&(TC[i].base||TC[i])));if(im)g.drawImage(im,x,y,h,h,x,y,h,h)}
   AUTO_CACHE.set(key,cv);return cv}
+$('#data').addEventListener('click',e=>{const b=e.target.closest('[data-unhide]');if(!b)return;if(!AUTO_OF)autoIndex();(P.tiles||[]).forEach((t,i)=>{if(t&&t.hide&&(b.dataset.unhide==='all'||!AUTO_OF.has(i)))delete t.hide});save();renderTiles();buildPalette()});
 $('#data').addEventListener('click',e=>{const b=e.target.closest('[data-aurm]');if(!b)return;const a=(P.tiles[tileSel]||{}).auto;if(!a)return;a.also=String(a.also||'').split(/[,、\s]+/).filter(v=>v!==''&&v!==b.dataset.aurm).join(',');{const rt=P.tiles[+b.dataset.aurm];if(rt)delete rt.hide}buildPalette();save();autoIndex();renderTiles();drawMap();G.ver=-1});
 $('#data').addEventListener('click',e=>{const b=e.target.closest('[data-auhide]');if(!b)return;const a=(P.tiles[tileSel]||{}).auto;if(!a)return;let n=0;for(const v of [...AUTO_K.map(([k])=>String(a[k]??'')),...String(a.also||'').split(/[,、\s]+/)]){const t=P.tiles[+v];if(v!==''&&+v!==tileSel&&t&&!t.hide){t.hide=true;n++}}save();renderTiles();buildPalette();b.textContent=`${n}枚を隠しました`});
 $('#data').addEventListener('click',e=>{const b=e.target.closest('[data-gndset]');if(!b)return;const box=b.parentElement,cat=box.querySelector('[data-gndcat]').value,to=+box.querySelector('[data-gndto]').value;let n=0;
@@ -2117,7 +2118,9 @@ function tileUses(i){if(!TU){TU=new Map();const add=v=>TU.set(v,(TU.get(v)||0)+1
 // タイルの小さな絵：同じ絵を毎回PNGにし直すと重いので、絵（キャンバス）ごとに覚えておく
 const TCURL=new WeakMap();const tcUrl=c=>{if(!c)return'';let u=TCURL.get(c);if(!u){u=c.toDataURL();TCURL.set(c,u)}return u};
 function renderTiles(){const G2=$('#tileGrid');if(!G2)return;if(tileSel>=P.tiles.length)tileSel=0;
-  catRow($('#tgCats'),tgCat,v=>{tgCat=v;renderTiles()});if($('#tileCats')&&document.activeElement!==$('#tileCats'))$('#tileCats').value=(P.tileCats||[]).join('、');
+  catRow($('#tgCats'),tgCat,v=>{tgCat=v;renderTiles()});
+  // 試作版273：隠したタイルを戻すボタン（オートタイルの部品・仲間でない物だけ／全部）
+  {if(!AUTO_OF)autoIndex();const H=(P.tiles||[]).map((t,i)=>t&&t.hide?i:null).filter(i=>i!=null),loose=H.filter(i=>!AUTO_OF.has(i));const el=$('#tgHid');if(el)el.innerHTML=H.length?`${loose.length?`<button type="button" data-unhide="loose">オートタイルに使っていない隠したタイルを戻す（${loose.length}枚）</button>`:''}<button type="button" data-unhide="all">隠したタイルを全部戻す（${H.length}枚）</button>`:''}if($('#tileCats')&&document.activeElement!==$('#tileCats'))$('#tileCats').value=(P.tileCats||[]).join('、');
   G2.innerHTML=tileOrder().map(i=>[P.tiles[i],i]).map(([t,i])=>`<button data-tsel="${i}"${inCat(t,tgCat)?'':' hidden'}${t.hide?' style="opacity:.45"':''} class="${t.w?'':'nw'}" aria-pressed="${i===tileSel}" title="${esc(t.n)}" aria-label="${i} ${esc(t.n)}"><img alt="" src="${tcUrl(TC[i])}"><span>${i}</span></button>`).join('');
   {const tb=P.tiles[tileSel];$('#tmvName').textContent=tb?`並べ替え：${tileSel}：${tb.n}`:'';const nav=document.querySelector('.dbtabs');if(nav)document.documentElement.style.setProperty('--dbtabsH',nav.offsetHeight+'px')}
   const t=P.tiles[tileSel];if(!t){$('#tileDetail').innerHTML='';return}const s2=t.search||null,u=tileUses(tileSel);
