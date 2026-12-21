@@ -1624,7 +1624,7 @@ const FREQ=[[30,'とても多い'],[20,'多い'],[10,'普通'],[5,'少ない'],[
 const enemyTodOK=e=>!e.tod||!mapDay()||(e.tod==='night')===(curTod()==='night');
 function pickFreq(pool){const ru=Math.max(-100,fxSum('rare')),w=e=>(e.freq==null||e.freq===''?10:Math.max(0,+e.freq))*(e.rare?Math.max(0,1+ru/100):1),tot=pool.reduce((a,e)=>a+w(e),0);if(tot<=0)return pool[r(pool.length)];let x=Math.random()*tot;for(const e of pool){x-=w(e);if(x<0)return e}return pool[pool.length-1]}
 const STATK=[['str','力'],['vit','耐久'],['spd','速さ'],['mag','魔力'],['maxhp','最大HP'],['maxmp','最大MP']];
-const COLS={enemies:[['name','名前','text'],['atk','攻撃','num'],['def','防御','num'],['spd','速さ','num'],['hp','HP','num'],['exp','経験値','num'],['gold','お金','num'],['fame','名声','num'],['zone','エリア','num'],['freq','出やすさ','freq'],['rare','レアモンスター（アクセサリーの「レアの出現率」が効く）','chk'],['tod','出る時間帯（昼と夜が巡るマップ）','todsel'],['gmin','群れの数（最小）','num'],['gmax','群れの数（最大・3まで）','num'],['mix','同じエリアの敵と混ざる','chk'],['run','逃げる確率%','num'],['miss','ミス率','num'],['crit','痛恨率','num'],['drop','落とす物','drop'],['rate','落とす率%','num'],['elem','攻撃の属性','elem'],['inflict','与える状態異常','state'],['irate','状態異常にする確率%','num'],['col','色','color'],['img','絵','img']],
+const COLS={enemies:[['name','名前','text'],['atk','攻撃','num'],['def','防御','num'],['spd','速さ','num'],['hp','HP','num'],['exp','経験値','num'],['gold','お金','num'],['fame','名声','num'],['zone','エリア','num'],['freq','出やすさ','freq'],['rare','レアモンスター（アクセサリーの「レアの出現率」が効く）','chk'],['tod','出る時間帯（昼と夜が巡るマップ）','todsel'],['gmin','群れの数（最小）','num'],['gmax','群れの数（最大・3まで）','num'],['mix','同じエリアの敵と混ざる','chk'],['split','攻撃を受けると分裂する確率%（0で分裂しない）','num'],['splitNo','分裂しない属性（「、」で区切る。この属性の攻撃では分裂しない）','text'],['splitHalf','分裂したら残りのHPを分け合う（外すと同じHPの分身）','chk'],['run','逃げる確率%','num'],['miss','ミス率','num'],['crit','痛恨率','num'],['drop','落とす物','drop'],['rate','落とす率%','num'],['elem','攻撃の属性','elem'],['inflict','与える状態異常','state'],['irate','状態異常にする確率%','num'],['col','色','color'],['img','絵','img']],
   armors:[['name','名前','text'],['lock','扱い','lock'],['def','防御力','num'],['price','値段','num'],['desc','説明（40字まで）','desc'],['plusMax','強化の上限（0で強化不可）','num'],['plusStep','強化1回で上がる防御力（空欄で自動）','num'],['evolve','上限まで強化すると変わる防具','evo']],
   outfits:[['name','名前','text'],['lock','扱い','lock'],['def','防御力','num'],['price','値段','num'],['desc','説明（40字まで）','desc']],
   accs:[['name','名前','text'],['lock','扱い','lock'],['mag','魔力','num'],['price','値段','num'],['desc','説明（40字まで）','desc'],['plusMax','強化の上限（0で強化不可）','num'],['plusStep','強化1回で上がる魔力（空欄で自動）','num'],['evolve','上限まで強化すると変わる物','evo']],
@@ -1862,7 +1862,7 @@ $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else if(d.stdel2!=null){const id=P.states[+d.stdel2].id;P.states.splice(+d.stdel2,1);for(const en of P.enemies)if(en.inflict===id)en.inflict='';for(const it of P.items)if(it.cure===id)it.cure='';for(const g of [...P.accs,...P.armors])if(g.immune)g.immune=g.immune.filter(v=>v!==id);renderDB();save()}});
 // ---- 敵：一覧から1体選んで編集
 let enSel=0;
-const EN_GROUPS=[['基本',['name','col','zone','freq','rare','tod','run']],['群れ',['gmin','gmax','mix']],['能力',['atk','def','spd','hp']],['報酬',['exp','gold','fame','drop','rate']],['攻撃の性質',['elem','miss','crit','inflict','irate']]];
+const EN_GROUPS=[['基本',['name','col','zone','freq','rare','tod','run']],['群れ',['gmin','gmax','mix']],['能力',['atk','def','spd','hp']],['報酬',['exp','gold','fame','drop','rate']],['攻撃の性質',['elem','miss','crit','inflict','irate']],['分裂',['split','splitNo','splitHalf']]];
 let enPvBg='';
 function drawEnPv(){const c=$('#enPv'),e=P.enemies[enSel];if(!c||!e)return;let bi=null;const b=bbgById(enPvBg);if(b){if(!BBGC[b.id]){const im=new Image();im.onload=drawEnPv;im.src=asset(b.asset)||'';BBGC[b.id]=im}bi=BBGC[b.id]}drawEnemy(e,1,c,bi)}
 $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset,en=P.enemies[enSel];if(!en)return;
@@ -3651,8 +3651,8 @@ function summonFoe(k){const at=sumSlot(k),e0=P.enemies[+k.sum||0],f=mkFoe(e0),L=
   const bn=e0.name,sm=L.filter(x=>x!==f&&(x.base||x.name)===bn&&!(x.dead||x.fled));if(sm.length){for(const x of sm)if(!x.base){x.base=bn;x.name=bn+'A'}const used=new Set(L.filter(x=>x!==f&&x.base===bn&&!(x.dead||x.fled)).map(x=>x.name.slice(-1)));f.base=bn;f.name=bn+([...'ABCDEFGH'].find(c=>!used.has(c))||'')}return f}
 const FX={
   summon(E){if(!E)return;E.gone=false;drawBattle()},
-  hit(E){E=E||G.E;if(!E)return;if(E._efx){playEfx(E._efx,E);delete E._efx}clearInterval(fxTimer);let n=0;if(calm){drawBattle();return}
-    fxTimer=setInterval(()=>{n++;drawBattle({e:E,a:n%2?0:1});if(n>=6){clearInterval(fxTimer);drawBattle()}},70)},
+  hit(E){E=E||G.E;if(!E)return;if(E._efx){playEfx(E._efx,E);delete E._efx}clearInterval(fxTimer);let n=0;const kid=()=>{if(E._kid){E._kid.gone=false;delete E._kid}};if(calm){kid();drawBattle();return}
+    fxTimer=setInterval(()=>{n++;drawBattle({e:E,a:n%2?0:1});if(n>=6){clearInterval(fxTimer);kid();drawBattle()}},70)},
   morph(E){E=E||G.E;if(!E)return;clearInterval(fxTimer);let n=0;if(calm){drawBattle();return}fxTimer=setInterval(()=>{n++;drawBattle({e:E,a:n%2?0:1});if(n>=10){clearInterval(fxTimer);drawBattle()}},90)},
   vanish(E){E=E||G.E;if(!E)return;clearInterval(fxTimer);E.gone=true;if(calm){drawBattle();return}
     const t0=performance.now(),go=t=>{const a=Math.max(0,1-(t-t0)/450);drawBattle({e:E,a});if(a>0&&(G.EN||[]).includes(E))requestAnimationFrame(go)};requestAnimationFrame(go)},
@@ -3716,7 +3716,7 @@ function pAttackOnce(){const E=G.E;G.efxSrc=W();G.efxSkill=false;if(r(100)<baseC
 function pAttack(){const E=G.E,out=[],one=()=>{const a=pAttackOnce();out.push(a);if(a.se==='miss'||E.hp<=0)return;
     for(const f of fxList('astate')){const x=stateOf(f.s);if(x&&!(E.st||[]).includes(f.s)&&r(100)<(+f.v||0)){E.st=[...(E.st||[]),f.s];a.text+=J(`\n${E.name}は${x.name}におかされた！`,`\n${ke(E.name)} ${x.name}에 걸렸다!`)}}};
   one();if(E.hp>0&&r(100)<fxSum('double')){out.push({text:J('さらにもう一撃！','한 번 더 공격!'),se:'hit'});one()}return out}
-function battleMenu(){if(!G.E)return;restoreHero();const L=partyActors().filter(a=>a.hp>0);G.ci=G.ci||0;if(G.ci>=L.length){execTurn();return}const cur=L[G.ci];closeAll();$('#bpic').hidden=false;hud();G.S=cur;G.mode='battle';
+function battleMenu(){if(!G.E)return;restoreHero();{let k=0;for(const x of G.EN||[])if(x.gone&&x.hp>0&&!x.dead&&!x.fled){x.gone=false;k=1}if(k)drawBattle()} /* 試作版285：出そびれた分身・呼ばれた敵を必ず見せる */const L=partyActors().filter(a=>a.hp>0);G.ci=G.ci||0;if(G.ci>=L.length){execTurn();return}const cur=L[G.ci];closeAll();$('#bpic').hidden=false;hud();G.S=cur;G.mode='battle';
   const el=$('#msg');el.innerHTML=J(`<div class="pg"><span class="full">${esc(foesName())}が立ちはだかる。</span><span class="full">${esc(G.S.name)}、どうする？</span></div>`,`<div class="pg"><span class="full">${esc(ki(foesName()))} 앞을 가로막는다.</span><span class="full">${esc(G.S.name)}, 어떻게 할까?</span></div>`);el.hidden=false;
   menu($('#sub'),[J('戦闘','싸운다'),J('特技','특기'),J('道具','도구'),J('逃走','도망친다'),J('装備','장비')].map(t=>({t})),i=>{
     if(i===0)chooseFoe(()=>act(pAttack));
@@ -3764,6 +3764,8 @@ function hurtPlayer(v,elem){const S=G.S,pc=playerRes(elem);v=Math.max(0,Math.flo
 function hitEnemy(v,elem,crit){const E=G.E;if(E)E._efx=pickEfx(G.efxSrc,elem,G.efxSkill);let note='';if(elem)v=Math.floor(v*(1+fxSum('elemup',elem)/100));
   if(elem){const p=(E.res||{})[elem],pc=p==null?100:+p;v=Math.floor(v*pc/100);if(pc===0)note=J('\nまったく効いていない！','\n전혀 효과가 없다!');else if(pc>=150)note=J('\n弱点を突いた！','\n약점을 찔렀다!');else if(pc<=50)note=J('\nあまり効いていない……','\n별로 효과가 없다……')}
   if(+E.cap>0&&!(crit&&E.capCrit))v=Math.min(v,+E.cap);v=Math.max(0,v);E.hp-=v;
+  // 試作版285：分裂。倒れずに傷を受け、分裂しない属性でなければ、確率で同じ敵が1体増える（空きは「仲間を呼ぶ」と同じ）。姿は攻撃の点滅が終わってから出す
+  if(+E.split>0&&v>0&&E.hp>0&&!String(E.splitNo||'').split(/[、,，\s]+/).filter(Boolean).includes(elem||'')&&r(100)<+E.split){const k={sum:E._i};if(sumSlot(k)!=null&&(!E.splitHalf||E.hp>=2)){const f=summonFoe(k);if(E.splitHalf){const h=Math.ceil(E.hp/2);f.hp=E.hp-h;E.hp=h}else f.hp=E.hp;E._kid=f;note+=J(`\n${E.name}は分裂した！`,`\n${ke(E.name)} 분열했다!`)}}
   const dr=fxSum('drain'),S=G.S;if(dr>0&&v>0&&S.hp<S.maxhp){const b=S.hp;S.hp=Math.min(S.maxhp,S.hp+Math.max(1,Math.floor(v*dr/100)));note+=J(`\n${S.name}はHPを${S.hp-b}吸い取った。`,`\n${ke(S.name)} HP를 ${S.hp-b} 흡수했다.`)}return{d:v,note}}
 function enemyTurn(){const E=G.E,S=G.S;
   if(+E.run>0&&!G.bnpc&&!G.bcb&&r(100)<+E.run){E.fled=1;E.gone=1;drawBattle();return{text:J(`${E.name}は逃げ出した！`,`${ke(E.name)} 도망쳤다!`),se:'flee'}}
