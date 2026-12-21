@@ -323,12 +323,12 @@ td input[type=color]{min-width:48px;padding:2px}
     </div>
     <div class="dbg" data-g="tile" hidden>
       <div class="win"><h2>タイル</h2>
-        <div class="catrow" id="tgCats"></div><div id="tgHid" class="row" style="gap:6px;flex-wrap:wrap;margin:4px 0"></div>
+        <div class="catrow" id="tgCats"></div>
         <div id="tmvBar" class="row"><span id="tmvName" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><button data-tmv="-1" aria-label="前へ">◀</button><button data-tmv="1" aria-label="後ろへ">▶</button></div>
         <div class="tgrid" id="tileGrid"></div>
         <label style="margin-top:8px;display:grid;gap:2px;font-size:14px;color:var(--dim)">カテゴリー（「、」で区切る。タイルごとに下の詳細で選ぶ）<input id="tileCats" data-tcats="1"></label>
         <div class="row" style="margin-top:10px"><label class="row" style="gap:6px"><span class="note" style="margin:0">画像からタイルを追加（複数選べます）</span><input type="file" id="tileFile" accept="image/*" multiple></label></div>
-        <p class="note">一覧からタイルを選ぶと、下で詳しく設定できます。画像は真ん中を正方形に切り取って64×64にします。</p></div>
+        <p class="note">一覧からタイルを選ぶと、下で詳しく設定できます。画像は真ん中を正方形に切り取って64×64にします。</p><div id="tgHid" class="row" style="gap:6px;flex-wrap:wrap;margin:4px 0"></div></div>
       <div class="win" id="tileDetail"></div>
       <input type="file" id="tileImgFile" accept="image/*" hidden>
       <div class="win"><h2>乗り物</h2><div id="vehList" style="display:grid;gap:12px"></div>
