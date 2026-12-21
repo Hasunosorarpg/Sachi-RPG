@@ -652,7 +652,9 @@ function keyedPart(i,mode){const k=i+':'+mode;if(AUTO_KEYED.has(k))return AUTO_K
 // 試作版271：オートタイル同士が接したら「重なり順」（a.z）が高いほうだけが境目を描く。低いほうは高い相手を自分の仲間として扱う（＝境目を描かない）
 const autoZ=c=>+((P.tiles[c]||{}).auto||{}).z||0;
 let BG_T=null;const BG_IMG={};
-function autoImg(t,get,depth=0){if(!AUTO_OF)autoIndex();const c=AUTO_OF.get(t);if(c==null)return null;if(t!==c&&P.tiles[t]&&P.tiles[t].autoKeep)return null; // 試作版281：「この絵のまま」は部品も使わずそのまま描く（壁など）
+function autoImg(t,get,depth=0){if(!AUTO_OF)autoIndex();const c=AUTO_OF.get(t);if(c==null)return null;if(t!==c&&P.tiles[t]&&P.tiles[t].autoKeep){ // 試作版282：「この絵のまま」は、真ん中のタイルとして描いた姿（岸も含む）の上に自分の絵を重ねる。透明な所から下が見える（橋・蓮）。不透明な壁はそのまま
+   const own=TC[t]&&(TC[t].base||TC[t]);if(!own)return null;const bs=autoImg(c,get,depth);if(!bs)return null;const key='k'+t+'|'+bs._key;let cv=AUTO_CACHE.get(key);if(cv)return cv;
+   cv=document.createElement('canvas');cv.width=cv.height=T;const g=cv.getContext('2d');g.drawImage(bs,0,0);g.drawImage(own,0,0,T,T);cv._key=key;AUTO_CACHE.set(key,cv);return cv}
  const zc=autoZ(c),same=(dx,dy)=>{const v=get(dx,dy);if(v==null)return true;const g=AUTO_OF.get(v);return g===c||(g!=null&&autoZ(g)>zc)};
   const own=(dx,dy)=>{const v=get(dx,dy);return v==null||AUTO_OF.get(v)===c};
   // 試作版275：内側の角（小さな出っ張り）は、縦と横の隣が本当に自分の仲間のときだけ。片方が上に重なるオートタイル（水など）なら出さない
