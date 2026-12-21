@@ -655,28 +655,31 @@ let BG_T=null;const BG_IMG={};
 function autoImg(t,get,depth=0){if(!AUTO_OF)autoIndex();const c=AUTO_OF.get(t);if(c==null)return null;if(t!==c&&P.tiles[t]&&P.tiles[t].autoKeep){ // 試作版282：「この絵のまま」は、真ん中のタイルとして描いた姿（岸も含む）の上に自分の絵を重ねる。透明な所から下が見える（橋・蓮）。不透明な壁はそのまま
    const own=TC[t]&&(TC[t].base||TC[t]);if(!own)return null;const bs=autoImg(c,get,depth);if(!bs)return null;const key='k'+t+'|'+bs._key;let cv=AUTO_CACHE.get(key);if(cv)return cv;
    cv=document.createElement('canvas');cv.width=cv.height=T;const g=cv.getContext('2d');g.drawImage(bs,0,0);g.drawImage(own,0,0,T,T);cv._key=key;AUTO_CACHE.set(key,cv);return cv}
- const zc=autoZ(c),same=(dx,dy)=>{const v=get(dx,dy);if(v==null)return true;const g=AUTO_OF.get(v);return g===c||(g!=null&&autoZ(g)>zc)};
-  const own=(dx,dy)=>{const v=get(dx,dy);return v==null||AUTO_OF.get(v)===c};
-  // 試作版275：内側の角（小さな出っ張り）は、縦と横の隣が本当に自分の仲間のときだけ。片方が上に重なるオートタイル（水など）なら出さない
-  const N=same(0,-1),S=same(0,1),W=same(-1,0),E=same(1,0),dg=(dx,dy)=>same(dx,dy)||!own(dx,0)||!own(0,dy),NW=dg(-1,-1),NE=dg(1,-1),SW=dg(-1,1),SE=dg(1,1);
-  const a=P.tiles[c].auto,h=T/2,mode=a.key||'',cen=t!==c&&P.tiles[t]&&P.tiles[t].autoKeep&&TC[t]?t:c; // 試作版278：仲間でも自分の絵のまま（蓮など）は真ん中に自分の絵
-  // 試作版274：角ごとに [部品, 隣のdx, 隣のdy]。下に敷くのは、隣のマスの「描かれた姿」のうち、こちらに接する側の4分の1（隣もオートタイルならその合成した絵）。3つの地形が接する所で形がつながる
-  const pick=(v1,v2,d,inner,outer,edge1,edge2,dv,dh)=>v1&&v2?(d?[c,0,0,0]:[+a[inner],dh,dv,0]):(!v1&&!v2?[+a[outer],0,dv,dh]:(!v1?[+a[edge1],0,dv,0]:[+a[edge2],dh,0,0]));
-  const Q=[[...pick(N,W,NW,'itl','otl','t','l',-1,-1),0,0],[...pick(N,E,NE,'itr','otr','t','r',-1,1),h,0],[...pick(S,W,SW,'ibl','obl','b','l',1,-1),0,h],[...pick(S,E,SE,'ibr','obr','b','r',1,1),h,h]];
-  // 外の角は、縦の隣を敷いたあと、横の隣に近い三角だけ横の隣で敷き直す（2つの地形にまたがる角）
-  const ground=u=>{const tt=P.tiles[u]||{};const g=tt.gnd!=null&&tt.gnd!==''?+tt.gnd:(tt.under!=null&&tt.under!==''?+tt.under:u);return g};
-  const look=(dx,dy)=>{if(!dx&&!dy)return null;const u=get(dx,dy);if(u==null||u<0)return null;if(BG_T!=null&&u===BG_T)return{im:null,k:'bg'};const cc=P.tiles[u]&&P.tiles[u].autoKeep?null:AUTO_OF.get(u);
-    if(cc!=null&&cc!==c){if(depth<1){const im=autoImg(u,(ex,ey)=>get(dx+ex,dy+ey),depth+1);if(im)return{im,k:im._key}}const x=TC[cc];return x?{im:x.base||x,k:'p'+cc}:null}
-    const g=ground(u),g2=AUTO_OF.get(g),gi=g2!=null&&g2!==c?g2:g,x=TC[gi];return x?{im:x.base||x,k:'p'+gi}:null};
-  const L=Q.map(([pi,dx,dy,ox,qx,qy])=>{const u=pi===c?null:look(dx,dy),u2=ox&&pi!==c?look(ox,0):null;return{pi,dx,dy,ox,qx,qy,u,u2}});
-  const key=c+'/'+cen+':'+L.map(q=>q.pi+'/'+(q.u?q.u.k:'-')+'/'+(q.u2?q.u2.k:'-')+'@'+q.dx+','+q.dy).join('|');let cv=AUTO_CACHE.get(key);if(cv)return cv;
-  cv=document.createElement('canvas');cv.width=cv.height=T;cv._key=key;const g=cv.getContext('2d');g.imageSmoothingEnabled=false;
-  for(const q of L){const {pi,dx,dy,ox,qx,qy,u,u2}=q;if(pi!==c&&u&&u.im){const sx=dx===0?qx:(dx<0?h:0),sy=dy===0?qy:(dy<0?h:0);g.drawImage(u.im,sx,sy,h,h,qx,qy,h,h)}
-    if(u2&&u2.im&&u2.k!==(u&&u.k)){const top=qy===0,left=qx===0;g.save();g.beginPath();
-      if(top&&left){g.moveTo(qx,qy);g.lineTo(qx,qy+h);g.lineTo(qx+h,qy+h)}else if(top){g.moveTo(qx+h,qy);g.lineTo(qx+h,qy+h);g.lineTo(qx,qy+h)}else if(left){g.moveTo(qx,qy);g.lineTo(qx+h,qy);g.lineTo(qx,qy+h)}else{g.moveTo(qx,qy);g.lineTo(qx+h,qy);g.lineTo(qx+h,qy+h)}
-      g.closePath();g.clip();const sx=ox<0?h:0;g.drawImage(u2.im,sx,qy,h,h,qx,qy,h,h);g.restore()}
-    const im=pi===c?(TC[cen].base||TC[cen]):(u?keyedPart(pi,mode):(TC[pi]&&(TC[pi].base||TC[pi])));if(im)g.drawImage(im,qx,qy,h,h,qx,qy,h,h)}
-  AUTO_CACHE.set(key,cv);return cv}
+ // 試作版286：角（頂点）ごとに地形を決めて、低い地形から順に重ねて描く。
+ // 角の4マス（自分・縦の隣・横の隣・斜め）のうち、ある地形Lが「ある」とは：そのマスがLの仲間、またはLより高い地形（水など）で、その下の陸がL以上のとき。
+ // 高いマスの下の陸＝同じ角のほかの3マスのうち、そのマスより低いものでいちばん高い地形。これで水をはさんでも砂と草の境目が1本につながる
+ const a0=P.tiles[c].auto,h=T/2;
+ const zOf=v=>{if(v==null)return null;if(BG_T!=null&&v===BG_T)return -2;const g=AUTO_OF.get(v);return g==null?-1:autoZ(g)};
+ const grpZ=L=>autoZ(L);
+ const ground=u=>{const tt=P.tiles[u]||{};return tt.gnd!=null&&tt.gnd!==''?+tt.gnd:(tt.under!=null&&tt.under!==''?+tt.under:u)};
+ const landAt=(cells,zmax)=>{let best=null,bz=-99;for(const v of cells){if(v==null)continue;const z=zOf(v);if(z<zmax&&z>bz){bz=z;best=v}}return best};
+ const present=(L,v,others)=>{if(v==null)return true;const g=AUTO_OF.get(v);if(g===L)return true;const zv=zOf(v),zl=grpZ(L);if(g==null||zv<=zl)return false;const u=landAt(others,zv);if(u==null)return true;const zu=zOf(u);return AUTO_OF.get(u)===L||zu>zl};
+ const CORN=[[0,0,-1,-1,'itl','otl','t','l'],[h,0,-1,1,'itr','otr','t','r'],[0,h,1,-1,'ibl','obl','b','l'],[h,h,1,1,'ibr','obr','b','r']];
+ const ops=[];
+ const layer=(L,X,V,H,D,ci,out,dep)=>{const A=P.tiles[L].auto,[qx,qy,dv,dh,inn,outr,e1,e2]=CORN[ci];
+   const pv=present(L,V,[X,H,D]),ph=present(L,H,[X,V,D]),pd=present(L,D,[X,V,H]);
+   const part=pv&&ph?(pd?null:+A[inn]):(!pv&&!ph?+A[outr]:(!pv?+A[e1]:+A[e2]));
+   if(part==null){out.push('c'+L);return}
+   const u=dep<6?landAt([V,H,D],grpZ(L)):null;
+   if(u!=null){const gu=AUTO_OF.get(u),zu=zOf(u);if(zu===-2){}else if(gu!=null)layer(gu,X,V,H,D,ci,out,dep+1);else{const gr=ground(u),g2=AUTO_OF.get(gr);out.push(g2!=null?'c'+g2:'g'+gr)}}
+   out.push('p'+part+':'+(A.key||''))};
+ for(let ci=0;ci<4;ci++){const [qx,qy,dv,dh]=CORN[ci],q=[];layer(c,t,get(0,dv),get(dh,0),get(dh,dv),ci,q,0);ops.push(q)}
+ const key='v'+c+':'+ops.map(q=>q.join(',')).join('|');let cv=AUTO_CACHE.get(key);if(cv)return cv;
+ cv=document.createElement('canvas');cv.width=cv.height=T;cv._key=key;const g=cv.getContext('2d');g.imageSmoothingEnabled=false;
+ for(let ci=0;ci<4;ci++){const [qx,qy]=CORN[ci];for(const op of ops[ci]){let im=null;const k=op[0],rest=op.slice(1);
+   if(k==='c'){const x=TC[+rest];im=x&&(x.base||x)}else if(k==='g'){const x=TC[+rest];im=x&&(x.base||x)}else{const [pi,md]=rest.split(':');im=keyedPart(+pi,md)}
+   if(im)g.drawImage(im,qx,qy,h,h,qx,qy,h,h)}}
+ AUTO_CACHE.set(key,cv);return cv}
 // 試作版276：オートタイルの部品を真ん中の絵から自動で作る。陸の側は透明に切り抜く（透明な所には隣の地面が敷かれる）。
 // 境目の深さ＝太さ＋ゆらぎ。ゆらぎは半マスごとにくり返し、4分の1の継ぎ目（0とh）では必ず0なので、どの部品どうしもぴったりつながる
 async function autoGenParts(c){const t=P.tiles[c],a=t&&t.auto;if(!a||!t.img||!asset(t.img))return 0;const im=await load(asset(t.img));if(!im)return 0;
