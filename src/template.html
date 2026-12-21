@@ -1047,8 +1047,8 @@ function mig15(){if(P.mig15)return;P.mig15=1;const has=n=>P.tiles.findIndex(t=>t
     cave.evspots.push({x:12,y:2,ev:'ev_chest1'})}
   TILES=P.tiles}
 // イベントの中身は入れ子になりうる（選択肢の「はい」「いいえ」の中）。全部をたどる／作り変える
-function allEntries(list){const out=[];for(const p of list||[]){out.push(p);if(p.kind==='choice'||p.kind==='branch'){out.push(...allEntries(p.yes),...allEntries(p.no))}}return out}
-function mapEntries(list,fn){return (list||[]).map(p=>{const q=fn(p);if(q&&(q.kind==='choice'||q.kind==='branch')){q.yes=mapEntries(q.yes,fn);q.no=mapEntries(q.no,fn)}return q}).filter(Boolean)}
+function allEntries(list){const out=[];for(const p of list||[]){out.push(p);if(p.kind==='choice'||p.kind==='branch'){out.push(...allEntries(p.yes),...allEntries(p.no),...allEntries(p.c3),...allEntries(p.c4))}}return out}
+function mapEntries(list,fn){return (list||[]).map(p=>{const q=fn(p);if(q&&(q.kind==='choice'||q.kind==='branch')){q.yes=mapEntries(q.yes,fn);q.no=mapEntries(q.no,fn);if(q.c3)q.c3=mapEntries(q.c3,fn);if(q.c4)q.c4=mapEntries(q.c4,fn)}return q}).filter(Boolean)}
 // 屋根の層（試作版42）：サンプルの店の建物に屋根をかける
 function mig16(){if(P.mig16)return;P.mig16=1;const m=P.maps[0].map,w=m.w,at=(x,y)=>m.t[y*w+x];
   if(w>10&&m.h>7&&[4,5,6,7,8,9].every(x=>at(x,3)===9)&&at(3,4)===7&&at(10,4)===7&&m.r.every(v=>v<0)){
@@ -1361,7 +1361,7 @@ function renderBoxes(){const n=selNpc;if(!n)return;
 const NPC_TYPES={
   talk:{label:'会話のみ',msgLabel:'会話',fields:[],talk:(n,pages)=>say(pages.some(hasAny)?pages:['……'],backToField)},
   battle:{label:'話しかけると戦闘（勝つと消える）',msgLabel:'戦闘前の会話',fields:['enemy','noFlee','winFlag','afterMsgs'],
-    talk:(n,pages)=>{const e=P.enemies[+n.enemy]||P.enemies[0];if(!e){say(pages,backToField);return}say(pages,()=>{closeAll();startBattle(e,n)})}},
+    talk:(n,pages)=>{const e=P.enemies[+n.enemy]||P.enemies[0];if(!e){say(pages,backToField);return}G.evEndCmd=false;say(pages,()=>{if(G.evEndCmd){G.evEndCmd=false;return}closeAll();startBattle(e,n)})}},
   inn:{label:'宿屋（お金を払って全快）',msgLabel:'あいさつ（なしでもよい）',fields:['price','wake','innfx','sys'],talk:(n,pages)=>inn(n,pages),
     texts:{ask:['値段の案内','一晩 {値段} {単位}です。\n泊まっていかれますか？'],poor:['お金が足りないとき','おや、お代が足りないようですね。'],
       rest:['泊まった後','ゆっくりと休んだ。\nHPとMPがすっかり回復した。'],bye:['泊まらないとき','またのお越しをお待ちしております。']}},
@@ -2350,10 +2350,13 @@ function evEntryHTML(ei,lp,p,pi,len){const k=p.kind||'msg',ref=`${ei}|${lp}|${pi
       <p class="note" style="margin:0">どちらかを終えたら、この下の続きに進みます。例：温泉フラグがONなら「出る」、OFFなら「入る」。</p>`}
   else if(k==='choice'){const sub=x=>lp?`${lp}.${pi}.${x}`:`${pi}.${x}`;body=`<input ${a('who')} list="evWho" placeholder="話者（空なら名前の列なし）" value="${esc(p.who||'')}" aria-label="話者">
       <textarea ${a('text')} placeholder="問いかけ（例：古びた銭を渡しますか？）" aria-label="問いかけ">${esc(p.text||'')}</textarea>
-      <div class="row"><label class="chk">選択肢1<input ${a('yesL')} value="${esc(p.yesL||'はい')}" style="width:7em"></label><label class="chk">選択肢2<input ${a('noL')} value="${esc(p.noL||'いいえ')}" style="width:7em"></label></div>
+      <label class="chk">選択肢の数<select ${a('n')}>${[2,3,4].map(v=>`<option value="${v}"${(+p.n||2)===v?' selected':''}>${v}つ</option>`).join('')}</select></label>
+      <div class="row"><label class="chk">選択肢1<input ${a('yesL')} value="${esc(p.yesL||'はい')}" style="width:7em"></label><label class="chk">選択肢2<input ${a('noL')} value="${esc(p.noL||'いいえ')}" style="width:7em"></label>${(+p.n||2)>=3?`<label class="chk">選択肢3<input ${a('c3L')} value="${esc(p.c3L||'')}" style="width:7em"></label>`:''}${(+p.n||2)>=4?`<label class="chk">選択肢4<input ${a('c4L')} value="${esc(p.c4L||'')}" style="width:7em"></label>`:''}</div>
       <div class="br yes"><span class="blabel">「${esc(p.yesL||'はい')}」を選んだとき</span>${evListHTML(ei,sub('yes'))}</div>
       <div class="br no"><span class="blabel">「${esc(p.noL||'いいえ')}」を選んだとき</span>${evListHTML(ei,sub('no'))}</div>
-      <p class="note" style="margin:0">どちらも終わったら、この選択肢の下の続きに進みます。</p>`}
+      ${(+p.n||2)>=3?`<div class="br no"><span class="blabel">「${esc(p.c3L||'選択肢3')}」を選んだとき</span>${evListHTML(ei,sub('c3'))}</div>`:''}
+      ${(+p.n||2)>=4?`<div class="br no"><span class="blabel">「${esc(p.c4L||'選択肢4')}」を選んだとき</span>${evListHTML(ei,sub('c4'))}</div>`:''}
+      <p class="note" style="margin:0">どれも終わったら、この選択肢の下の続きに進みます。キャンセルしたときは、いちばん下の選択肢を選んだことになります。</p>`}
   else if(k==='move'){const npcOpts=P.maps.map(m=>m.npcs.length?`<optgroup label="${esc(m.name)}">${m.npcs.map(n=>`<option value="${esc(String(n.id))}"${String(p.who)===String(n.id)?' selected':''}>${esc(n.name)}（${n.x}, ${n.y}）</option>`).join('')}</optgroup>`:'').join('');
     body=`<div class="row"><select ${a('who')} aria-label="動かす人" style="flex:1"><option value="player"${p.who==='player'?' selected':''}>主人公</option>${npcOpts}</select>
       <select ${a('mode')} aria-label="動き方"><option value="route"${p.mode==='route'?' selected':''}>道順どおり歩く</option><option value="approach"${p.mode==='approach'?' selected':''}>主人公に近づく</option><option value="face"${p.mode==='face'?' selected':''}>向きを変える</option></select></div>
@@ -2574,7 +2577,7 @@ $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 function evInput(t){const d=t.dataset;
   if(d.ef&&(d.ek==='cond'||d.ek==='condn')){const[ei,lp,pi]=d.ef.split('|'),p=evList(ei,lp)[+pi];if(d.ek==='cond'){const was=needN(p.cond);p.cond=condParse(t.value,p.cond);if(was!==needN(p.cond))evRerender(ei)}else if(p.cond)p.cond.n=+t.value||0;save()}
   else if(d.ef){const[ei,lp,pi]=d.ef.split('|'),p=evList(ei,lp)[+pi],k=d.ek;p[k]=t.type==='checkbox'?t.checked:k==='on'?t.value==='1':['enemy','skill','n','x','y','sec'].includes(k)?+t.value:t.value;
-    if((p.kind==='stat'&&k==='dur')||(p.kind==='move'&&k==='mode')||(p.kind==='fx'&&k==='fx')||(p.kind==='se'&&k==='se')||(p.kind==='read'&&k==='doc')||(p.kind==='tint'&&k==='k'))evRerender(ei);
+    if((p.kind==='stat'&&k==='dur')||(p.kind==='move'&&k==='mode')||(p.kind==='fx'&&k==='fx')||(p.kind==='se'&&k==='se')||(p.kind==='read'&&k==='doc')||(p.kind==='tint'&&k==='k')||(p.kind==='choice'&&k==='n'))evRerender(ei);
     if(p.kind==='warp'&&k==='map'){const dd=mapById(p.map);if(dd){p.x=Math.min(+p.x||0,dd.map.w-1);p.y=Math.min(+p.y||0,dd.map.h-1)}evRerender(ei)}save()}
   else if(d.ecmd){const k=t.value;if(!k)return;const[ei,lp]=d.ecmd.split('|');const def={stat:{who:'hero',stat:'str',n:5,dur:'perm',steps:200},branch:{cond:null,yes:[],no:[]},look:{who:'hero',sprite:'',face:'',portrait:''},craft:{place:''},se:{se:'thunder',wait:false},bgm:{track:''},move:{who:'player',mode:'route',route:'',dir:'player'},fx:{fx:'dark',sec:1},fame:{n:10},diary:{text:''},party:{ally:((P.allies||[])[0]||{}).id||'',on:true},vset:{var:((P.vars||[]).find(v=>!v.auto)||{}).id||'',op:'add',n:1},title:{title:((P.titles||[])[0]||{}).id||'',on:true},cutin:{mode:'show',still:(P.stills[0]||{}).id||'',size:'m',pos:'r',anim:'slide'},choice:{who:'',text:'',yesL:'はい',noL:'いいえ',yes:[],no:[]},end:{again:false},battle:{enemy:0,loseOk:false},give:{key:'i0',n:1},take:{key:'i0',n:1},skill:{skill:0},state:{state:'poison',on:false},flag:{flag:(P.flags[0]||{}).id||'',on:true},warp:{map:P.maps[0].id,x:1,y:1}}[k];
     const d2=def||{read:{style:'book',title:'',text:''},tint:{k:'night'},tod:{tod:'night',sec:2},town:{town:((P.towns||[])[0]||{}).id||''}}[k]||{};// 試作版173：既定値のない命令でも追加できるように
@@ -4001,8 +4004,9 @@ function runEvent(ev,after){const S=G.S;let stopped=false;G.inEv=true;closeAll()
       i++;
       if(p.kind==='branch'){runList(p.cond&&condOK(p.cond)?p.yes||[]:p.no||[],next);return}
       if(p.kind==='choice'){showBg();const m=$('#msg');{const q={who:p.who||'',text:p.text||''},f=faceFor(q),B=msgBody(q,f);m.innerHTML=B.h;m.classList.toggle('hasf',!!f);m.hidden=!hasText(p);showName(m,B.name)}
-        menu($('#sub'),[{t:p.yesL||J('はい','예')},{t:p.noL||J('いいえ','아니요')}],k=>{showBg();runList(k===0?p.yes||[]:p.no||[],next)},()=>{showBg();runList(p.no||[],next)});return}
-      if(p.kind==='end'){finish(!p.again);return}
+        {const n=Math.max(2,Math.min(4,+p.n||2)),L=[[p.yesL||J('はい','예'),p.yes],[p.noL||J('いいえ','아니요'),p.no],[p.c3L||'…',p.c3],[p.c4L||'…',p.c4]].slice(0,n);
+        menu($('#sub'),L.map(x=>({t:x[0]})),k=>{showBg();runList(L[k][1]||[],next)},()=>{showBg();runList(L[n-1][1]||[],next)})}return}
+      if(p.kind==='end'){G.evEndCmd=true;finish(!p.again);return}
       if(p.kind==='bgm'){execCmd(p,next);return}
       if(p.kind==='move'){closeAll();G.mode='menu';$('#hud').hidden=true;$('#evbg').hidden=false;moveCmd(p,next);return}
       if(p.kind==='cutin'){showBg();cutinCmd(p,next);return}
