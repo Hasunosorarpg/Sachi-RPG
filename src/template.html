@@ -111,7 +111,8 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
         <label class="chk" style="margin-top:6px;display:flex;gap:6px;align-items:center;font-size:14px;color:var(--dim)"><input type="checkbox" id="mapNoRet">ここでは帰還の道具・特技が使えない（ボスの城の中など）</label>
         <div style="margin-top:6px;display:grid;gap:2px;font-size:14px;color:var(--dim)">このマップの色調（洞窟を暗く、夜の町など）<div id="mapTint"></div></div>
         <label style="margin-top:6px;display:grid;gap:2px;font-size:14px;color:var(--dim)">このマップの戦闘の背景（タイルで決めていないとき）<select id="mapBbg"></select></label>
-        <div id="mapDayBox" style="margin-top:6px;display:grid;gap:4px;font-size:14px;color:var(--dim)"></div></div>
+        <div id="mapDayBox" style="margin-top:6px;display:grid;gap:4px;font-size:14px;color:var(--dim)"></div>
+        <div id="mapBgBox" style="margin-top:6px;display:grid;gap:4px;font-size:14px;color:var(--dim)"></div></div>
       <div><h2>描くもの</h2>
         <div class="row" style="margin-top:8px">
           <button data-layer="tile" aria-pressed="true">タイル</button>
@@ -650,6 +651,7 @@ function keyedPart(i,mode){const k=i+':'+mode;if(AUTO_KEYED.has(k))return AUTO_K
   AUTO_KEYED.set(k,cv);return cv}
 // 試作版271：オートタイル同士が接したら「重なり順」（a.z）が高いほうだけが境目を描く。低いほうは高い相手を自分の仲間として扱う（＝境目を描かない）
 const autoZ=c=>+((P.tiles[c]||{}).auto||{}).z||0;
+let BG_T=null;const BG_IMG={};
 function autoImg(t,get,depth=0){if(!AUTO_OF)autoIndex();const c=AUTO_OF.get(t);if(c==null)return null;const zc=autoZ(c),same=(dx,dy)=>{const v=get(dx,dy);if(v==null)return true;const g=AUTO_OF.get(v);return g===c||(g!=null&&autoZ(g)>zc)};
   const own=(dx,dy)=>{const v=get(dx,dy);return v==null||AUTO_OF.get(v)===c};
   // 試作版275：内側の角（小さな出っ張り）は、縦と横の隣が本当に自分の仲間のときだけ。片方が上に重なるオートタイル（水など）なら出さない
@@ -660,14 +662,14 @@ function autoImg(t,get,depth=0){if(!AUTO_OF)autoIndex();const c=AUTO_OF.get(t);i
   const Q=[[...pick(N,W,NW,'itl','otl','t','l',-1,-1),0,0],[...pick(N,E,NE,'itr','otr','t','r',-1,1),h,0],[...pick(S,W,SW,'ibl','obl','b','l',1,-1),0,h],[...pick(S,E,SE,'ibr','obr','b','r',1,1),h,h]];
   // 外の角は、縦の隣を敷いたあと、横の隣に近い三角だけ横の隣で敷き直す（2つの地形にまたがる角）
   const ground=u=>{const tt=P.tiles[u]||{};const g=tt.gnd!=null&&tt.gnd!==''?+tt.gnd:(tt.under!=null&&tt.under!==''?+tt.under:u);return g};
-  const look=(dx,dy)=>{if(!dx&&!dy)return null;const u=get(dx,dy);if(u==null||u<0)return null;const cc=AUTO_OF.get(u);
+  const look=(dx,dy)=>{if(!dx&&!dy)return null;const u=get(dx,dy);if(u==null||u<0)return null;if(BG_T!=null&&u===BG_T)return{im:null,k:'bg'};const cc=AUTO_OF.get(u);
     if(cc!=null&&cc!==c){if(depth<1){const im=autoImg(u,(ex,ey)=>get(dx+ex,dy+ey),depth+1);if(im)return{im,k:im._key}}const x=TC[cc];return x?{im:x.base||x,k:'p'+cc}:null}
     const g=ground(u),g2=AUTO_OF.get(g),gi=g2!=null&&g2!==c?g2:g,x=TC[gi];return x?{im:x.base||x,k:'p'+gi}:null};
   const L=Q.map(([pi,dx,dy,ox,qx,qy])=>{const u=pi===c?null:look(dx,dy),u2=ox&&pi!==c?look(ox,0):null;return{pi,dx,dy,ox,qx,qy,u,u2}});
   const key=c+'/'+cen+':'+L.map(q=>q.pi+'/'+(q.u?q.u.k:'-')+'/'+(q.u2?q.u2.k:'-')+'@'+q.dx+','+q.dy).join('|');let cv=AUTO_CACHE.get(key);if(cv)return cv;
   cv=document.createElement('canvas');cv.width=cv.height=T;cv._key=key;const g=cv.getContext('2d');g.imageSmoothingEnabled=false;
-  for(const q of L){const {pi,dx,dy,ox,qx,qy,u,u2}=q;if(pi!==c&&u){const sx=dx===0?qx:(dx<0?h:0),sy=dy===0?qy:(dy<0?h:0);g.drawImage(u.im,sx,sy,h,h,qx,qy,h,h)}
-    if(u2&&u2.k!==(u&&u.k)){const top=qy===0,left=qx===0;g.save();g.beginPath();
+  for(const q of L){const {pi,dx,dy,ox,qx,qy,u,u2}=q;if(pi!==c&&u&&u.im){const sx=dx===0?qx:(dx<0?h:0),sy=dy===0?qy:(dy<0?h:0);g.drawImage(u.im,sx,sy,h,h,qx,qy,h,h)}
+    if(u2&&u2.im&&u2.k!==(u&&u.k)){const top=qy===0,left=qx===0;g.save();g.beginPath();
       if(top&&left){g.moveTo(qx,qy);g.lineTo(qx,qy+h);g.lineTo(qx+h,qy+h)}else if(top){g.moveTo(qx+h,qy);g.lineTo(qx+h,qy+h);g.lineTo(qx,qy+h)}else if(left){g.moveTo(qx,qy);g.lineTo(qx+h,qy);g.lineTo(qx,qy+h)}else{g.moveTo(qx,qy);g.lineTo(qx+h,qy);g.lineTo(qx+h,qy+h)}
       g.closePath();g.clip();const sx=ox<0?h:0;g.drawImage(u2.im,sx,qy,h,h,qx,qy,h,h);g.restore()}
     const im=pi===c?(TC[cen].base||TC[cen]):(u?keyedPart(pi,mode):(TC[pi]&&(TC[pi].base||TC[pi])));if(im)g.drawImage(im,qx,qy,h,h,qx,qy,h,h)}
@@ -1526,12 +1528,16 @@ $('#wPick').onclick=()=>{if(!selWarp)return;pickWarp={w:selWarp,from:ED};setED(s
 $('#wDel').onclick=()=>{if(!selWarp)return;snap();P.warps=P.warps.filter(w=>w!==selWarp);selWarp=null;showWarpForm();save();drawMap()};
 $('#wDone').onclick=()=>{selWarp=null;showWarpForm();drawMap()};
 // ---- マップの切り替え・追加・削除
-function fillMapUI(){if($('#mapDayBox')){const m=edm();$('#mapDayBox').innerHTML=dayOn()?`<label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="mapDay"${m.dayCycle?' checked':''}>昼と夜が巡る（外のマップ向け。オンの間は「このマップの色調」の代わりに時間帯の色になる）</label>${m.dayCycle?'':`<label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="mapDayKeep"${m.dayKeep?' checked':''}>外の時間帯を引き継ぐ（時間は進まない。村・町向け。夜のフィールドから入ると夜のまま）</label>`}${m.dayCycle||m.dayKeep?`<label style="display:grid;gap:2px">夜の戦闘の背景（タイルで決めていないとき）<select id="mapBbgN">${bbgOpts(m.bbgN||'','昼と同じ')}</select></label>`:''}`:'<span>昼と夜の巡りは「全般」でオンにできます。</span>'}if($('#mapTint')){const t=edm().tint||{};$('#mapTint').innerHTML=tintFields(k=>`data-mt="${k}"`,t,true)}if($('#mapBgm')){const v=edm().bgm||'';$('#mapBgm').innerHTML='<option value="">なし</option>'+(P.bgms||[]).map(b=>`<option value="${esc(b.id)}"${v===b.id?' selected':''}>${esc(b.name)}</option>`).join('')}if($('#mapBbg')){const v=edm().bbg||'';$('#mapBbg').innerHTML=bbgOpts(v,'標準の草原')}$('#mapSel').innerHTML=P.maps.map(m=>`<option value="${esc(m.id)}"${m.id===ED?' selected':''}>${esc(m.name)}</option>`).join('');$('#mapName').value=edm().name;$('#mapDel').disabled=P.maps.length<2}
+// 試作版280：マップの遠景。m.bgSt＝スチルの絵、m.bgPar＝動く速さ（%、0で止まる）、m.bgTile＝透けて遠景が見えるタイル
+function fillBgUI(){const b=$('#mapBgBox');if(!b)return;const m=edm();b.innerHTML=`<label style="display:grid;gap:2px">遠景（山脈や空など。透けるタイルの所に見える）<select id="mapBgSt"><option value="">なし</option>${(P.stills||[]).map(x=>`<option value="${esc(x.id)}"${m.bgSt===x.id?' selected':''}>${esc(x.name||x.id)}</option>`).join('')}</select></label>${m.bgSt?`<label style="display:grid;gap:2px">透けるタイル（このタイルを置いたマスに遠景が見える）<select id="mapBgTile" data-tpk="1"><option value="">決めない</option>${P.tiles.map((u,j)=>`<option value="${j}"${String(m.bgTile??'')===String(j)?' selected':''}>${j}：${esc(u.n)}</option>`).join('')}</select></label><label>遠景の動く速さ <input type="range" id="mapBgPar" min="0" max="100" value="${m.bgPar??30}"> <span id="mapBgParV">${m.bgPar??30}%</span></label><p class="note" style="margin:0">速さが小さいほど遠くに見えます。0で止まったまま。エディターでは透けるタイルはそのまま見え、テストプレイで遠景になります。</p>`:''}`}
+function fillMapUI(){fillBgUI();if($('#mapDayBox')){const m=edm();$('#mapDayBox').innerHTML=dayOn()?`<label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="mapDay"${m.dayCycle?' checked':''}>昼と夜が巡る（外のマップ向け。オンの間は「このマップの色調」の代わりに時間帯の色になる）</label>${m.dayCycle?'':`<label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="mapDayKeep"${m.dayKeep?' checked':''}>外の時間帯を引き継ぐ（時間は進まない。村・町向け。夜のフィールドから入ると夜のまま）</label>`}${m.dayCycle||m.dayKeep?`<label style="display:grid;gap:2px">夜の戦闘の背景（タイルで決めていないとき）<select id="mapBbgN">${bbgOpts(m.bbgN||'','昼と同じ')}</select></label>`:''}`:'<span>昼と夜の巡りは「全般」でオンにできます。</span>'}if($('#mapTint')){const t=edm().tint||{};$('#mapTint').innerHTML=tintFields(k=>`data-mt="${k}"`,t,true)}if($('#mapBgm')){const v=edm().bgm||'';$('#mapBgm').innerHTML='<option value="">なし</option>'+(P.bgms||[]).map(b=>`<option value="${esc(b.id)}"${v===b.id?' selected':''}>${esc(b.name)}</option>`).join('')}if($('#mapBbg')){const v=edm().bbg||'';$('#mapBbg').innerHTML=bbgOpts(v,'標準の草原')}$('#mapSel').innerHTML=P.maps.map(m=>`<option value="${esc(m.id)}"${m.id===ED?' selected':''}>${esc(m.name)}</option>`).join('');$('#mapName').value=edm().name;$('#mapDel').disabled=P.maps.length<2}
 function fillNoRet(){const c=$('#mapNoRet');if(c)c.checked=!!edm().noReturn}
 function setED(id){ED=id;undo=[];selNpc=null;showNpcForm();syncSize();fillMapUI();fillNoRet();drawMap()}
 $('#mapSel').onchange=()=>{pickWarp=null;selWarp=null;setED($('#mapSel').value);showWarpForm()};
 $('#mapBgm').onchange=()=>{edm().bgm=$('#mapBgm').value;save()};
 $('#mapNoRet').onchange=e=>{const m=edm();if(e.target.checked)m.noReturn=true;else delete m.noReturn;save()};setTimeout(()=>{try{fillNoRet()}catch(e){}},0);
+$('#mapBgBox').addEventListener('input',e=>{const m=edm(),id=e.target.id;if(id==='mapBgPar'){m.bgPar=+e.target.value;$('#mapBgParV').textContent=m.bgPar+'%';save()}});
+$('#mapBgBox').addEventListener('change',e=>{const m=edm(),id=e.target.id,v=e.target.value;if(id==='mapBgSt'){if(v)m.bgSt=v;else delete m.bgSt;save();fillBgUI()}else if(id==='mapBgTile'){if(v==='')delete m.bgTile;else m.bgTile=+v;save()}});
 $('#mapDayBox').addEventListener('change',e=>{const m=edm();if(e.target.id==='mapDay'){m.dayCycle=e.target.checked;if(!m.dayCycle)delete m.dayCycle}else if(e.target.id==='mapDayKeep'){if(e.target.checked)m.dayKeep=true;else delete m.dayKeep}else if(e.target.id==='mapBbgN'){m.bbgN=e.target.value}save();fillMapUI()});
 $('#mapTint').addEventListener('change',e=>{const k=e.target.dataset.mt;if(!k)return;const m=edm(),t=m.tint||{};t[k]=k==='s'?Math.max(0,Math.min(100,+e.target.value||0)):k==='lr'?Math.max(1,Math.min(8,+e.target.value||3)):e.target.value;if(t.k&&t.k!=='none')m.tint=t;else delete m.tint;save();fillMapUI()});
 $('#mapBbg').onchange=()=>{edm().bbg=$('#mapBbg').value;save();renderBbg()};
@@ -4053,8 +4059,11 @@ function animTile(t,now){const a=TILES[t]&&TILES[t].anim;if(!a||a.to==null||a.to
 function drawField(){if(!TC.length)return;const NOW=performance.now();const S=G.S,m=RM().map,VW=11,VH=7,[px,py]=pos(S);
   let cx=px-(VW-1)/2,cy=py-(VH-1)/2;cx=Math.max(0,Math.min(m.w-VW,cx));cy=Math.max(0,Math.min(m.h-VH,cy));G.view={x:(px-cx)*T+T/2,y:(py-cy)*T+T/2};
   gg.fillStyle='#000';gg.fillRect(0,0,gc.width,gc.height);
-  const x0=Math.floor(cx),y0=Math.floor(cy);
-  for(let y=y0;y<=y0+VH;y++)for(let x=x0;x<=x0+VW;x++){const t=animTile(tileAt(x,y),NOW);if(t>=0){const c=TC[t]||TC[0],au=autoImg(t,(dx,dy)=>{const nx=x+dx,ny=y+dy;return nx<0||ny<0||nx>=m.w||ny>=m.h?null:tileAt(nx,ny)});gg.drawImage(au||c.base||c,Math.round((x-cx)*T),Math.round((y-cy)*T))}}
+  const x0=Math.floor(cx),y0=Math.floor(cy),me=RM();BG_T=null;
+  if(me.bgSt){const st=(P.stills||[]).find(z=>z.id===me.bgSt),src=st&&asset(st.asset);if(src){let im=BG_IMG[src];if(!im){im=BG_IMG[src]=new Image();im.src=src}
+    if(im.complete&&im.naturalWidth){BG_T=me.bgTile!=null&&me.bgTile!==''?+me.bgTile:null;const par=(me.bgPar??30)/100,H=gc.height*1.15,W=im.naturalWidth*H/im.naturalHeight,ox=-((cx*T*par)%W+W)%W,oy=-(m.h>VH?cy/(m.h-VH):0)*(H-gc.height);
+      gg.imageSmoothingEnabled=true;for(let x=ox;x<gc.width;x+=W)gg.drawImage(im,x,oy,W,H)}}}
+  for(let y=y0;y<=y0+VH;y++)for(let x=x0;x<=x0+VW;x++){const t=animTile(tileAt(x,y),NOW);if(t>=0&&t!==BG_T){const c=TC[t]||TC[0],au=autoImg(t,(dx,dy)=>{const nx=x+dx,ny=y+dy;return nx<0||ny<0||nx>=m.w||ny>=m.h?null:tileAt(nx,ny)});gg.drawImage(au||c.base||c,Math.round((x-cx)*T),Math.round((y-cy)*T))}}BG_T=null;
   for(let y=y0-1;y<=y0+VH+1;y++)for(let x=x0-1;x<=x0+VW+1;x++){const t=animTile(tileAt(x,y),NOW),c=t>=0&&TC[t];if(c&&c.ov&&!c.top){gg.imageSmoothingEnabled=false;gg.drawImage(c.ov.im,Math.round((x-cx)*T)+c.ov.dx,Math.round((y-cy)*T)+c.ov.dy,c.ov.w,c.ov.w)}}
   for(const v of P.vehicles||[]){if(v.id===S.ride||!vehShown(v))continue;const p=vehPos(v);if(p.map!==S.map)continue;drawVeh(gg,v,Math.round((p.x-cx)*T),Math.round((p.y-cy)*T),vehDir(v))}
   const rv=S.ride&&vehById(S.ride),rx=Math.round((px-cx)*T),ry=Math.round((py-cy)*T);
