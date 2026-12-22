@@ -74,7 +74,7 @@ main{max-width:1240px;margin:auto;padding:0 max(4vw,14px) 48px}
 .palname{margin:6px 0 0;font-size:14px;color:var(--acc)}
 .zone b{display:inline-block;width:14px;height:14px;border:1px solid #fff;margin-right:4px;vertical-align:-2px}
 .mapwrap{padding:10px;overflow:hidden}.zoomrow{gap:6px;margin-bottom:6px;align-items:center}.zoomrow button{min-width:44px}#zHand[aria-pressed=true],#zTest[aria-pressed=true],#zPin[aria-pressed=true],#zFill[aria-pressed=true]{background:var(--acc);color:#000}
-body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}body.mpin .mapwrap>.mhint{display:none}
+body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}body.mpin.typing .mapwrap{position:static;box-shadow:none}body.mpin .mapwrap>.mhint{display:none}
 #mc{display:block;width:100%;touch-action:none;cursor:crosshair;background:#0b0a1e}#mc.hand{cursor:grab}
 .size input{width:76px}
 .npcform{display:grid;gap:10px}
@@ -1642,6 +1642,10 @@ $('#zTest').onclick=()=>{testPick=!testPick;$('#zTest').setAttribute('aria-press
 function setPin(v){document.body.classList.toggle('mpin',v);$('#zPin').setAttribute('aria-pressed',v);try{localStorage.setItem('rpgmaker-pin',v?'1':'')}catch(e){}drawMap()}
 $('#zFill').onclick=()=>setFill(!fillMode);
 $('#zPin').onclick=()=>setPin(!document.body.classList.contains('mpin'));
+// 試作版309：文字を打っている間は、固定したマップを一時的にはずす（キーボードで狭くなった画面で入力欄が隠れないように）
+{const isTxt=el=>el&&(el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&/^(text|search|number|)$/.test(el.type||''))||el.isContentEditable);let tm=0;
+  document.addEventListener('focusin',e=>{if(!isTxt(e.target)||e.target.closest('#game,#screen'))return;clearTimeout(tm);if(document.body.classList.contains('mpin')){document.body.classList.add('typing');const el=e.target;setTimeout(()=>{try{el.scrollIntoView({block:'center'})}catch(_){}},300)}});
+  document.addEventListener('focusout',e=>{if(!isTxt(e.target))return;clearTimeout(tm);tm=setTimeout(()=>{if(!isTxt(document.activeElement))document.body.classList.remove('typing')},150)})}
 try{if(localStorage.getItem('rpgmaker-pin'))setTimeout(()=>setPin(true),0)}catch(e){}
 $('#zHand').onclick=()=>{handMode=!handMode;$('#zHand').setAttribute('aria-pressed',handMode);mc.classList.toggle('hand',handMode)};
 addEventListener('resize',()=>{if(!$('#mc').closest('[hidden]'))drawMap()});
