@@ -115,7 +115,8 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
         <div id="mapBgBox" style="margin-top:6px;display:grid;gap:4px;font-size:14px;color:var(--dim)"></div></div>
       <div><h2>描くもの</h2>
         <div class="row" style="margin-top:8px">
-          <button data-layer="tile" aria-pressed="true">タイル</button>
+          <button data-layer="tile" aria-pressed="true">地面</button>
+          <button data-layer="obj" aria-pressed="false">物</button>
           <button data-layer="npc" aria-pressed="false">NPC</button>
           <button data-layer="zone" aria-pressed="false">出現エリア</button>
           <button data-layer="start" aria-pressed="false">開始地点</button>
@@ -175,6 +176,9 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
           <div class="row"><button id="nDel">このNPCを消す</button><button id="nDone">選択を外す</button></div>
         </div>
       </div>
+      <div id="objBox" hidden><h2>物</h2>
+        <p class="note">地面の上に重ねて置く物（家具・壺・樽・看板など）の層です。下のタイル欄で選んだタイルを置きます。背景が透明な絵なら、どんな床の上にも置けます。物があるマスは、物のタイルの設定（通れる・調べる・宝箱など）で動きます。</p>
+        <div class="row"><button id="objErase" aria-pressed="false">消しゴム</button><label class="chk"><input type="checkbox" id="objOnly">物だけ見る</label></div></div>
       <div id="roofBox" hidden><h2>屋根</h2>
         <p class="note">下のタイル欄で選んだタイルを、屋根として塗ります。屋根は人物より上に描かれ、主人公が屋根の下に入ると、つながっている屋根がまとめて消えて中が見えます。</p>
         <div class="row"><button id="roofErase" aria-pressed="false">消しゴム</button></div></div>
@@ -882,11 +886,11 @@ const edm=()=>P.maps.find(m=>m.id===ED)||P.maps[0];
 const mapById=id=>P.maps.find(m=>m.id===id);
 const rleE=a=>{const L=[];for(let i=0;i<a.length;){const v=a[i];let n=1;while(i+n<a.length&&a[i+n]===v)n++;L.push(v,n);i+=n}return{L}};
 const rleD=x=>{if(!x||!Array.isArray(x.L))return x;const a=[];for(let i=0;i<x.L.length;i+=2){const v=x.L[i];for(let n=x.L[i+1];n>0;n--)a.push(v)}return a};
-const mapRep=(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)&&Array.isArray(v.t)&&Array.isArray(v.z)&&v.w&&v.h?{...v,t:rleE(v.t),z:rleE(v.z),r:Array.isArray(v.r)?rleE(v.r):v.r}:v;
+const mapRep=(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)&&Array.isArray(v.t)&&Array.isArray(v.z)&&v.w&&v.h?{...v,t:rleE(v.t),z:rleE(v.z),r:Array.isArray(v.r)?rleE(v.r):v.r,o:Array.isArray(v.o)?rleE(v.o):v.o}:v;
 const packJSON=o=>JSON.stringify(o,mapRep);
 function bindMaps(){
   if(!Array.isArray(P.maps)){const m0={id:'m1',name:'はじまりの町',map:P.map,npcs:P.npcs||[],evspots:P.evspots||[],warps:[]};delete P.map;delete P.npcs;delete P.evspots;delete P.warps;P.maps=[m0]}
-  for(const m of P.maps){m.npcs=m.npcs||[];m.evspots=m.evspots||[];m.warps=m.warps||[];const mm=m.map;for(const k of ['t','z','r'])mm[k]=rleD(mm[k]);if(!Array.isArray(mm.r)||mm.r.length!==mm.w*mm.h)mm.r=Array(mm.w*mm.h).fill(-1)}
+  for(const m of P.maps){m.npcs=m.npcs||[];m.evspots=m.evspots||[];m.warps=m.warps||[];const mm=m.map;for(const k of ['t','z','r','o'])mm[k]=rleD(mm[k]);if(!Array.isArray(mm.r)||mm.r.length!==mm.w*mm.h)mm.r=Array(mm.w*mm.h).fill(-1);if(!Array.isArray(mm.o)||mm.o.length!==mm.w*mm.h)mm.o=Array(mm.w*mm.h).fill(-1)}
   P.start=P.start||{x:0,y:0};if(!mapById(P.start.map))P.start.map=P.maps[0].id;
   if(!mapById(ED))ED=(!PLAYER&&VIEWS._ed&&mapById(VIEWS._ed))?VIEWS._ed:P.start.map;
   for(const k of ['map','npcs','evspots','warps'])Object.defineProperty(P,k,{get:()=>edm()[k],set:v=>{edm()[k]=v},enumerable:false,configurable:true})}
@@ -1210,7 +1214,7 @@ $$('[data-tab]').forEach(b=>b.onclick=()=>{TU=null;$$('[data-tab]').forEach(x=>x
 let layer='tile',brush=0,zoneBrush=1,undo=[],selNpc=null;
 const mc=$('#mc'),mg=mc.getContext('2d');
 $$('[data-layer]').forEach(b=>b.onclick=()=>{layer=b.dataset.layer;$$('[data-layer]').forEach(x=>x.setAttribute('aria-pressed',x===b));
-  $('#palBox').hidden=layer!=='tile'&&layer!=='roof'&&layer!=='cond';$('#condBox').hidden=layer!=='cond';if(layer==='cond'){const v=$('#ctCond').value;$('#ctCond').innerHTML=condOpts(v)}$('#roofBox').hidden=layer!=='roof';$('#zoneBox').hidden=layer!=='zone';$('#npcBox').hidden=layer!=='npc';$('#evBox').hidden=layer!=='event';$('#warpBox').hidden=layer!=='warp';if(layer==='event')fillEvPick();selWarp=null;showWarpForm();drawMap()});
+  $('#palBox').hidden=layer!=='tile'&&layer!=='roof'&&layer!=='cond'&&layer!=='obj';$('#objBox').hidden=layer!=='obj';$('#condBox').hidden=layer!=='cond';if(layer==='cond'){const v=$('#ctCond').value;$('#ctCond').innerHTML=condOpts(v)}$('#roofBox').hidden=layer!=='roof';$('#zoneBox').hidden=layer!=='zone';$('#npcBox').hidden=layer!=='npc';$('#evBox').hidden=layer!=='event';$('#warpBox').hidden=layer!=='warp';if(layer==='event')fillEvPick();selWarp=null;showWarpForm();drawMap()});
 function fillEvPick(){const v=$('#evPick').value;$('#evPick').innerHTML=(P.events||[]).length?P.events.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join(''):'<option value="">（イベントがまだありません）</option>';if(v&&P.events.some(e=>e.id===v))$('#evPick').value=v}
 let palCat='',tgCat='';
 const tileCatList=()=>{const L=(P.tileCats||[]).slice();if(P.tiles.some(t=>!t.cat||!L.includes(t.cat)))L.push('未分類');return L};
@@ -1244,7 +1248,9 @@ function drawMap(){if(!TC.length)return;const m=P.map,{W,H}=camView(),dpr=Math.m
   const x0=Math.max(0,Math.floor(cam.x)),y0=Math.max(0,Math.floor(cam.y)),x1=Math.min(m.w,Math.ceil(cam.x+W/cam.s)),y1=Math.min(m.h,Math.ceil(cam.y+H/cam.s));
   for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=y*m.w+x;mg.drawImage(autoImg(m.t[i],(dx,dy)=>{const nx=x+dx,ny=y+dy;return nx<0||ny<0||nx>=m.w||ny>=m.h?null:m.t[ny*m.w+nx]})||TC[m.t[i]]||TC[0],x*T,y*T);
     if(layer==='zone'&&m.z[i]){mg.fillStyle=ZCOL[m.z[i]%ZCOL.length]+'66';mg.fillRect(x*T,y*T,T,T);mg.fillStyle='#000';mg.font='bold 24px sans-serif';mg.fillText(m.z[i],x*T+24,y*T+40)}}
-  for(let y=Math.max(0,y0-1);y<Math.min(m.h,y1+1);y++)for(let x=Math.max(0,x0-1);x<Math.min(m.w,x1+1);x++){const c=TC[m.t[y*m.w+x]];if(c&&c.ov)mg.drawImage(c.ov.im,x*T+c.ov.dx,y*T+c.ov.dy,c.ov.w,c.ov.w)}
+  {/* 試作版296：物の層。地面の上に重ねる */const O=m.o||[],only=layer==='obj'&&$('#objOnly')&&$('#objOnly').checked;if(only){mg.fillStyle='rgba(0,0,0,.6)';mg.fillRect(x0*T,y0*T,(x1-x0)*T,(y1-y0)*T)}
+    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const v=O[y*m.w+x];if(v>=0){mg.drawImage(TC[v]||TC[0],x*T,y*T);if(layer==='obj'){mg.strokeStyle='rgba(255,210,87,.7)';mg.lineWidth=2;mg.strokeRect(x*T+1,y*T+1,T-2,T-2)}}}}
+  for(let y=Math.max(0,y0-1);y<Math.min(m.h,y1+1);y++)for(let x=Math.max(0,x0-1);x<Math.min(m.w,x1+1);x++)for(const v of [m.t[y*m.w+x],(m.o||[])[y*m.w+x]]){const c=v>=0&&TC[v];if(c&&c.ov)mg.drawImage(c.ov.im,x*T+c.ov.dx,y*T+c.ov.dy,c.ov.w,c.ov.w)}
   const drawRoofs=()=>{const R=m.r||[];mg.globalAlpha=layer==='roof'?1:.3;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const v=R[y*m.w+x];if(v>=0)mg.drawImage(TC[v]||TC[0],x*T,y*T)}mg.globalAlpha=1;
     if(layer==='roof'){mg.strokeStyle='rgba(255,255,255,.6)';mg.lineWidth=2;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(R[y*m.w+x]>=0)mg.strokeRect(x*T+1,y*T+1,T-2,T-2)}};
   for(const n of P.npcs){drawNpc(mg,n,n.sprite,+n.dir,0,n.x*T,n.y*T);
@@ -1274,13 +1280,14 @@ function ctTap(ev){const c=cell(ev);if(!c)return;const m=edm();m.ctiles=m.ctiles
 // 試作版222：塗りつぶし（ペンキ）。タップしたマスとつながっている同じ値のマスを、今の筆でまとめて塗る（タイル・屋根・出現エリア）
 let fillMode=false;
 function setFill(v){fillMode=v;$('#zFill').setAttribute('aria-pressed',v);if(v&&typeof handMode!=='undefined'&&handMode)$('#zHand').click();if(v&&copyMode)setCopyMode(0)}
-function floodFill(ev){const c=cell(ev);if(!c)return;const m=P.map,k=layer==='tile'?'t':layer==='roof'?'r':'z';if(!m[k])m[k]=Array(m.w*m.h).fill(k==='r'?-1:0);
-  const nv=k==='t'?brush:k==='r'?(roofErase?-1:brush):zoneBrush,ov=m[k][c.i];if(ov===nv)return;const st={cells:[],map:ED},q=[c.i],seen=new Uint8Array(m.w*m.h);seen[c.i]=1;
+const LK={tile:'t',roof:'r',obj:'o',zone:'z'};
+function floodFill(ev){const c=cell(ev);if(!c)return;const m=P.map,k=LK[layer]||'z';if(!m[k])m[k]=Array(m.w*m.h).fill(k==='r'||k==='o'?-1:0);
+  const nv=k==='t'?brush:k==='r'?(roofErase?-1:brush):k==='o'?(objErase?-1:brush):zoneBrush,ov=m[k][c.i];if(ov===nv)return;const st={cells:[],map:ED},q=[c.i],seen=new Uint8Array(m.w*m.h);seen[c.i]=1;
   while(q.length){const i=q.pop();st.cells.push([k,i,m[k][i]]);m[k][i]=nv;const x=i%m.w,y=(i/m.w)|0;for(const[j,ok]of[[i-1,x>0],[i+1,x<m.w-1],[i-m.w,y>0],[i+m.w,y<m.h-1]])if(ok&&!seen[j]&&m[k][j]===ov){seen[j]=1;q.push(j)}}
   undo.push(st);if(undo.length>60)undo.shift();if(typeof TU!=='undefined')TU=null;drawMap();save()}
 function paint(ev){const c=cell(ev);if(!c)return;
-  if(stroke&&['tile','roof','zone'].includes(layer)){const k=layer==='tile'?'t':layer==='roof'?'r':'z',key=k+c.i;if(!stroke.seen.has(key)){stroke.seen.add(key);stroke.cells.push([k,c.i,P.map[k][c.i]])}}
-  if(layer==='tile')P.map.t[c.i]=brush;else if(layer==='roof')P.map.r[c.i]=roofErase?-1:brush;else if(layer==='zone')P.map.z[c.i]=zoneBrush;else if(layer==='start'){P.start={map:ED,x:c.x,y:c.y};painting=false}
+  if(stroke&&['tile','roof','zone','obj'].includes(layer)){const k=LK[layer],key=k+c.i;if(!P.map[k])P.map[k]=Array(P.map.w*P.map.h).fill(-1);if(!stroke.seen.has(key)){stroke.seen.add(key);stroke.cells.push([k,c.i,P.map[k][c.i]])}}
+  if(layer==='tile')P.map.t[c.i]=brush;else if(layer==='roof')P.map.r[c.i]=roofErase?-1:brush;else if(layer==='obj')P.map.o[c.i]=objErase?-1:brush;else if(layer==='zone')P.map.z[c.i]=zoneBrush;else if(layer==='start'){P.start={map:ED,x:c.x,y:c.y};painting=false}
   drawMap();save()}
 // NPCをつまんで動かす：押したNPCを、指を離すまで別のマスへ運べる（ほかのNPCがいるマスには置けない）
 let npcDrag=null;
@@ -1533,8 +1540,9 @@ $('#nDone').onclick=()=>{selNpc=null;showNpcForm();drawMap()};
 function evTap(ev){const c=cell(ev);if(!c)return;P.evspots=P.evspots||[];const i=P.evspots.findIndex(p=>p.x===c.x&&p.y===c.y);snap();
   if(i>=0)P.evspots.splice(i,1);else{const id=$('#evPick').value;if(!id)return;P.evspots.push({x:c.x,y:c.y,ev:id})}save();drawMap()}
 // ---- 出入口
-let selWarp=null,pickWarp=null,roofErase=false;
+let selWarp=null,pickWarp=null,roofErase=false,objErase=false;
 $('#roofErase').onclick=()=>{roofErase=!roofErase;$('#roofErase').setAttribute('aria-pressed',String(roofErase))};
+$('#objErase').onclick=()=>{objErase=!objErase;$('#objErase').setAttribute('aria-pressed',String(objErase))};$('#objOnly').onchange=()=>drawMap();
 function showWarpForm(){const f=$('#warpForm');f.hidden=!selWarp||!!pickWarp;$('#warpHint').textContent=pickWarp?`「${edm().name}」で、行き先のマスをタップしてください。`:'マスをタップすると出入口を置きます。主人公がそのマスに入ると、行き先のマップへ移動します。置いた出入口をタップすると、行き先を変えられます。';
   if(!selWarp)return;$('#wTown').innerHTML=`<option value="">使わない（下の行き先へ）</option>`+(P.towns||[]).map(t=>`<option value="${esc(t.id)}"${selWarp.town===t.id?' selected':''}>${esc(t.name)}（今の段階のマップへ）</option>`).join('');$('#wTo').innerHTML=P.maps.map(m=>`<option value="${esc(m.id)}"${m.id===selWarp.to.map?' selected':''}>${esc(m.name)}</option>`).join('');
   const d=mapById(selWarp.to.map);$('#wPos').textContent=d?`行き先：${d.name}（${selWarp.to.x}, ${selWarp.to.y}）`:'行き先のマップがありません'}
@@ -1579,8 +1587,8 @@ $('#imW').oninput=()=>{if(!IMG2.im)return;$('#imH').value=Math.max(8,Math.min(10
 $('#imCols').addEventListener('change',e=>{const j=e.target.dataset.imc;if(j!=null)IMG2.cols[+j].tile=+e.target.value});
 $('#imMake').onclick=()=>{if(!IMG2.im)return;const w=Math.max(8,Math.min(1024,+$('#imW').value||8)),h=Math.max(8,Math.min(1024,+$('#imH').value||8)),d=imPixels(w,h),C=IMG2.cols,t=new Array(w*h);
   for(let i=0,p=0;i<w*h;i++,p+=4){let best=0,bd=1e9;for(let j=0;j<C.length;j++){const c=C[j].rgb,dd=(d[p]-c[0])**2+(d[p+1]-c[1])**2+(d[p+2]-c[2])**2;if(dd<bd){bd=dd;best=j}}t[i]=C[best].tile}
-  const id='m'+Date.now().toString(36);P.maps.push({id,name:IMG2.name,map:{w,h,t,z:Array(w*h).fill(0),r:Array(w*h).fill(-1)},npcs:[],evspots:[],warps:[]});save();setED(id);$('#imMsg').textContent=`「${IMG2.name}」（${w}×${h}）を作りました。`};
-$('#mapAdd').onclick=()=>{const w=20,h=15,id='m'+Date.now().toString(36);P.maps.push({id,name:'新しいマップ',map:{w,h,t:Array(w*h).fill(0),z:Array(w*h).fill(0),r:Array(w*h).fill(-1)},npcs:[],evspots:[],warps:[]});save();setED(id)};
+  const id='m'+Date.now().toString(36);P.maps.push({id,name:IMG2.name,map:{w,h,t,z:Array(w*h).fill(0),r:Array(w*h).fill(-1),o:Array(w*h).fill(-1)},npcs:[],evspots:[],warps:[]});save();setED(id);$('#imMsg').textContent=`「${IMG2.name}」（${w}×${h}）を作りました。`};
+$('#mapAdd').onclick=()=>{const w=20,h=15,id='m'+Date.now().toString(36);P.maps.push({id,name:'新しいマップ',map:{w,h,t:Array(w*h).fill(0),z:Array(w*h).fill(0),r:Array(w*h).fill(-1),o:Array(w*h).fill(-1)},npcs:[],evspots:[],warps:[]});save();setED(id)};
 let mapDelArm=false;$('#mapDel').onclick=()=>{if(P.maps.length<2)return;if(!mapDelArm){mapDelArm=true;$('#mapDel').textContent='本当に消す？（もう一度押す）';setTimeout(()=>{mapDelArm=false;$('#mapDel').textContent='このマップを消す'},4000);return}
   mapDelArm=false;$('#mapDel').textContent='このマップを消す';const id=ED;P.maps=P.maps.filter(m=>m.id!==id);for(const m of P.maps)m.warps=m.warps.filter(w=>w.to.map!==id);
   if(P.start.map===id){const m=P.maps[0];P.start={map:m.id,x:0,y:0}}G.S=null;save();setED(P.start.map)};
@@ -1591,12 +1599,12 @@ let testPick=false;
 // 範囲コピー：1＝なぞって範囲を選ぶ、2＝タップした所（左上）に貼る
 let copyMode=0,clip=null,selA=null,selB=null,copySel=false,pasteAt=null;
 function setCopyMode(v){copyMode=v;if(v&&typeof fillMode!=='undefined'&&fillMode){fillMode=false;$('#zFill').setAttribute('aria-pressed',false)}$('#zCopy').setAttribute('aria-pressed',v>0);$('#zCopy').textContent=v===1?'⧉ なぞる':v===2?'⧉ 貼る':'⧉ コピー';if(v!==2)pasteAt=null;if(v!==1){selA=selB=null}if(v&&handMode)$('#zHand').click();drawMap()}
-function clipTake(){const m=P.map,x0=Math.min(selA.x,selB.x),y0=Math.min(selA.y,selB.y),w=Math.abs(selA.x-selB.x)+1,h=Math.abs(selA.y-selB.y)+1,c={w,h,t:[],r:[],z:[]};
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y0+y)*m.w+x0+x;c.t.push(m.t[i]);c.r.push(m.r?m.r[i]:-1);c.z.push(m.z?m.z[i]:0)}
+function clipTake(){const m=P.map,x0=Math.min(selA.x,selB.x),y0=Math.min(selA.y,selB.y),w=Math.abs(selA.x-selB.x)+1,h=Math.abs(selA.y-selB.y)+1,c={w,h,t:[],r:[],z:[],o:[]};
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y0+y)*m.w+x0+x;c.t.push(m.t[i]);c.r.push(m.r?m.r[i]:-1);c.z.push(m.z?m.z[i]:0);c.o.push(m.o?m.o[i]:-1)}
   c.npcs=P.npcs.filter(n=>n.x>=x0&&n.x<x0+w&&n.y>=y0&&n.y<y0+h).map(n=>({...JSON.parse(JSON.stringify(n)),dx:n.x-x0,dy:n.y-y0}));clip=c}
-function clipPaste(cx,cy){const m=P.map;if(!clip)return;const st={cells:[],map:ED};if(!m.r)m.r=Array(m.w*m.h).fill(-1);if(!m.z)m.z=Array(m.w*m.h).fill(0);
+function clipPaste(cx,cy){const m=P.map;if(!clip)return;const st={cells:[],map:ED};if(!m.r)m.r=Array(m.w*m.h).fill(-1);if(!m.o)m.o=Array(m.w*m.h).fill(-1);if(!m.z)m.z=Array(m.w*m.h).fill(0);
   for(let y=0;y<clip.h;y++)for(let x=0;x<clip.w;x++){const X=cx+x,Y=cy+y;if(X<0||Y<0||X>=m.w||Y>=m.h)continue;const i=Y*m.w+X,j=y*clip.w+x;
-    for(const k of['t','r','z']){const v=clip[k][j];if(m[k][i]!==v){st.cells.push([k,i,m[k][i]]);m[k][i]=v}}}
+    for(const k of['t','r','z','o']){if(!clip[k])continue;const v=clip[k][j];if(m[k][i]!==v){st.cells.push([k,i,m[k][i]]);m[k][i]=v}}}
   st.npcAdd=[];for(const q of clip.npcs||[]){const X=cx+q.dx,Y=cy+q.dy;if(X<0||Y<0||X>=m.w||Y>=m.h||P.npcs.some(n=>n.x===X&&n.y===Y))continue;const{dx,dy,...src}=q,o=npcClone(src,X,Y);P.npcs.push(o);st.npcAdd.push(o.id)}
   if(st.cells.length||st.npcAdd.length){undo.push(st);if(undo.length>60)undo.shift()}pasteAt={map:ED,x:cx,y:cy};if(typeof TU!=='undefined')TU=null;drawMap();save()}
 $('#zCopy').onclick=()=>{setCopyMode(copyMode?0:1)};$('#zUndo').onclick=()=>$('#undo').click();
@@ -1608,7 +1616,7 @@ mc.addEventListener('pointerdown',e=>{if(copyGrab===e.pointerId)return;if(pasteT
   if(PTR.size===2){if(copySel){copySel=false;selA=selB=null}if(npcDrag){if(npcDrag.moved)save();npcDrag=null}if(painting){painting=false;if(strokeSnap)$('#undo').click()}pan=null;startPinch();return}if(PTR.size>2)return;
   if(handMode||e.button===1){const[x,y]=relXY(e);pan={x,y,cx:cam.x,cy:cam.y};return}
   if(layer==='cond'&&!pickWarp){ctTap(e);return}
-  if(layer==='npc'&&!pickWarp){npcTap(e);return}if(layer==='event'&&!pickWarp){evTap(e);return}if(layer==='warp'||pickWarp){warpTap(e);return}if(fillMode&&['tile','roof','zone'].includes(layer)){floodFill(e);return}painting=true;strokeSnap=true;if(['tile','roof','zone'].includes(layer)){stroke={cells:[],seen:new Set(),map:ED};undo.push(stroke);if(undo.length>60)undo.shift()}else{stroke=null;snap()}paint(e)});
+  if(layer==='npc'&&!pickWarp){npcTap(e);return}if(layer==='event'&&!pickWarp){evTap(e);return}if(layer==='warp'||pickWarp){warpTap(e);return}if(fillMode&&['tile','roof','zone','obj'].includes(layer)){floodFill(e);return}painting=true;strokeSnap=true;if(['tile','roof','zone','obj'].includes(layer)){stroke={cells:[],seen:new Set(),map:ED};undo.push(stroke);if(undo.length>60)undo.shift()}else{stroke=null;snap()}paint(e)});
 mc.addEventListener('pointermove',e=>{if(!PTR.has(e.pointerId))return;PTR.set(e.pointerId,relXY(e));
   if(pinch&&PTR.size>=2){const[a,b]=[...PTR.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1])||1,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,{W,H}=camView();
     const wx=pinch.cx+pinch.mx/pinch.s,wy=pinch.cy+pinch.my/pinch.s;cam.s=Math.max(camFit,Math.min(96,pinch.s*d/pinch.d));cam.x=wx-mx/cam.s;cam.y=wy-my/cam.s;clampCam(W,H);drawMap();return}
@@ -1632,9 +1640,9 @@ addEventListener('resize',()=>{if(!$('#mc').closest('[hidden]'))drawMap()});
 $('#undo').onclick=()=>{const s=undo.pop();if(!s)return;if(typeof s==='object'){const m=mapById(s.map);if(m){for(let j=s.cells.length-1;j>=0;j--){const[k,i,v]=s.cells[j];m.map[k][i]=v}if(s.npcAdd&&s.npcAdd.length){for(let k=m.npcs.length-1;k>=0;k--)if(s.npcAdd.includes(m.npcs[k].id))m.npcs.splice(k,1);if(selNpc&&s.npcAdd.includes(selNpc.id)){selNpc=null;showNpcForm()}}}stroke=null;drawMap();save();return}const o=JSON.parse(s);P.map=o.map;P.start=o.start;P.npcs=o.npcs;if(o.evspots)P.evspots=o.evspots;if(o.warps)P.warps=o.warps;selNpc=null;showNpcForm();syncSize();drawMap();save()};
 $('#fillAll').onclick=()=>{snap();P.map.t=P.map.t.map(()=>brush);drawMap();save()};
 const syncSize=()=>{$('#mw').value=P.map.w;$('#mh').value=P.map.h};
-$('#resize').onclick=()=>{const w=Math.max(8,Math.min(1024,+$('#mw').value|0)),h=Math.max(8,Math.min(1024,+$('#mh').value|0)),o=P.map,t=[],z=[],rf=[];snap();
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const ok=x<o.w&&y<o.h;t.push(ok?o.t[y*o.w+x]:0);z.push(ok?o.z[y*o.w+x]:0);rf.push(ok&&o.r?o.r[y*o.w+x]:-1)}
-  P.map={w,h,t,z,r:rf};if(P.start.map===ED)P.start={map:ED,x:Math.min(P.start.x,w-1),y:Math.min(P.start.y,h-1)};P.warps=P.warps.filter(p=>p.x<w&&p.y<h);P.npcs=P.npcs.filter(n=>n.x<w&&n.y<h);P.evspots=(P.evspots||[]).filter(p=>p.x<w&&p.y<h);drawMap();save()};
+$('#resize').onclick=()=>{const w=Math.max(8,Math.min(1024,+$('#mw').value|0)),h=Math.max(8,Math.min(1024,+$('#mh').value|0)),o=P.map,t=[],z=[],rf=[],ob=[];snap();
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const ok=x<o.w&&y<o.h;t.push(ok?o.t[y*o.w+x]:0);z.push(ok?o.z[y*o.w+x]:0);rf.push(ok&&o.r?o.r[y*o.w+x]:-1);ob.push(ok&&o.o?o.o[y*o.w+x]:-1)}
+  P.map={w,h,t,z,r:rf,o:ob};if(P.start.map===ED)P.start={map:ED,x:Math.min(P.start.x,w-1),y:Math.min(P.start.y,h-1)};P.warps=P.warps.filter(p=>p.x<w&&p.y<h);P.npcs=P.npcs.filter(n=>n.x<w&&n.y<h);P.evspots=(P.evspots||[]).filter(p=>p.x<w&&p.y<h);drawMap();save()};
 
 // ---- データベース
 const FREQ=[[30,'とても多い'],[20,'多い'],[10,'普通'],[5,'少ない'],[2,'まれ'],[1,'レア'],[.3,'超レア']];
@@ -2192,7 +2200,7 @@ let tileSel=0;
 function tileOrder(){const n=P.tiles.length,seen=new Set(),o=[];for(const i of P.tileOrder||[])if(Number.isInteger(i)&&i>=0&&i<n&&!seen.has(i)){seen.add(i);o.push(i)}for(let i=0;i<n;i++)if(!seen.has(i))o.push(i);return o}
 function tileMove(i,to){const o=tileOrder().filter(x=>x!==i);let k=to==null?o.length:Math.max(0,Math.min(o.length,to));o.splice(k,0,i);P.tileOrder=o}
 let TU=null;
-function tileUses(i){if(!TU){TU=new Map();const add=v=>TU.set(v,(TU.get(v)||0)+1);for(const m of P.maps){for(const v of m.map.t)add(v);for(const v of m.map.r||[])if(v>=0)add(v)}}return TU.get(i)||0}
+function tileUses(i){if(!TU){TU=new Map();const add=v=>TU.set(v,(TU.get(v)||0)+1);for(const m of P.maps){for(const v of m.map.t)add(v);for(const v of m.map.r||[])if(v>=0)add(v);for(const v of m.map.o||[])if(v>=0)add(v)}}return TU.get(i)||0}
 // タイルの小さな絵：同じ絵を毎回PNGにし直すと重いので、絵（キャンバス）ごとに覚えておく
 const TCURL=new WeakMap();const tcUrl=c=>{if(!c)return'';let u=TCURL.get(c);if(!u){u=c.toDataURL();TCURL.set(c,u)}return u};
 function renderTiles(){const G2=$('#tileGrid');if(!G2)return;if(tileSel>=P.tiles.length)tileSel=0;
@@ -2286,7 +2294,7 @@ $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else if(d.tdup){const x=P.tiles[tileSel];if(!x)return;const c=JSON.parse(JSON.stringify(x));c.n=(x.n+'（複製）').slice(0,20);if(x.img&&ASSETS[x.img])c.img=putAsset(ASSETS[x.img]);P.tiles.push(c);TILES=P.tiles;{const o=tileOrder();tileMove(P.tiles.length-1,o.indexOf(tileSel)+1)}tileSel=P.tiles.length-1;save();buildTC().then(()=>{buildPalette();renderTiles();drawMap()});return}
   else if(d.tdel){if(P.tiles.length<=1)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent=tileUses(tileSel)?`使われている${tileUses(tileSel)}マスは0番になります。消す？`:'本当に消す？（もう一度押す）';return}
     const i=tileSel,t=P.tiles[i];if(t.img)dropAsset(t.img);TU=null;P.tileOrder=tileOrder().filter(x=>x!==i).map(x=>x>i?x-1:x);P.tiles.splice(i,1);
-    for(const m of P.maps){m.map.t=m.map.t.map(v=>v===i?0:v>i?v-1:v);if(m.map.r)m.map.r=m.map.r.map(v=>v===i?-1:v>i?v-1:v)}
+    for(const m of P.maps){m.map.t=m.map.t.map(v=>v===i?0:v>i?v-1:v);if(m.map.r)m.map.r=m.map.r.map(v=>v===i?-1:v>i?v-1:v);if(m.map.o)m.map.o=m.map.o.map(v=>v===i?-1:v>i?v-1:v)}
     for(const x of P.tiles)if(x.search){if(+x.search.to===i)delete x.search;else if(+x.search.to>i)x.search.to--}
     for(const x of P.tiles)if(x.grow){if(+x.grow.to===i)delete x.grow;else if(+x.grow.to>i)x.grow.to--}
     for(const x of P.tiles)if(x.anim){if(+x.anim.to===i)delete x.anim;else if(+x.anim.to>i)x.anim.to--}
@@ -2964,14 +2972,14 @@ $('#rcpList').addEventListener('click',e=>{const b=e.target.closest('button');if
   else if(d.rcin){const[i,m]=d.rcin.split('|');P.recipes[+i].ins.splice(+m,1);save();renderRecipes()}
   else if(d.rcdel!=null){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='本当に？';return}P.recipes.splice(+d.rcdel,1);save();renderRecipes()}});
 function applyGrowth(){const S=G.S;if(!G.t||!S)return;const ct=S.cellT||{},pre=S.map+':',has=new Set();TILES.forEach((x,j)=>{if(x&&x.grow&&x.grow.to!=null&&x.grow.to!=='')has.add(j)});
-  for(const k in ct)if(k.startsWith(pre)){const i=+k.slice(pre.length);if(i>=0&&i<G.t.length)G.t[i]=growStep(+ct[k].t,+ct[k].d||0)}
+  for(const k in ct)if(k.startsWith(pre)){const r=k.slice(pre.length);if(r[0]==='o'){const i=+r.slice(1);if(G.o&&i>=0&&i<G.o.length)G.o[i]=growStep(+ct[k].t,+ct[k].d||0);continue}const i=+r;if(i>=0&&i<G.t.length)G.t[i]=growStep(+ct[k].t,+ct[k].d||0)}
   if(has.size)for(let i=0;i<G.t.length;i++)if(has.has(G.t[i])&&!ct[pre+i])G.t[i]=growStep(G.t[i],0);applyTowns();applyCondTiles()}
-function setCell(i,t){const S=G.S;S.cellT=S.cellT||{};S.cellT[S.map+':'+i]={t:+t,d:+S.dayN||0};G.t[i]=+t}
+function setCell(i,t){const S=G.S;S.cellT=S.cellT||{};if(G.o&&G.o[i]>=0){S.cellT[S.map+':o'+i]={t:+t,d:+S.dayN||0};G.o[i]=+t;return}S.cellT[S.map+':'+i]={t:+t,d:+S.dayN||0};G.t[i]=+t}
 function addDay(n=1){const S=G.S;S.dayN=(+S.dayN||0)+n;applyGrowth()}
 // 編集内容をテストプレイに反映（開けた門・倒したNPCは覚えたまま）
 function sync(){if(G.ver===editVer)return;G.ver=editVer;if(G.active&&!G.E&&G.S)setTimeout(()=>{if(G.S&&!G.E)playBgm(sceneBgm())},0);const S=G.S;if(!mapById(S.map)){S.map=P.start.map;S.x=P.start.x;S.y=P.start.y}const M=RM(),m=M.map;
   // 開けた門は「マップid:マス番号」で覚える（古い記録の数字は最初のマップ）
-  G.t=m.t.slice();for(const o of S.opened){const[mid,i]=typeof o==='number'?[P.maps[0].id,o]:[String(o).split(':')[0],+String(o).split(':')[1]];if(mid!==S.map)continue;const d=TILES[G.t[i]];if(d&&d.search)G.t[i]=d.search.to}applyGrowth();
+  G.t=m.t.slice();G.o=(m.o&&m.o.length===m.t.length?m.o:Array(m.t.length).fill(-1)).slice();for(const o of S.opened){const[mid,i]=typeof o==='number'?[P.maps[0].id,o]:[String(o).split(':')[0],+String(o).split(':')[1]];if(mid!==S.map)continue;const L=G.o[i]>=0?G.o:G.t,d=TILES[L[i]];if(d&&d.search)L[i]=d.search.to}applyGrowth();
   G.npcs=M.npcs.filter(n=>npcShown(n)).map(n=>({...n,dir:+n.dir,mv:null,anim:0,wait:1+Math.random()*2}));addGuests();G.npcs.forEach(n=>{if(n.trig&&n.trig!=='talk')n._in=npcInRange(n)});
   if(S.x>=m.w||S.y>=m.h){S.map=P.start.map;S.x=P.start.x;S.y=P.start.y;S.mv=null;G.ver=-1;sync()}}
 function renderTest(){const el=$('#testBox');if(!el||PLAYER)return;
@@ -2996,7 +3004,10 @@ const W=()=>P.weapons[G.S.weapon]||{name:J('素手','맨손'),pow:0},AR=()=>(P.a
 const fill=t=>String(t).replaceAll('{名前}',G.S.name).replaceAll('{称号}',titleOf()).replace(/\{#([^}]+)\}/g,(m,nm)=>{const v=(P.vars||[]).find(x=>x.name===nm);return v?String(varVal(v.id)):m});
 // テストプレイ中のマップ
 const RM=()=>mapById(G.S&&G.S.map)||P.maps[0];
-function tileAt(x,y){const m=RM().map;return x<0||y<0||x>=m.w||y>=m.h?-1:G.t[y*m.w+x]}
+// 試作版296：tileAt＝そのマスの働きを決めるタイル（物があれば物、なければ地面）。groundAt＝地面だけ（描く・オートタイル）
+function tileAt(x,y){const m=RM().map;if(x<0||y<0||x>=m.w||y>=m.h)return -1;const i=y*m.w+x,o=G.o?G.o[i]:-1;return o>=0?o:G.t[i]}
+function objAt(x,y){const m=RM().map;return !G.o||x<0||y<0||x>=m.w||y>=m.h?-1:G.o[y*m.w+x]}
+function groundAt(x,y){const m=RM().map;return x<0||y<0||x>=m.w||y>=m.h?-1:G.t[y*m.w+x]}
 function npcAt(x,y){return G.npcs.find(n=>npcCovers(n,x,y)||(n.mv&&n.mv.tx===x&&n.mv.ty===y))}
 const vehById=id=>(P.vehicles||[]).find(v=>v.id===id);
 function vehPos(v){const S=G.S;return (S&&S.veh&&S.veh[v.id])||{map:v.map,x:+v.x||0,y:+v.y||0}}
@@ -3342,7 +3353,7 @@ function tileAvg(t){if(TAVG[t])return TAVG[t];const c=TC[t]||TC[0];let col=[80,8
 function showMapItem(it){const S=G.S,M=mapById(it.map)||P.maps[0],m=M.map,el=$('#mapView'),c=$('#mvc'),here=S.map===M.id;
   closeAll();G.mode='menu';$('#hud').hidden=true;el.hidden=false;$('#mvName').textContent=M.name;$('#mvNote').innerHTML=here?J('<b style="color:#ff3b3b">●</b>が現在地','<b style="color:#ff3b3b">●</b>가 현재 위치'):J('（今いる場所はこの地図に載っていない）','(지금 있는 곳은 이 지도에 없다)');
   const small=m.w*m.h<=6000,ps=small?16:1;c.width=m.w*ps;c.height=m.h*ps;const g=c.getContext('2d');
-  if(small){for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++){const i=y*m.w+x;g.drawImage(TC[m.t[i]]||TC[0],x*ps,y*ps,ps,ps);const rf=(m.r||[])[i];if(rf>=0)g.drawImage(TC[rf]||TC[0],x*ps,y*ps,ps,ps)}}
+  if(small){for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++){const i=y*m.w+x;g.drawImage(TC[m.t[i]]||TC[0],x*ps,y*ps,ps,ps);const ob=(m.o||[])[i];if(ob>=0)g.drawImage(TC[ob]||TC[0],x*ps,y*ps,ps,ps);const rf=(m.r||[])[i];if(rf>=0)g.drawImage(TC[rf]||TC[0],x*ps,y*ps,ps,ps)}}
   else{const id=g.createImageData(m.w,m.h),D=id.data;for(let i=0;i<m.t.length;i++){const rf=(m.r||[])[i],col=tileAvg(rf>=0?rf:m.t[i]);D[i*4]=col[0];D[i*4+1]=col[1];D[i*4+2]=col[2];D[i*4+3]=255}g.putImageData(id,0,0)}
   const base=g.getImageData(0,0,c.width,c.height);let on=true;
   const blink=()=>{if(el.hidden)return;g.putImageData(base,0,0);if(here&&on){const r=Math.max(ps*.45,Math.max(m.w,m.h)/90);g.fillStyle='#ff3b3b';g.strokeStyle='#fff';g.lineWidth=Math.max(1,r/3);g.beginPath();g.arc((S.x+.5)*ps,(S.y+.5)*ps,r,0,7);g.fill();g.stroke()}on=!on;setTimeout(blink,450)};blink();
@@ -4107,8 +4118,9 @@ function drawField(){if(!TC.length)return;const NOW=performance.now();const S=G.
   if(me.bgSt){const st=(P.stills||[]).find(z=>z.id===me.bgSt),src=st&&asset(st.asset);if(src){let im=BG_IMG[src];if(!im){im=BG_IMG[src]=new Image();im.src=src}
     if(im.complete&&im.naturalWidth){BG_T=me.bgTile!=null&&me.bgTile!==''?+me.bgTile:null;const par=(me.bgPar??30)/100,H=gc.height*1.15,W=im.naturalWidth*H/im.naturalHeight,ox=-((cx*T*par)%W+W)%W,oy=-(m.h>VH?cy/(m.h-VH):0)*(H-gc.height);
       gg.imageSmoothingEnabled=true;for(let x=ox;x<gc.width;x+=W)gg.drawImage(im,x,oy,W,H)}}}
-  for(let y=y0;y<=y0+VH;y++)for(let x=x0;x<=x0+VW;x++){const t=animTile(tileAt(x,y),NOW);if(t>=0&&t!==BG_T){const c=TC[t]||TC[0],au=autoImg(t,(dx,dy)=>{const nx=x+dx,ny=y+dy;return nx<0||ny<0||nx>=m.w||ny>=m.h?null:tileAt(nx,ny)});gg.drawImage(au||c.base||c,Math.round((x-cx)*T),Math.round((y-cy)*T))}}BG_T=null;
-  for(let y=y0-1;y<=y0+VH+1;y++)for(let x=x0-1;x<=x0+VW+1;x++){const t=animTile(tileAt(x,y),NOW),c=t>=0&&TC[t];if(c&&c.ov&&!c.top){gg.imageSmoothingEnabled=false;gg.drawImage(c.ov.im,Math.round((x-cx)*T)+c.ov.dx,Math.round((y-cy)*T)+c.ov.dy,c.ov.w,c.ov.w)}}
+  for(let y=y0;y<=y0+VH;y++)for(let x=x0;x<=x0+VW;x++){const t=animTile(groundAt(x,y),NOW);if(t>=0&&t!==BG_T){const c=TC[t]||TC[0],au=autoImg(t,(dx,dy)=>{const nx=x+dx,ny=y+dy;return nx<0||ny<0||nx>=m.w||ny>=m.h?null:groundAt(nx,ny)});gg.drawImage(au||c.base||c,Math.round((x-cx)*T),Math.round((y-cy)*T))}}BG_T=null;
+  if(G.o)for(let y=y0;y<=y0+VH;y++)for(let x=x0;x<=x0+VW;x++){if(x<0||y<0||x>=m.w||y>=m.h)continue;const v=G.o[y*m.w+x];if(v>=0){const t=animTile(v,NOW),c=TC[t];if(c&&!c.top)gg.drawImage(c.base||c,Math.round((x-cx)*T),Math.round((y-cy)*T))}}
+  for(let y=y0-1;y<=y0+VH+1;y++)for(let x=x0-1;x<=x0+VW+1;x++)for(const t0 of [groundAt(x,y),objAt(x,y)]){const t=animTile(t0,NOW),c=t>=0&&TC[t];if(c&&c.ov&&!c.top){gg.imageSmoothingEnabled=false;gg.drawImage(c.ov.im,Math.round((x-cx)*T)+c.ov.dx,Math.round((y-cy)*T)+c.ov.dy,c.ov.w,c.ov.w)}}
   for(const v of P.vehicles||[]){if(v.id===S.ride||!vehShown(v))continue;const p=vehPos(v);if(p.map!==S.map)continue;drawVeh(gg,v,Math.round((p.x-cx)*T),Math.round((p.y-cy)*T),vehDir(v))}
   const rv=S.ride&&vehById(S.ride),rx=Math.round((px-cx)*T),ry=Math.round((py-cy)*T);
   {const fl=G.npcs.filter(n=>n.floor).map(n=>({e:n,p:pos(n)})).sort((a,b)=>a.p[1]-b.p[1]);for(const o of fl)drawNpc(gg,o.e,o.e.sprite,o.e.dir,bigN(o.e)>1?0:frame(o.e),Math.round((o.p[0]-cx)*T),Math.round((o.p[1]-cy)*T))}
@@ -4117,7 +4129,7 @@ function drawField(){if(!TC.length)return;const NOW=performance.now();const S=G.
     else if(sh==='half'){drawVeh(gg,rv,rx,ry,S.dir);const up=Math.round((Math.max(1,Math.min(3,+rv.size||1))-1)*T*.53);gg.save();gg.beginPath();gg.rect(rx-T,ry-T-up,T*3,T*1.62);gg.clip();drawChar(gg,leaderSprite(),S.dir,0,rx,ry-up-Math.round(T*.06));gg.restore();drawVeh(gg,rv,rx,ry,S.dir,1)}
     else drawVeh(gg,rv,rx,ry,S.dir)}
   for(const o of ents)drawNpc(gg,o.e===S?null:o.e,o.id,o.e.dir,bigN(o.e===S?null:o.e)>1?0:frame(o.e),Math.round((o.p[0]-cx)*T),Math.round((o.p[1]-cy)*T));
-  for(let y=y0-1;y<=y0+VH+1;y++)for(let x=x0-1;x<=x0+VW+1;x++){const t=animTile(tileAt(x,y),NOW),c=t>=0&&TC[t];if(!c||!c.top)continue;const X=Math.round((x-cx)*T),Y=Math.round((y-cy)*T);gg.imageSmoothingEnabled=false;if(c.ov)gg.drawImage(c.ov.im,X+c.ov.dx,Y+c.ov.dy,c.ov.w,c.ov.w);else gg.drawImage(c.top,X,Y)}
+  for(let y=y0-1;y<=y0+VH+1;y++)for(let x=x0-1;x<=x0+VW+1;x++)for(const t0 of [groundAt(x,y),objAt(x,y)]){const t=animTile(t0,NOW),c=t>=0&&TC[t];if(!c||!c.top)continue;const X=Math.round((x-cx)*T),Y=Math.round((y-cy)*T);gg.imageSmoothingEnabled=false;if(c.ov)gg.drawImage(c.ov.im,X+c.ov.dx,Y+c.ov.dy,c.ov.w,c.ov.w);else gg.drawImage(c.top,X,Y)}
   // 屋根：主人公が屋根の下にいれば、そこからつながる屋根は描かない（中が見える）
   const R=m.r;if(!R)return;const open=roofOpen(m,S);
   for(let y=y0;y<=y0+VH;y++)for(let x=x0;x<=x0+VW;x++){if(x<0||y<0||x>=m.w||y>=m.h)continue;const i=y*m.w+x,t=R[i];if(t>=0&&!open.has(i))gg.drawImage(TC[t]||TC[0],Math.round((x-cx)*T),Math.round((y-cy)*T))}}
