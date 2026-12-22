@@ -1398,6 +1398,10 @@ const NPC_TYPES={
       done:['交換した後','さあ、どうぞ！'],poor:['足りないとき','{集める物}が足りないようですね。'],none:['景品がないとき','いまは交換できる景品がありません。'],
       have:['もう持っている武器のとき','それはもうお持ちですね。'],full:['99個持っているとき','それ以上は持ちきれませんね。'],bagfull:['持ち物がいっぱいのとき','おや、持ち物がいっぱいのようですね。'],
       bye:['帰るとき','また集めてきてくださいね。']}},
+  teach:{label:'道場・師匠（お金を払って調合のレシピや特技を教わる）',msgLabel:'あいさつ（なしでもよい）',fields:['lessons','sys'],talk:(n,pages)=>teach(n,pages),
+    texts:{menu:['教えるものを聞く','何を学びたい？'],ask:['教える確認','{名前}を {値段} で教えよう。\n学ぶか？'],learned:['教えた後','{名前}を身につけた！'],poor:['お金が足りないとき','金が足りないようだな。'],
+      have:['もう覚えているとき','それはもう教えたはずだ。'],needLv:['調合の腕が足りないとき','まだ腕が足りないな。\n（{調合}レベル{レベル}が必要）'],notYet:['条件が足りないとき','それはまだ教えられない。'],
+      empty:['教えるものがないとき','今は教えられることはないな。'],bye:['帰るとき','また来るといい。']}},
   shop:{label:'店（品物の売り買い）',msgLabel:'あいさつ（なしでもよい）',fields:['goods','noSell','noBuy','sellRate','sellVar','sys'],talk:(n,pages)=>shop(n,pages),
     texts:{menu:['用件を聞く','ご用件は？'],buyList:['買う品物を聞く','どれになさいますか？'],buyAsk:['買う確認','{品物}は {値段} です。\n買いますか？'],
       bought:['買った後','毎度ありがとうございます！'],poor:['お金が足りないとき','おや、お金が足りないようですね。'],have:['もう持っている武器のとき','それはもうお持ちですね。'],
@@ -1437,7 +1441,7 @@ function liveNpc(n){try{const m=RM(),b=((m&&m.npcs)||[]).find(x=>x.id===n.id);if
   if(n.variant!=null){const v=(b.variants||[]).find(v=>v.id===n.variant);if(!v)return n;const{id:_i,cond:_c,once:_o,msgs:_m,...vf}=v;return Object.assign({},b,vf,{type:v.type||'talk',variant:v.id})}
   return b.type===n.type?b:n}catch(e){return n}}
 function sysText(n,key,vars={}){n=liveNpc(n);G.spkN=n.sysWho?n:null;const t=(NPC_TYPES[n.type]||{}).texts||{},v=(n.sys&&n.sys[key]!=null&&n.sys[key]!=='')?n.sys[key]:((KO()&&SYS_KO[n.type+'.'+key])||(t[key]||[])[1]||'');
-  const r=v.replace(/\{経験値\}/g,vars.exp??'').replace(/\{値段\}/g,vars.price??'').replace(/\{仲間\}/g,vars.ally??'').replace(/\{単位\}/g,curU()).replace(/\{品物\}/g,vars.item??'').replace(/\{状態\}/g,vars.st??'').replace(/\{数\}/g,vars.n??'').replace(/\{集める物\}/g,vars.coin??'');if(r)SYS_OUT.add(r);return r}
+  const r=v.replace(/\{経験値\}/g,vars.exp??'').replace(/\{値段\}/g,vars.price??'').replace(/\{仲間\}/g,vars.ally??'').replace(/\{単位\}/g,curU()).replace(/\{品物\}/g,vars.item??'').replace(/\{状態\}/g,vars.st??'').replace(/\{数\}/g,vars.n??'').replace(/\{集める物\}/g,vars.coin??'').replace(/\{名前\}/g,vars.name??'').replace(/\{レベル\}/g,vars.lv??'').replace(/\{調合\}/g,craftLabel());if(r)SYS_OUT.add(r);return r}
 // 設定項目ごとの、初期値と編集欄
 const NPC_FIELDS={
   first:{init:'',html:n=>`<label>始まり方<select data-nf="first" data-str="1">${[['','ふつう'],['pre','必ず先制攻撃する'],['amb','必ず奇襲される']].map(([v,l])=>`<option value="${v}"${(n.first||'')===v?' selected':''}>${l}</option>`).join('')}</select></label>`},
@@ -1459,6 +1463,8 @@ const NPC_FIELDS={
   stone:{init:'',html:n=>`<label>使う素材（強化石など）<select data-nf="stone" data-str="1">${P.items.map((it,i)=>`<option value="i${i}"${(n.stone||stoneKey())==='i'+i?' selected':''}>${esc(it.name)}</option>`).join('')}</select></label>`},
   smithGold:{init:50,html:n=>`<label>1回目の代金（＋1ごとに増える）<input type="number" min="0" data-nf="smithGold" value="${n.smithGold==null?50:+n.smithGold}"></label><p class="note" style="margin:0">代金＝この値×（今の＋値＋1）。素材は＋0〜2で1個、＋3〜5で2個、＋6〜8で3個…と増えます。</p>`},
   coin:{init:'i0',html:n=>`<label>集める品（交換に使う道具）<select data-nf="coin" data-str="1">${P.items.map((it,i)=>`<option value="i${i}"${n.coin==='i'+i?' selected':''}>${esc(it.name)}</option>`).join('')}</select></label>`},
+  lessons:{init:[],html:n=>`<div style="display:grid;gap:6px"><span class="blabel">教えるもの（レシピは「調合」で「教わって覚える」にしたものだけが、教わるまで作れなくなります）</span>${(n.lessons||[]).map((z,i)=>`<div style="display:grid;gap:4px;border:1px dashed var(--edge);border-radius:6px;padding:6px"><div class="row" style="gap:6px"><select data-les="${i}|k" style="width:6.5em"><option value="r"${z.k!=='s'?' selected':''}>レシピ</option><option value="s"${z.k==='s'?' selected':''}>特技</option></select><select data-les="${i}|id" style="flex:1;min-width:0">${z.k==='s'?P.skills.map((x,j)=>`<option value="${j}"${String(z.id)===String(j)?' selected':''}>${esc(x.name)}</option>`).join(''):(P.recipes||[]).map(r=>`<option value="${esc(r.id)}"${z.id===r.id?' selected':''}>${esc(keyName(r.out)||'（未設定）')}${r.teach?'':'（教わらなくても作れる）'}</option>`).join('')}</select><button type="button" data-lesdel="${i}" style="min-height:36px">×</button></div>
+    <div class="row" style="gap:6px;flex-wrap:wrap"><label class="chk">値段<input type="number" min="0" data-les="${i}|price" value="${+z.price||0}" style="width:5.5em"></label>${z.k!=='s'?`<label class="chk">要る調合レベル<input type="number" min="0" data-les="${i}|lv" value="${+z.lv||0}" style="width:4em"></label>`:''}<label class="chk">条件<select data-les="${i}|flag">${flagOpts(z.flag||'','なし')}</select></label></div></div>`).join('')}<div class="row"><button type="button" data-lesadd="1">教えるものを追加</button></div></div>`},
   prizes:{init:[],html:n=>`<div style="display:grid;gap:6px"><span class="blabel">景品と必要な数</span>${(n.prizes||[]).map((z,i)=>`<div class="row" style="gap:6px"><select data-prz="${i}|key" style="flex:1;min-width:0">${goodsList().map(g=>`<option value="${g.key}"${z.key===g.key?' selected':''}>${esc(g.name)}</option>`).join('')}</select><input type="number" min="1" data-prz="${i}|cost" value="${+z.cost||1}" style="width:5em" aria-label="必要な数"><button type="button" data-przdel="${i}" style="min-height:36px">×</button></div>`).join('')}<div class="row"><button type="button" data-przadd="1">景品を追加</button></div></div>`},
   price:{init:5,html:n=>`<label>宿代<input type="number" min="0" data-nf="price" value="${+n.price||0}"></label>`},
   innfx:{html:n=>`<label>泊まっている間の曲（最後まで流れるあいだ暗いまま）<select data-nf="restBgm" data-str="1"><option value="">なし（いつもの効果音）</option>${(P.bgms||[]).map(b=>`<option value="${esc(b.id)}"${n.restBgm===b.id?' selected':''}>${esc(b.name)}</option>`).join('')}</select></label>
@@ -1522,6 +1528,7 @@ $('#npcForm').addEventListener('input',e=>{const n=selNpc;if(!n)return;const t=e
   if(d.nf){o[d.nf]=t.type==='checkbox'?t.checked:d.str?t.value:Math.max(0,+t.value||0);save();if(d.nf==='winStay'){ensureFields(o);renderTypePanel()}return}
   if(d.syswho){const v=t.value.trim();if(v)o.sysWho=v;else delete o.sysWho;save();return}
   if(d.sys){o.sys=o.sys||{};const def=(((NPC_TYPES[o.type]||{}).texts||{})[d.sys]||[])[1];if(t.value===''||t.value===def)delete o.sys[d.sys];else o.sys[d.sys]=t.value;save();return}
+  if(d.les){const[i,f]=d.les.split('|'),z=(o.lessons||[])[+i];if(z){if(f==='price'||f==='lv')z[f]=Math.max(0,+t.value||0);else if(f==='flag'){if(t.value)z.flag=t.value;else delete z.flag}else if(f==='k'){z.k=t.value;z.id=t.value==='s'?0:((P.recipes||[])[0]||{}).id;save();renderTypePanel();renderVariants();return}else z[f]=f==='id'&&z.k==='s'?+t.value:t.value;save()}return}
   if(d.prz){const[i,f]=d.prz.split('|'),z=(o.prizes||[])[+i];if(z){z[f]=f==='cost'?Math.max(1,+t.value||1):t.value;save()}return}
   if(d.good){let g=o.goods||[];g=g.filter(x=>x!==d.good);if(t.checked)g.push(d.good);o.goods=g;save();return}
   if(t.closest('[data-vi]'))return;
@@ -1540,6 +1547,8 @@ $('#npcForm').addEventListener('click',e=>{const n=selNpc,b=e.target.closest('bu
   else if(d.addvar){n.variants=n.variants||[];const f=(P.flags||[])[0];n.variants.push({id:'v'+Date.now().toString(36),cond:f?{flag:f.id,on:true}:{item:'i0',on:true},once:false,type:'talk',msgs:[{who:n.name,text:''}]});renderVariants()}
   else if(d.vmv){const[i,m]=d.vmv.split(',').map(Number),a=n.variants,j=i+m;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];renderVariants()}
   else if(d.vdel){n.variants.splice(+d.vdel,1);renderVariants()}
+  else if(d.lesadd){const o=b.closest('[data-vi]')?n.variants[+b.closest('[data-vi]').dataset.vi]:n;o.lessons=o.lessons||[];const r0=(P.recipes||[])[0];o.lessons.push(r0?{k:'r',id:r0.id,price:50}:{k:'s',id:0,price:50});save();renderTypePanel();renderVariants()}
+  else if(d.lesdel!=null){const o=b.closest('[data-vi]')?n.variants[+b.closest('[data-vi]').dataset.vi]:n;o.lessons.splice(+d.lesdel,1);save();renderTypePanel();renderVariants()}
   else if(d.przadd){const o=b.closest('[data-vi]')?n.variants[+b.closest('[data-vi]').dataset.vi]:n;o.prizes=o.prizes||[];o.prizes.push({key:(goodsList()[0]||{}).key||'i0',cost:5});renderTypePanel();renderVariants()}
   else if(d.przdel!=null){const o=b.closest('[data-vi]')?n.variants[+b.closest('[data-vi]').dataset.vi]:n;o.prizes.splice(+d.przdel,1);renderTypePanel();renderVariants()}else return;
   renderBoxes();save()});
@@ -2815,7 +2824,7 @@ function townDevelop(id,done){const S=G.S,t=townById(id),gold=()=>{$('#hud').cla
 const haveN=k=>isGear(k)?(hasItem(k)?1:0):+(G.S.bag||{})[k]||0;
 // 試作版155：調合。P.recipes=[{id,out,outN,ins:[{k,n}],place:''(どこでも)|'場所の名前',flag:''(覚える条件)}]
 const craftLabel=()=>(P.craftName||'').trim()||J('調合','조합');
-function recipesAt(place){return (P.recipes||[]).filter(r=>r.out&&(r.place||'')===(place||'')&&(!r.flag||(G.S.flags||[]).includes(r.flag)))}
+function recipesAt(place){return (P.recipes||[]).filter(r=>r.out&&(r.place||'')===(place||'')&&(!r.flag||(G.S.flags||[]).includes(r.flag))&&(!r.teach||(G.S.rcp||[]).includes(r.id)))}
 // 試作版157：調合のレベル。P.craftLv={on,max,need,base,up,down,fail}。S.craftLv/S.craftExp
 // 試作版183：窓の色（P.winTheme={k,c1,c2,dir}）。.gw の背景を CSS 変数 --gwbg で差し替える。文字が読めるよう、どれも暗めでほぼ不透明
 const WIN_THEMES=[['black','黒（標準）'],['navy','紺のグラデーション'],['purple','紫のグラデーション'],['green','深緑のグラデーション'],['brown','茶色のグラデーション'],['wine','えんじのグラデーション'],['custom','自分で決める']];
@@ -2968,7 +2977,8 @@ function renderRecipes(){const el=$('#rcpList');if(!el)return;{const A=P.craftAc
      <div class="row" style="gap:6px;align-items:center"><span class="note" style="margin:0">できた時の音</span><select ${a('se')}>${[['','手に入れる（標準）'],...SE_LIST.filter(([k])=>k!=='get'),...(P.seEx||[]).map(x=>[x.id,'★'+x.n])].map(([k,l])=>`<option value="${esc(k)}"${(r.se||'')===k?' selected':''}>${esc(l)}</option>`).join('')}</select></div>
      <label style="display:grid;gap:2px">できた時の文（空なら「〇〇を作った！」）<input ${a('msg')} value="${esc(r.msg||'')}" placeholder="例：香ばしい小麦粉ができあがった！"></label>
      ${(P.craftAcc||{}).on?`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" ${a('safe')}${r.safe||(keyObj(r.out)||{}).lock==='key'?' checked':''}${(keyObj(r.out)||{}).lock==='key'?' disabled':''} style="width:auto;flex:none">このレシピでは事故が起きない${(keyObj(r.out)||{}).lock==='key'?'（大事な物なので自動）':''}</label>`:''}
-     <label class="row" style="gap:6px;align-items:center"><span class="note" style="margin:0">覚える条件</span><select ${a('flag')}>${flagOpts(r.flag||'','なし（最初から作れる）')}</select>${r.flag?'<span class="note" style="margin:0">がONの時</span>':''}</label></div>`}).join(''):'<p class="note" style="margin:0">まだありません。</p>'}
+     <label class="row" style="gap:6px;align-items:center"><span class="note" style="margin:0">覚える条件</span><select ${a('flag')}>${flagOpts(r.flag||'','なし（最初から作れる）')}</select>${r.flag?'<span class="note" style="margin:0">がONの時</span>':''}</label>
+     <label class="chk"><input type="checkbox" ${a('teach')}${r.teach?' checked':''}>教わって覚える（道場・師匠のNPCで教わるまで作れない）</label></div>`}).join(''):'<p class="note" style="margin:0">まだありません。</p>'}
 $('#rcpAdd').onclick=()=>{P.recipes=P.recipes||[];const it=P.items.length?'i0':'';P.recipes.push({id:'rc'+Date.now().toString(36),out:it,outN:1,ins:[{k:it,n:3}],place:''});rcpSel=P.recipes.length-1;save();renderRecipes()};
 $('#rcpDup').onclick=()=>{const r=P.recipes[rcpSel];if(!r)return;const c=JSON.parse(JSON.stringify(r));c.id='rc'+Date.now().toString(36);P.recipes.splice(rcpSel+1,0,c);rcpSel++;save();renderRecipes()};
 $('#rcpSel').onchange=e=>{rcpSel=+e.target.value||0;renderRecipes()};
@@ -2981,7 +2991,7 @@ $('#craftAccBox').addEventListener('change',e=>{const t=e.target,k=t.dataset.ca;
 $('#craftLvBox').addEventListener('change',e=>{const t=e.target,k=t.dataset.cl;if(!k)return;P.craftLv=Object.assign(CL(),P.craftLv||{});if(k==='on'){P.craftLv.on=t.checked;save();renderRecipes();return}if(k==='fail')P.craftLv.fail=t.value;else if(k==='curve'){P.craftLv.curve=t.value;save();renderRecipes();return}else{P.craftLv[k]=Math.max(0,+t.value||0);if(k==='need'||k==='max'){save();renderRecipes();return}}save()});
 $('#rcpList').addEventListener('change',e=>{const t=e.target,d=t.dataset;if(!d.rc)return;const[i,f,m]=d.rc.split('|'),r=P.recipes[+i];if(!r)return;
   if(['out','outN','ink','inn','place'].includes(f)){if(f==='out')r.out=t.value;else if(f==='outN')r.outN=Math.max(1,Math.min(99,+t.value||1));else if(f==='ink')r.ins[+m].k=t.value;else if(f==='inn')r.ins[+m].n=Math.max(1,Math.min(99,+t.value||1));else r.place=t.value.trim()||'場所';save();renderRecipes();return}
-  else if(f==='pm'){r.place=t.value?'場所':'';save();renderRecipes();return}else if(f==='place')r.place=t.value.trim()||'場所';else if(f==='flag'){if(t.value)r.flag=t.value;else delete r.flag;save();renderRecipes();return}
+  else if(f==='pm'){r.place=t.value?'場所':'';save();renderRecipes();return}else if(f==='place')r.place=t.value.trim()||'場所';else if(f==='flag'){if(t.value)r.flag=t.value;else delete r.flag;save();renderRecipes();return}else if(f==='teach'){if(t.checked)r.teach=true;else delete r.teach;save();return}
   else if(f==='cut'){if(t.value)r.cut=t.value;else delete r.cut;save();renderRecipes();return}else if(f==='csz'){if(t.value)r.csz=t.value;else delete r.csz}else if(f==='safe'){if(t.checked)r.safe=true;else delete r.safe}else if(f==='cside')r.cside=t.value;else if(f==='lv')r.lv=Math.max(1,Math.min(99,+t.value||1));else if(f==='exp')r.exp=Math.max(0,+t.value||0);else if(f==='se'){if(t.value){r.se=t.value;sfx(t.value)}else delete r.se}else if(f==='msg'){if(t.value.trim())r.msg=t.value;else delete r.msg}save()});
 $('#rcpList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.rcadd!=null){const r=P.recipes[+d.rcadd];r.ins=r.ins||[];r.ins.push({k:P.items.length?'i0':'',n:1});save();renderRecipes()}
@@ -3480,6 +3490,20 @@ function qtyPick(el,max,price,onOk,onCancel,okL){let n=1;const w={el,render(){el
     key(k){const d={up:1,down:-1,right:10,left:-10}[k];if(d){const m=Math.max(1,Math.min(max,n+d));if(m!==n){n=m;sfx('cursor');w.render()}return}if(k==='ok'){sfx('ok');onOk(n)}else if(k==='cancel'){sfx('cancel');onCancel&&onCancel()}}};
   el.onclick=e=>{const b=e.target.closest('[data-q]');if(!b||top()!==w)return;const q=b.dataset.q;if(q==='ok'){sfx('ok');onOk(n);return}const m=Math.max(1,Math.min(max,n+(+q)));if(m!==n){n=m;sfx('cursor');w.render()}};
   ui.stack.push(w);w.render();return w}
+// 試作版310：道場・師匠。n.lessons=[{k:'r'|'s',id,price,lv,flag}]。レシピは S.rcp に覚え、特技は主人公の S.skills に
+function teach(n,pages){const S=G.S,el=$('#hud');S.rcp=S.rcp||[];let li=0;
+  const gold=()=>{el.innerHTML=J(`<span>お金</span><span>${S.gold}</span>`,`<span>돈</span><span>${S.gold}</span>`)};const fresh=()=>{closeAll();gold();G.mode='menu'};
+  const L=(n.lessons||[]).map(z=>{if(z.k==='s'){const k=P.skills[+z.id];return k?{...z,name:k.name,known:()=>(S.skills||[]).includes(+z.id)}:null}const r=(P.recipes||[]).find(x=>x.id===z.id);return r?{...z,name:keyName(r.out)+J('の作り方','의 제조법'),known:()=>S.rcp.includes(r.id)}:null}).filter(Boolean);
+  const bye=()=>{fresh();say([sysText(n,'bye')],backToField)};
+  const list=()=>{fresh();if(!L.length){say([sysText(n,'empty')],backToField);return}noteShow(sysText(n,'menu'));
+    menu($('#sub'),L.map(z=>({t:`${z.known()?'＊':''}${z.name}　${+z.price||0}`})),j=>{li=j;const z=L[j];fresh();
+      if(z.known()){say([sysText(n,'have')],list);return}
+      if(z.flag&&!(S.flags||[]).includes(z.flag)){say([sysText(n,'notYet')],list);return}
+      if(z.k!=='s'&&+z.lv>0&&craftLvNow()<+z.lv){say([sysText(n,'needLv',{lv:z.lv})],list);return}
+      noteShow(sysText(n,'ask',{name:z.name,price:+z.price||0}));
+      menu($('#sub'),[{t:J('はい','예')},{t:J('いいえ','아니요')}],k=>{if(k){list();return}fresh();if(S.gold<(+z.price||0)){say([{text:sysText(n,'poor'),se:'buzzer'}],list);return}
+        S.gold-=+z.price||0;if(z.k==='s'){S.skills=S.skills||[];if(!S.skills.includes(+z.id))S.skills.push(+z.id)}else S.rcp.push(z.id);gold();refreshNpcs();say([{text:sysText(n,'learned',{name:z.name}),se:'levelup'}],list)},list)},bye,Math.min(li,L.length-1))};
+  if(pages&&pages.some(hasAny))say(pages,list);else list()}
 function shop(n,pages){const S=G.S,el=$('#hud');
   const gold=()=>{el.innerHTML=J(`<span>お金</span><span>${S.gold}</span>`,`<span>돈</span><span>${S.gold}</span>`)};
   const fresh=()=>{closeAll();gold();G.mode='menu'};
