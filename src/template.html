@@ -3872,12 +3872,12 @@ $('#mute').onclick=()=>{seMuted=!seMuted;try{localStorage.setItem('wuxia-maker-m
 const SPEED=4;// マス／秒
 // 近づいた・触れたら自動で始まるNPC。範囲に入った瞬間に1回だけ（出てから入り直すとまた始まる）
 function npcInRange(n){const S=G.S,d=npcDist(n,S.x,S.y);return (n.trig==='touch'?d<=1:d<=(+n.range||3))}
-function npcAuto(){const S=G.S;for(const n of G.npcs){if(!n.trig||n.trig==='talk'||n.mv||n.prop)continue;const inr=npcInRange(n);
-  if(inr&&!n._in){n._in=true;const dx=n.x-S.x,dy=n.y-S.y;S.dir=Math.abs(dx)>=Math.abs(dy)?(dx>0?2:1):(dy>0?0:3);G.held=-1;talkTo(n);return}n._in=inr}}
+function npcAuto(){const S=G.S;for(const n of G.npcs){if(!n.trig||n.trig==='talk'||n.prop)continue;const inr=npcInRange(n);
+  if(inr&&!n._in){if(n.mv)arrive(n);/* 試作版293：歩いている途中のNPCも調べる（着いた所に置いてから） */n._in=true;const dx=n.x-S.x,dy=n.y-S.y;S.dir=Math.abs(dx)>=Math.abs(dy)?(dx>0?2:1):(dy>0?0:3);G.held=-1;talkTo(n);return}n._in=inr}}
 function step(ent,dir,isPlayer){ent.dir=dir;const[dx,dy]=DIRS[dir],tx=ent.x+dx,ty=ent.y+dy;if(!free(tx,ty,ent))return false;if(ent===G.S)G.stepFrom={x:ent.x,y:ent.y};ent.mv={tx,ty,t:0};return true}
 function arrive(ent){ent.x=ent.mv.tx;ent.y=ent.mv.ty;ent.mv=null}
 function loop(ts){G.raf=requestAnimationFrame(loop);if(!G.active||!G.S)return;const dt=Math.min(.05,(ts-(G.last||ts))/1000);G.last=ts;const S=G.S;{const c=cntOf();c.time=(+c.time||0)+dt}
-  if(S.mv){S.mv.t+=dt*SPEED;S.anim+=dt;if(S.mv.t>=1){arrive(S);if(!G.script)afterStep()}}
+  if(S.mv){S.mv.t+=dt*SPEED;S.anim+=dt;if(S.mv.t>=1){arrive(S);if(!G.script){afterStep();/* 試作版293：着いたその場で近づくと起きるNPCを調べる（押しっぱなしで次の一歩に進む前に） */if(G.mode==='walk'&&!top()&&!S.mv)npcAuto()}}}
   if(G.script)scriptTick(dt);
   if(!S.mv&&G.mode==='walk'&&!top()&&G.held>=0){if(!step(S,G.held,true))S.dir=G.held}
   if(G.mode==='walk'&&!top()&&!G.script)G.talkN=null;
