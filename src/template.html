@@ -1236,7 +1236,9 @@ function buildPalette(){
   $$('[data-t]').forEach(b=>b.onclick=()=>{brush=+b.dataset.t;$$('[data-t]').forEach(x=>x.setAttribute('aria-pressed',x===b));nm()});
   $('#zones').innerHTML=ZCOL.map((c,i)=>`<button data-z="${i}" aria-pressed="${i===zoneBrush}"><b style="background:${i?c:'transparent'}"></b>${i}</button>`).join('')+`<label class="chk">ほかの番号<input type="number" id="zoneNum" min="1" max="99" value="${zoneBrush>5?zoneBrush:''}" style="width:4.5em"></label>`;$('#zoneNum').oninput=e=>{const v=Math.max(0,Math.min(99,+e.target.value|0));if(!v)return;zoneBrush=v;$$('[data-z]').forEach(x=>x.setAttribute('aria-pressed',false));zo()};
   const zo=()=>{const el=$('#zoneOpt');if(!el)return;if(!zoneBrush){el.innerHTML='';return}const v=((P.zoneMax||{})[zoneBrush])||'';
-    el.innerHTML=`<label style="display:grid;gap:2px;font-size:14px;color:var(--dim)">エリア${zoneBrush}で一度に出る敵の数<select id="zoneMaxSel"><option value=""${v===''?' selected':''}>敵の「群れ」の設定通り</option>${[1,2,3].map(n=>`<option value="${n}"${+v===n?' selected':''}>最大${n}体${n===1?'（必ず1体だけ）':''}</option>`).join('')}</select></label>`;
+    el.innerHTML=`<label style="display:grid;gap:2px;font-size:14px;color:var(--dim)">エリア${zoneBrush}で一度に出る敵の数<select id="zoneMaxSel"><option value=""${v===''?' selected':''}>敵の「群れ」の設定通り</option>${[1,2,3].map(n=>`<option value="${n}"${+v===n?' selected':''}>最大${n}体${n===1?'（必ず1体だけ）':''}</option>`).join('')}</select></label>
+      <label style="display:grid;gap:2px;font-size:14px;color:var(--dim);margin-top:6px">エリア${zoneBrush}の敵との出会いやすさ<select id="zoneEncSel">${[['','ふつう（平均12歩に1回）'],['300','とても出やすい（平均4歩に1回）'],['200','出やすい（平均6歩に1回）'],['150','やや出やすい（平均8歩に1回）'],['70','やや出にくい（平均17歩に1回）'],['50','出にくい（平均24歩に1回）'],['25','とても出にくい（平均48歩に1回）']].map(([n,l])=>`<option value="${n}"${String((P.zoneEnc||{})[zoneBrush]??'')===n?' selected':''}>${l}</option>`).join('')}</select></label>`;
+    $('#zoneEncSel').onchange=e=>{P.zoneEnc=P.zoneEnc||{};if(e.target.value==='')delete P.zoneEnc[zoneBrush];else P.zoneEnc[zoneBrush]=+e.target.value;save()};
     $('#zoneMaxSel').onchange=e=>{P.zoneMax=P.zoneMax||{};if(e.target.value==='')delete P.zoneMax[zoneBrush];else P.zoneMax[zoneBrush]=+e.target.value;save()}};
   $$('[data-z]').forEach(b=>b.onclick=()=>{zoneBrush=+b.dataset.z;$$('[data-z]').forEach(x=>x.setAttribute('aria-pressed',x===b));zo()});zo();
 }
@@ -4071,7 +4073,7 @@ function afterStep(){stepStates();{const S=G.S,L=[...(G.mealMsg||[]),...mealStep
   {const L=checkTitles([]);if(L.length){G.held=-1;say(L,backToField);return}}
   const sp=(M.evspots||[]).find(p=>p.x===S.x&&p.y===S.y),ev=sp&&(P.events||[]).find(e=>e.id===sp.ev&&e.trigger!=='search');
   if(ev&&!(ev.once&&S.done.includes(ev.id))&&condOK(ev.cond)){runEvent(ev);return}
-  if(z&&pool.length&&!(TEST.noEnc&&!PLAYER)&&Math.random()<Math.max(0,1+fxSum('enc')/100)/12*(rv?(rv.enc==null?50:+rv.enc)/100:1)){G.held=-1;G.encZone=z;startBattle(pickFreq(pool),null,null,pool)}}
+  if(z&&pool.length&&!(TEST.noEnc&&!PLAYER)&&Math.random()<Math.max(0,1+fxSum('enc')/100)/12*(rv?(rv.enc==null?50:+rv.enc)/100:1)*(+((P.zoneEnc||{})[z])||100)/100){G.held=-1;G.encZone=z;startBattle(pickFreq(pool),null,null,pool)}}
 const pos=e=>e.mv?[e.x+(e.mv.tx-e.x)*e.mv.t,e.y+(e.mv.ty-e.y)*e.mv.t]:[e.x,e.y];
 const frame=e=>e.mv?(Math.floor(e.anim*6)%2):(e===G.S?!!(P.idle||{}).player:(P.idle||{}).npc!==false&&!e.noIdle)?(Math.floor(performance.now()/450)%2):0;
 // 画面の色調：フィールドの絵（キャンバス）だけに色を掛ける。会話や数値の窓には掛からない
