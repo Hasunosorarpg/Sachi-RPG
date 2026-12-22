@@ -255,4 +255,4 @@
 - v304: P.zoneEnc[エリア番号]＝出会いやすさ%（既定100、1歩ごと 1/12 に掛ける）。#zoneOpt に #zoneEncSel。ユーザー案：敵が出やすい所を作りたい。
 - v305: 魔除け。道具 kind=10（wsteps・wweak）、特技 heal=7（wsteps・wweak、戦闘中は使えない）。startWard→S.ward={steps,weak,name}。afterStep で歩くたびに減らし、0で『効き目が切れた』。wardPool：weak なしなら出会わない、weak なら e.atk > def() の敵だけ（群れの仲間も同じ pool なので混ざらない）。ユーザー案：ドラクエのトヘロス・聖水。
 - v306: fieldMenu の会話・調査は closeAll() してから talk()/search()。ユーザー案：会話中に右上のメニューが残るのを消したい。
-- v307: qtyPick(el,max,price,onOk,onCancel)＝個数を選ぶ窓（ui.stack に積む。上+1/下-1/右+10/左-10、data-q ボタン）。shop の買うで、装備でなく、買える数（99−持ち数とお金）が2以上なら個数を選ぶ（はい/いいえは飛ばす）。1つしか買えないときは今までどおり。ユーザー案：まとめ買い。
+- v307: qtyPick(el,max,price,onOk,onCancel)＝個数を選ぶ窓（ui.stack に積む。上+1/下-1/右+10/左-10、data-q ボタン）。shop の買うで、装備でなく、買える数（99−持ち数とお金）が2以上なら個数を選ぶ（はい/いいえは飛ばす）。1つしか買えないときは今までどおり。ユーザー案：まとめ買い。 売るときも同じ（道具を2つ以上持っていれば qtyPick、okL＝『これで売る』、sellVar には合計）。
