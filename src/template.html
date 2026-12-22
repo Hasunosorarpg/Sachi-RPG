@@ -3627,8 +3627,8 @@ function curBbg(){const S=G.S;if(!S)return null;const m=RM();if(!m)return null;c
 function enemyImg(ref){const src=asset(ref);if(!src)return null;if(!ECACHE[ref]){const im=new Image();im.onload=()=>{if(G.E&&(G.EN||[G.E]).some(e=>e.img===ref))drawBattle();drawEnPv()};im.src=src;ECACHE[ref]=im}return ECACHE[ref]}
 function drawBattle(ov){const L=G.EN||(G.E?[G.E]:[]);if(!L.length)return;const aOf=e=>ov&&ov.e===e?ov.a:e._cr!=null?1:(e.gone?0:1);
   if(L.length===1){drawEnemy(L[0],aOf(L[0]));return}
-  const g=ECNV.getContext('2d');drawEnemy({name:'',img:'',gone:1},0,ECNV,G.bbgImg,true);const n=L.length,sc=n===2?.82:.68;
-  L.forEach((e,i)=>{const cx=480*(i+1)/(n+1)+480*(+e.ox||0)/100/n;drawFoe(g,e,aOf(e),cx,480*.92/n,sc);if(e.base&&aOf(e)>0){g.setTransform(2,0,0,2,0,0);g.font='bold 13px sans-serif';g.textAlign='center';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.7)';const tx=e.name.slice(-1);g.strokeText(tx,cx,234);g.fillStyle='#fff';g.fillText(tx,cx,234);g.textAlign='start'}})}
+  const g=ECNV.getContext('2d');drawEnemy({name:'',img:'',gone:1},0,ECNV,G.bbgImg,true);const n=L.length,sc=n===2?.96:.9;/* 試作版300：複数の敵を大きく（高さはほぼ1体と同じ、横は少し重なってもよい） */
+  L.forEach((e,i)=>{const cx=480*(i+1)/(n+1)+480*(+e.ox||0)/100/n;drawFoe(g,e,aOf(e),cx,480*1.2/n,sc);if(e.base&&aOf(e)>0){g.setTransform(2,0,0,2,0,0);g.font='bold 13px sans-serif';g.textAlign='center';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.7)';const tx=e.name.slice(-1);g.strokeText(tx,cx,234);g.fillStyle='#fff';g.fillText(tx,cx,234);g.textAlign='start'}})}
 function drawEnemy(e,alpha=e.gone?0:1,cnv=ECNV,bgi=G.bbgImg,bgOnly){const g=cnv.getContext('2d'),W2=480,H2=240;
   const im=enemyImg(e.img),ready=im&&im.complete&&im.naturalWidth;
   g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;if(!bgOnly&&ready&&e.imgMode==='scene'&&alpha>=1){g.drawImage(im,0,0,960,480);return}
