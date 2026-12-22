@@ -1297,7 +1297,7 @@ const npcTarget=(n,el)=>{const w=el.closest('[data-vi]');return w?n.variants[+w.
 // 条件つきの会話の枠
 function renderVariants(){const n=selNpc,el=$('#nVariants');if(!n||!el)return;n.variants=n.variants||[];
   el.innerHTML=n.variants.map((v,i)=>{v.id=v.id||('v'+Date.now().toString(36)+i);v.type=v.type||'talk';ensureFields(v);const t=NPC_TYPES[v.type]||NPC_TYPES.talk;
-    const fields=t.fields.map(f=>NPC_FIELDS[f].html(v).replace(/data-field="afterMsgs"/g,`data-field="v:${i}:afterMsgs"`).replace(/data-addbox="afterMsgs"/g,`data-addbox="v:${i}:afterMsgs"`).replace(/data-addcmd="afterMsgs"/g,`data-addcmd="v:${i}:afterMsgs"`)).join('');
+    const fields=t.fields.map(f=>NPC_FIELDS[f].html(v).replace(/data-(field|addbox|addcmd)="(afterMsgs|beatMsgs)"/g,(m,a,b)=>`data-${a}="v:${i}:${b}"`)).join('');
     return`<div class="var" data-vi="${i}"><div class="vh"><span>パターン ${i+1}</span>
     <button type="button" data-vmv="${i},-1" aria-label="上へ"${i?'':' disabled'}>↑</button><button type="button" data-vmv="${i},1" aria-label="下へ"${i<n.variants.length-1?'':' disabled'}>↓</button><button type="button" data-vdel="${i}" aria-label="このパターンを消す">✕</button></div>
     <label class="vl">条件<select data-vcond="${i}">${condOpts(condVal(v.cond)).replace('<option value="">いつでも</option>','<option value="">（条件を選ぶ）</option>')}</select></label>${needN(v.cond)?`<label class="vl">値<input type="number" data-vcondn="${i}" value="${+v.cond.n||0}" style="width:7em"></label>`:''}
@@ -1360,8 +1360,8 @@ function renderBoxes(){const n=selNpc;if(!n)return;
 // label: 種類の名前 / msgLabel: 会話欄の見出し / fields: 種類ごとの設定項目 / talk: 話しかけたときの動き
 const NPC_TYPES={
   talk:{label:'会話のみ',msgLabel:'会話',fields:[],talk:(n,pages)=>say(pages.some(hasAny)?pages:['……'],backToField)},
-  battle:{label:'話しかけると戦闘（勝つと消える）',msgLabel:'戦闘前の会話',fields:['enemy','noFlee','winFlag','afterMsgs'],
-    talk:(n,pages)=>{const e=P.enemies[+n.enemy]||P.enemies[0];if(!e){say(pages,backToField);return}G.evEndCmd=false;say(pages,()=>{if(G.evEndCmd){G.evEndCmd=false;return}closeAll();startBattle(e,n)})}},
+  battle:{label:'話しかけると戦闘',msgLabel:'戦闘前の会話',fields:['enemy','noFlee','winFlag','afterMsgs','winStay','beatMsgs'],
+    talk:(n,pages)=>{if((G.S.beat||[]).includes(n.id)){const b=(n.beatMsgs||[]).filter(hasAny);say(b.length?b:['……'],backToField);return} /* 試作版291：その場に残った負けたNPC */const e=P.enemies[+n.enemy]||P.enemies[0];if(!e){say(pages,backToField);return}G.evEndCmd=false;say(pages,()=>{if(G.evEndCmd){G.evEndCmd=false;return}closeAll();startBattle(e,n)})}},
   inn:{label:'宿屋（お金を払って全快）',msgLabel:'あいさつ（なしでもよい）',fields:['price','wake','innfx','sys'],talk:(n,pages)=>inn(n,pages),
     texts:{ask:['値段の案内','一晩 {値段} {単位}です。\n泊まっていかれますか？'],poor:['お金が足りないとき','おや、お代が足りないようですね。'],
       rest:['泊まった後','ゆっくりと休んだ。\nHPとMPがすっかり回復した。'],bye:['泊まらないとき','またのお越しをお待ちしております。']}},
@@ -1427,6 +1427,8 @@ const NPC_FIELDS={
   tvShow:{init:true,html:n=>`<label class="chk"><input type="checkbox" data-nf="tvShow"${n.tvShow!==false?' checked':''}>待っている仲間を、このマップの中で歩かせる（話しかけると連れていける）</label>`},
   noFlee:{init:false,html:n=>`<label class="chk"><input type="checkbox" data-nf="noFlee"${n.noFlee?' checked':''}>逃げられない（ボス戦）</label>`},
   winFlag:{init:'',html:n=>`<label>勝ったらONにするフラグ<select data-nf="winFlag" data-str="1">${flagOpts(n.winFlag||'','なし')}</select></label>`},
+  winStay:{init:'',html:n=>`<label>勝ったあと<select data-nf="winStay" data-str="1">${[['','すぐ消える'],['after','勝った後の会話のあとに消える'],['stay','その場に残る（もう戦わない）']].map(([v,l])=>`<option value="${v}"${(n.winStay||'')===v?' selected':''}>${l}</option>`).join('')}</select></label>`},
+  beatMsgs:{init:[],html:n=>n.winStay==='stay'?`<div><span class="blabel">倒したあとに話しかけたときの会話</span><div class="boxes" data-field="beatMsgs"></div>${boxAddRow('beatMsgs')}</div>`:''},
   afterMsgs:{init:[],html:n=>`<div><span class="blabel">${n.type==='event'?'イベントの後の会話（「一度だけ」のとき2回目から）':'勝った後の会話（なしでもよい）'}</span><div class="boxes" data-field="afterMsgs"></div>${boxAddRow('afterMsgs')}</div>`},
   event:{init:'',html:n=>`<label>起こすイベント<select data-nf="event" data-str="1"><option value="">（選ぶ）</option>${(P.events||[]).map(e=>`<option value="${esc(e.id)}"${n.event===e.id?' selected':''}>${esc(e.name)}</option>`).join('')}</select></label>`},
   rate:{init:100,html:n=>`<label>治療代の倍率（%）<input type="number" min="0" data-nf="rate" value="${n.rate==null?100:+n.rate}"></label><p class="note" style="margin:0">治療代は状態異常タブの「治療代」×この倍率です。</p>`},
@@ -1493,7 +1495,7 @@ $('#npcForm').addEventListener('input',e=>{const n=selNpc;if(!n)return;const t=e
   if(d.vonce!=null){n.variants[+d.vonce].once=t.checked;save();return}
   if(d.vtype!=null){const v=n.variants[+d.vtype];v.type=t.value;ensureFields(v);renderVariants();renderBoxes();save();return}
   const o=npcTarget(n,t);
-  if(d.nf){o[d.nf]=t.type==='checkbox'?t.checked:d.str?t.value:Math.max(0,+t.value||0);save();return}
+  if(d.nf){o[d.nf]=t.type==='checkbox'?t.checked:d.str?t.value:Math.max(0,+t.value||0);save();if(d.nf==='winStay'){ensureFields(o);renderTypePanel()}return}
   if(d.syswho){const v=t.value.trim();if(v)o.sysWho=v;else delete o.sysWho;save();return}
   if(d.sys){o.sys=o.sys||{};const def=(((NPC_TYPES[o.type]||{}).texts||{})[d.sys]||[])[1];if(t.value===''||t.value===def)delete o.sys[d.sys];else o.sys[d.sys]=t.value;save();return}
   if(d.prz){const[i,f]=d.prz.split('|'),z=(o.prizes||[])[+i];if(z){z[f]=f==='cost'?Math.max(1,+t.value||1):t.value;save()}return}
@@ -3833,7 +3835,9 @@ function win(){restoreHero();if((P.bgm||{}).win)playBgm(P.bgm.win,true);const S=
   for(const E of D)if(E.drop&&keyObj(E.drop)&&r(100)<(+E.rate||0)*(1+fxSum('drop')/100)){const k=E.drop,nm=keyName(k),why=canGet(k),d=[J(`${E.name}は${nm}を落としていった。`,`${ke(E.name)} ${ku(nm)} 떨어뜨리고 갔다.`)];
     if(!why){give(k);d.push(J(`${nm}を手に入れた！`,`${ku(nm)} 손에 넣었다!`));d.se='get'}else if(why==='have'){const p=Math.floor(keyPrice(k)/2);S.gold+=p;d.push(J(`同じ物を持っているので、お金${p}に換えた。`,`같은 물건을 가지고 있어서 돈 ${p}${pj(p,'으로','로')} 바꾸었다.`))}
     else if(why==='full')d.push(J(`しかし、${nm}はこれ以上持てない。`,`그러나 ${ke(nm)} 더 이상 가질 수 없다.`));else d.push(J('しかし、持ち物がいっぱいで拾えなかった。','그러나 소지품이 가득 차서 줍지 못했다.'));pg.push({text:d.join('\n'),se:d.se})}
-  const cb=G.bcb;say(pg,()=>{endBattle();if(cb){cb.win();return}if(npc){G.npcs=G.npcs.filter(n=>n.id!==npc.id);G.S.defeated.push(npc.id);if(npc.winFlag)setFlag(npc.winFlag,true);const a=(npc.afterMsgs||[]).filter(hasAny);if(a.length)say(a,backToField)}})}
+  const cb=G.bcb;say(pg,()=>{endBattle();if(cb){cb.win();return}if(npc){const S=G.S,a=(npc.afterMsgs||[]).filter(hasAny),gone=()=>{G.npcs=G.npcs.filter(n=>n.id!==npc.id);if(!S.defeated.includes(npc.id))S.defeated.push(npc.id)};if(npc.winFlag)setFlag(npc.winFlag,true);
+      if(npc.winStay==='stay'){S.beat=S.beat||[];if(!S.beat.includes(npc.id))S.beat.push(npc.id)}else if(npc.winStay!=='after')gone();
+      if(a.length)say(a,()=>{if(npc.winStay==='after'){gone();draw()}backToField()});else if(npc.winStay==='after')gone()}})}
 function lose(){restoreHero();const S=G.S,cb=G.bcb;if(cb&&cb.loseOk){say([J('力尽きた……。','쓰러지고 말았다…….')],()=>{for(const a of partyActors()){a.hp=a.maxhp;a.mp=a.maxmp;a.st=(a.st||[]).filter(id=>id!=='faint'&&(stateOf(id)||{}).innNo)}endBattle();cb.lose()});return}const LR=S.lastRecord&&mapById(S.lastRecord.map)?S.lastRecord:{map:P.start.map,x:P.start.x,y:P.start.y},many=partyActors().length>1;say([many?J('全員、力尽きた……。','전원 쓰러지고 말았다…….'):J('力尽きた……。','쓰러지고 말았다…….'),{text:J(`${S.name}は${S.lastRecord?'最後に記録した場所':'旅立ちの場所'}で目を覚ました。\nお金が半分になってしまった……`,`${ke(S.name)} ${S.lastRecord?'마지막으로 기록한 곳':'여행을 떠난 곳'}에서 눈을 떴다.\n돈이 절반이 되어 버렸다……`),se:'damage'}],()=>{S.gold=S.gold>>1;for(const a of partyActors()){const hero=a===S;a.st=(a.st||[]).filter(id=>id!=='faint'&&(stateOf(id)||{}).innNo);if(hero){a.hp=1}else{a.hp=0;a.st.push('faint')}}S.map=LR.map;S.x=LR.x;S.y=LR.y;S.mv=null;G.ver=-1;sync();endBattle()})}
 
 // ---- 入力
