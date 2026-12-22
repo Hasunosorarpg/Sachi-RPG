@@ -3627,8 +3627,9 @@ function curBbg(){const S=G.S;if(!S)return null;const m=RM();if(!m)return null;c
 function enemyImg(ref){const src=asset(ref);if(!src)return null;if(!ECACHE[ref]){const im=new Image();im.onload=()=>{if(G.E&&(G.EN||[G.E]).some(e=>e.img===ref))drawBattle();drawEnPv()};im.src=src;ECACHE[ref]=im}return ECACHE[ref]}
 function drawBattle(ov){const L=G.EN||(G.E?[G.E]:[]);if(!L.length)return;const aOf=e=>ov&&ov.e===e?ov.a:e._cr!=null?1:(e.gone?0:1);
   if(L.length===1){drawEnemy(L[0],aOf(L[0]));return}
-  const g=ECNV.getContext('2d');drawEnemy({name:'',img:'',gone:1},0,ECNV,G.bbgImg,true);const n=L.length,sc=n===2?.96:.9;/* 試作版300：複数の敵を大きく（高さはほぼ1体と同じ、横は少し重なってもよい） */
-  L.forEach((e,i)=>{const cx=480*(i+1)/(n+1)+480*(+e.ox||0)/100/n;drawFoe(g,e,aOf(e),cx,480*1.2/n,sc);if(e.base&&aOf(e)>0){g.setTransform(2,0,0,2,0,0);g.font='bold 13px sans-serif';g.textAlign='center';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.7)';const tx=e.name.slice(-1);g.strokeText(tx,cx,234);g.fillStyle='#fff';g.fillText(tx,cx,234);g.textAlign='start'}})}
+  const g=ECNV.getContext('2d');drawEnemy({name:'',img:'',gone:1},0,ECNV,G.bbgImg,true);const n=L.length;/* 試作版301：前後にずらして並べる。3体は真ん中が前、2体は右が前。奥は少し小さく上に、奥から順に描く */
+  const POS=n===2?[[175,.84,22],[305,1,0]]:[[118,.8,26],[240,1,0],[362,.8,26]],ord=L.map((e,i)=>i).sort((a,b)=>POS[a][1]-POS[b][1]);
+  ord.forEach(i=>{const e=L[i],[x0,sc,lift]=POS[i],cx=x0+480*(+e.ox||0)/100/n;drawFoe(g,e,aOf(e),cx,480*.62,sc,lift);if(e.base&&aOf(e)>0){g.setTransform(2,0,0,2,0,0);g.font='bold 13px sans-serif';g.textAlign='center';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.7)';const tx=e.name.slice(-1);g.strokeText(tx,cx,234-lift);g.fillStyle='#fff';g.fillText(tx,cx,234-lift);g.textAlign='start'}})}
 function drawEnemy(e,alpha=e.gone?0:1,cnv=ECNV,bgi=G.bbgImg,bgOnly){const g=cnv.getContext('2d'),W2=480,H2=240;
   const im=enemyImg(e.img),ready=im&&im.complete&&im.naturalWidth;
   g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;if(!bgOnly&&ready&&e.imgMode==='scene'&&alpha>=1){g.drawImage(im,0,0,960,480);return}
@@ -3639,9 +3640,9 @@ function drawEnemy(e,alpha=e.gone?0:1,cnv=ECNV,bgi=G.bbgImg,bgOnly){const g=cnv.
   if(bgOnly)return;
   if(ready&&e.imgMode==='scene'){g.setTransform(1,0,0,1,0,0);g.globalAlpha=alpha;g.drawImage(im,0,0,960,480);g.globalAlpha=1;return}
   drawFoe(g,e,alpha,W2/2+W2*(+e.ox||0)/100,W2*.92,1)}
-function drawFoe(g,e,alpha,cx,maxW,k0){const W2=480,H2=240,R=seeded(String(e.name).split('').reduce((a,c)=>a*31+c.charCodeAt(0),7)&0xffff);
+function drawFoe(g,e,alpha,cx,maxW,k0,lift=0){const W2=480,H2=240,R=seeded(String(e.name).split('').reduce((a,c)=>a*31+c.charCodeAt(0),7)&0xffff);
   const im=enemyImg(e.img),ready=im&&im.complete&&im.naturalWidth;g.setTransform(2,0,0,2,0,0);
-  if(ready){const h=H2*.9*k0,w=im.naturalWidth*h/im.naturalHeight,k=(+e.size||100)/100,sc=Math.min(1,maxW/w),dw=w*sc*k,dh=h*sc*k,by=H2*(.97-(+e.oy||0)/100);e._box={cx,cy:by-dh/2,h:dh};
+  if(ready){const h=H2*.9*k0,w=im.naturalWidth*h/im.naturalHeight,k=(+e.size||100)/100,sc=Math.min(1,maxW/w),dw=w*sc*k,dh=h*sc*k,by=H2*(.97-(+e.oy||0)/100)-lift;e._box={cx,cy:by-dh/2,h:dh};
     if(e._cr!=null){crumbleDraw(g,e,im,cx,by,dw,dh);g.globalAlpha=1;return}g.globalAlpha=alpha;if(!e.noShadow){g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(cx,by-3,dw*.42,8,0,0,7);g.fill()}g.drawImage(im,cx-dw/2,by-dh,dw,dh);g.globalAlpha=1;return}
   if(im||alpha<=0)return;e._box={cx,cy:128+(1-k0)*40,h:110*k0};g.globalAlpha=alpha;
   g.save();g.translate(cx,128+(1-k0)*40);g.scale(3*k0,3*k0);g.translate(-32,-36);
