@@ -2362,6 +2362,7 @@ function evEntryHTML(ei,lp,p,pi,len){const k=p.kind||'msg',ref=`${ei}|${lp}|${pi
     const npcOpts=(cm.npcs.length?`<optgroup label="${esc(cm.name)}のNPC">${cm.npcs.map(op).join('')}</optgroup>`:'')+other;
     body=`<div class="row"><select ${a('who')} aria-label="動かす人" style="flex:1"><option value="player"${p.who==='player'?' selected':''}>主人公</option><option value="self"${p.who==='self'?' selected':''}>この人（話しかけたNPC）</option>${npcOpts}</select>
       <select ${a('mode')} aria-label="動き方"><option value="route"${p.mode==='route'?' selected':''}>道順どおり歩く</option><option value="approach"${p.mode==='approach'?' selected':''}>主人公に近づく</option><option value="face"${p.mode==='face'?' selected':''}>向きを変える</option></select></div>
+      ${p.mode!=='face'&&p.who!=='player'?`<label class="chk">速さ<select ${a('spd')}>${[['0.45','遅い'],['0.8','ふつう'],['1.2','速い（走る）'],['1.7','とても速い']].map(([v,l])=>`<option value="${v}"${String(p.spd||'0.8')===v?' selected':''}>${l}</option>`).join('')}</select></label>`:''}
       ${p.mode==='route'?`<div class="row"><input ${a('route')} value="${esc(p.route||'')}" aria-label="道順" placeholder="下のボタンで道順を入れる" style="flex:1;min-width:6em;letter-spacing:.15em">${['↑','↓','←','→'].map(c=>`<button type="button" data-eroute="${ref}|${c}" aria-label="${c}">${c}</button>`).join('')}<button type="button" data-eroute="${ref}|⌫" aria-label="1つ消す">⌫</button></div>`:''}
       ${p.mode==='face'?`<select ${a('dir')} aria-label="向き"><option value="player"${p.dir==='player'?' selected':''}>主人公の方</option>${['下（正面）','左','右','上（後ろ）'].map((l,j)=>`<option value="${j}"${String(p.dir)===String(j)?' selected':''}>${l}</option>`).join('')}</select>`:''}
       <p class="note" style="margin:0">${p.mode==='approach'?'主人公のとなりまで歩いて、主人公の方を向きます。':p.mode==='route'?'壁などで進めない一歩は、向きだけ変えて飛ばします。':''}歩き終わってから次へ進みます。</p>`}
@@ -2579,7 +2580,7 @@ $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 function evInput(t){const d=t.dataset;
   if(d.ef&&(d.ek==='cond'||d.ek==='condn')){const[ei,lp,pi]=d.ef.split('|'),p=evList(ei,lp)[+pi];if(d.ek==='cond'){const was=needN(p.cond);p.cond=condParse(t.value,p.cond);if(was!==needN(p.cond))evRerender(ei)}else if(p.cond)p.cond.n=+t.value||0;save()}
   else if(d.ef){const[ei,lp,pi]=d.ef.split('|'),p=evList(ei,lp)[+pi],k=d.ek;p[k]=t.type==='checkbox'?t.checked:k==='on'?t.value==='1':['enemy','skill','n','x','y','sec'].includes(k)?+t.value:t.value;
-    if((p.kind==='stat'&&k==='dur')||(p.kind==='move'&&k==='mode')||(p.kind==='fx'&&k==='fx')||(p.kind==='se'&&k==='se')||(p.kind==='read'&&k==='doc')||(p.kind==='tint'&&k==='k')||(p.kind==='choice'&&k==='n'))evRerender(ei);
+    if((p.kind==='stat'&&k==='dur')||(p.kind==='move'&&(k==='mode'||k==='who'))||(p.kind==='fx'&&k==='fx')||(p.kind==='se'&&k==='se')||(p.kind==='read'&&k==='doc')||(p.kind==='tint'&&k==='k')||(p.kind==='choice'&&k==='n'))evRerender(ei);
     if(p.kind==='warp'&&k==='map'){const dd=mapById(p.map);if(dd){p.x=Math.min(+p.x||0,dd.map.w-1);p.y=Math.min(+p.y||0,dd.map.h-1)}evRerender(ei)}save()}
   else if(d.ecmd){const k=t.value;if(!k)return;const[ei,lp]=d.ecmd.split('|');const def={stat:{who:'hero',stat:'str',n:5,dur:'perm',steps:200},branch:{cond:null,yes:[],no:[]},look:{who:'hero',sprite:'',face:'',portrait:''},craft:{place:''},se:{se:'thunder',wait:false},bgm:{track:''},move:{who:'player',mode:'route',route:'',dir:'player'},fx:{fx:'dark',sec:1},fame:{n:10},diary:{text:''},party:{ally:((P.allies||[])[0]||{}).id||'',on:true},vset:{var:((P.vars||[]).find(v=>!v.auto)||{}).id||'',op:'add',n:1},title:{title:((P.titles||[])[0]||{}).id||'',on:true},cutin:{mode:'show',still:(P.stills[0]||{}).id||'',size:'m',pos:'r',anim:'slide'},choice:{who:'',text:'',yesL:'はい',noL:'いいえ',yes:[],no:[]},end:{again:false},battle:{enemy:0,loseOk:false},give:{key:'i0',n:1},take:{key:'i0',n:1},skill:{skill:0},state:{state:'poison',on:false},flag:{flag:(P.flags[0]||{}).id||'',on:true},warp:{map:P.maps[0].id,x:1,y:1}}[k];
     const d2=def||{read:{style:'book',title:'',text:''},tint:{k:'night'},tod:{tod:'night',sec:2},town:{town:((P.towns||[])[0]||{}).id||''}}[k]||{};// 試作版173：既定値のない命令でも追加できるように
@@ -3887,7 +3888,7 @@ function loop(ts){G.raf=requestAnimationFrame(loop);if(!G.active||!G.S)return;co
 // ---- イベントでの移動：道順どおり歩く／主人公に近づく。全員が歩き終わったら done
 function scriptTick(dt){const sc=G.script,S=G.S;let busy=false;
   for(const m of sc.movers){const e=m.ent;
-    if(e!==S&&e.mv){e.mv.t+=dt*SPEED*.8;e.anim+=dt;if(e.mv.t>=1)arrive(e);busy=true;continue}
+    if(e!==S&&e.mv){e.mv.t+=dt*SPEED*(+m.spd||.8);e.anim+=dt;if(e.mv.t>=1)arrive(e);busy=true;continue}
     if(e.mv){busy=true;continue}
     let d=-1;
     if(m.mode==='approach'){const dx=S.x-e.x,dy=S.y-e.y;if(Math.abs(dx)+Math.abs(dy)<=1||m.steps++>40){if(Math.abs(dx)+Math.abs(dy)<=1)e.dir=dx>0?2:dx<0?1:dy>0?0:3;continue}
@@ -3898,7 +3899,7 @@ function scriptTick(dt){const sc=G.script,S=G.S;let busy=false;
 const ROUTE={'↓':0,'←':1,'→':2,'↑':3};
 function moveCmd(p,next){const S=G.S;const wid=p.who==='self'?G.talkN:p.who;const ent=p.who==='player'?S:(wid==null?null:G.npcs.find(n=>String(n.id)===String(wid)));if(!ent){next();return}
   if(p.mode==='face'){ent.dir=p.dir==='player'&&ent!==S?(S.x>ent.x?2:S.x<ent.x?1:S.y>ent.y?0:3):+p.dir||0;next();return}
-  G.held=-1;G.script={movers:[{ent,mode:p.mode==='approach'?'approach':'route',route:[...String(p.route||'')].map(c=>ROUTE[c]).filter(v=>v!=null),steps:0}],done:()=>setTimeout(next,120)}}
+  G.held=-1;G.script={movers:[{ent,mode:p.mode==='approach'?'approach':'route',route:[...String(p.route||'')].map(c=>ROUTE[c]).filter(v=>v!=null),steps:0,spd:+p.spd||.8}],done:()=>setTimeout(next,120)}}
 // ---- 画面の効果：暗くする／元に戻す／白く光る／揺れる／待つ
 function fxCmd(p,next){const d=$('#dark');
   if(p.fx==='dark'){d.classList.add('on');setTimeout(next,650);return}
