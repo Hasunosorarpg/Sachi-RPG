@@ -1324,7 +1324,8 @@ function renderVariants(){const n=selNpc,el=$('#nVariants');if(!n||!el)return;n.
 const boxAddRow=f=>'';const boxAddRowOld=f=>`<div class="row"><button type="button" data-addbox="${f}">会話枠を追加</button><select data-addcmd="${f}" aria-label="命令を追加"><option value="">命令を追加…</option>${Object.entries(CMD_KINDS).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></div>`;
 function npcCmdFields(a,p,self){self=true;/* 試作版292：今のマップのNPCと「この人」。前に選んだほかのマップのNPCは残す */const cm=edm(),op=n=>`<option value="${esc(String(n.id))}"${String(p.who)===String(n.id)?' selected':''}>${esc(n.name)}（${n.x}, ${n.y}）</option>`;
   const other=p.who&&p.who!=='self'&&!cm.npcs.some(n=>String(n.id)===String(p.who))?P.maps.flatMap(m=>m.npcs.filter(n=>String(n.id)===String(p.who)).map(n=>`<optgroup label="${esc(m.name)}（ほかのマップ）">${op(n)}</optgroup>`)).join(''):'';
-  const opts=(cm.npcs.length?`<optgroup label="${esc(cm.name)}のNPC">${cm.npcs.map(op).join('')}</optgroup>`:'')+other;
+  const ppl=cm.npcs.filter(n=>!n.prop),props=cm.npcs.filter(n=>n.prop);/* 試作版299：置物は最後にまとめる */
+  const opts=(ppl.length?`<optgroup label="${esc(cm.name)}のNPC">${ppl.map(op).join('')}</optgroup>`:'')+(props.length?`<optgroup label="置物">${props.map(op).join('')}</optgroup>`:'')+other;
   return`<div class="row"><select ${a('who')} aria-label="NPC" style="flex:1">${self?`<option value="self"${!p.who||p.who==='self'?' selected':''}>この人（話しかけたNPC）</option>`:''}${opts||(self?'':'<option value="">（NPCがいません）</option>')}</select><select ${a('on')} aria-label="消す／出す"><option value="0"${p.on!==true?' selected':''}>を消す</option><option value="1"${p.on===true?' selected':''}>を出す</option></select></div>
   <p class="note" style="margin:0">消したNPCは、「出す」を使うまでずっと出てきません（マップを出入りしても同じ）。「出す」は、この命令で消したNPCと、「最初は出さない」にしたNPCを出します（出てくる条件も満たしている必要があります）。</p>`}
 // 試作版207：見た目を変える（途中で立ち絵・歩く姿・顔を差し替える。S.look[誰]={sprite,face,portrait}）。値 ''＝変えない、'-'＝最初の見た目に戻す
@@ -2385,7 +2386,7 @@ function evEntryHTML(ei,lp,p,pi,len){const k=p.kind||'msg',ref=`${ei}|${lp}|${pi
       <p class="note" style="margin:0">どれも終わったら、この選択肢の下の続きに進みます。キャンセルしたときは、いちばん下の選択肢を選んだことになります。</p>`}
   else if(k==='move'){/* 試作版289：今のマップのNPCだけ並べる。「この人」＝話しかけたNPC自身。前に選んだほかのマップのNPCは残す */const cm=edm(),op=n=>`<option value="${esc(String(n.id))}"${String(p.who)===String(n.id)?' selected':''}>${esc(n.name)}（${n.x}, ${n.y}）</option>`;
     const other=p.who&&p.who!=='player'&&p.who!=='self'&&!cm.npcs.some(n=>String(n.id)===String(p.who))?P.maps.flatMap(m=>m.npcs.filter(n=>String(n.id)===String(p.who)).map(n=>`<optgroup label="${esc(m.name)}（ほかのマップ）">${op(n)}</optgroup>`)).join(''):'';
-    const npcOpts=(cm.npcs.length?`<optgroup label="${esc(cm.name)}のNPC">${cm.npcs.map(op).join('')}</optgroup>`:'')+other;
+    const mv=cm.npcs.filter(n=>!n.prop||String(n.id)===String(p.who));/* 試作版299：置物は並べない */const npcOpts=(mv.length?`<optgroup label="${esc(cm.name)}のNPC">${mv.map(op).join('')}</optgroup>`:'')+other;
     body=`<div class="row"><select ${a('who')} aria-label="動かす人" style="flex:1"><option value="player"${p.who==='player'?' selected':''}>主人公</option><option value="self"${p.who==='self'?' selected':''}>この人（話しかけたNPC）</option>${npcOpts}</select>
       <select ${a('mode')} aria-label="動き方"><option value="route"${p.mode==='route'?' selected':''}>道順どおり歩く</option><option value="approach"${p.mode==='approach'?' selected':''}>主人公に近づく</option><option value="face"${p.mode==='face'?' selected':''}>向きを変える</option></select></div>
       ${p.mode!=='face'?`<label class="chk"><input type="checkbox" ${a('nowait')}${p.nowait?' checked':''}>待たずに次の命令へ（続けて置いた「動かす」と一緒に動く）</label>`:''}
