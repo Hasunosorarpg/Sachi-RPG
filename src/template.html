@@ -1362,7 +1362,7 @@ function renderBoxes(){const n=selNpc;if(!n)return;
 // label: 種類の名前 / msgLabel: 会話欄の見出し / fields: 種類ごとの設定項目 / talk: 話しかけたときの動き
 const NPC_TYPES={
   talk:{label:'会話のみ',msgLabel:'会話',fields:[],talk:(n,pages)=>say(pages.some(hasAny)?pages:['……'],backToField)},
-  battle:{label:'話しかけると戦闘',msgLabel:'戦闘前の会話',fields:['enemy','noFlee','winFlag','afterMsgs','winStay','beatMsgs'],
+  battle:{label:'話しかけると戦闘',msgLabel:'戦闘前の会話',fields:['enemy','enemy2','enemy3','noFlee','winFlag','afterMsgs','winStay','beatMsgs'],
     talk:(n,pages)=>{if((G.S.beat||[]).includes(n.id)){const b=(n.beatMsgs||[]).filter(hasAny);say(b.length?b:['……'],backToField);return} /* 試作版291：その場に残った負けたNPC */const e=P.enemies[+n.enemy]||P.enemies[0];if(!e){say(pages,backToField);return}G.evEndCmd=false;say(pages,()=>{if(G.evEndCmd){G.evEndCmd=false;return}closeAll();startBattle(e,n)})}},
   inn:{label:'宿屋（お金を払って全快）',msgLabel:'あいさつ（なしでもよい）',fields:['price','wake','innfx','sys'],talk:(n,pages)=>inn(n,pages),
     texts:{ask:['値段の案内','一晩 {値段} {単位}です。\n泊まっていかれますか？'],poor:['お金が足りないとき','おや、お代が足りないようですね。'],
@@ -1421,6 +1421,8 @@ function sysText(n,key,vars={}){n=liveNpc(n);G.spkN=n.sysWho?n:null;const t=(NPC
   const r=v.replace(/\{経験値\}/g,vars.exp??'').replace(/\{値段\}/g,vars.price??'').replace(/\{仲間\}/g,vars.ally??'').replace(/\{単位\}/g,curU()).replace(/\{品物\}/g,vars.item??'').replace(/\{状態\}/g,vars.st??'').replace(/\{数\}/g,vars.n??'').replace(/\{集める物\}/g,vars.coin??'');if(r)SYS_OUT.add(r);return r}
 // 設定項目ごとの、初期値と編集欄
 const NPC_FIELDS={
+  enemy2:{init:'',html:n=>`<label>一緒に出る敵2<select data-nf="enemy2" data-str="1"><option value="">なし</option>${P.enemies.map((e,i)=>`<option value="${i}"${n.enemy2!==''&&n.enemy2!=null&&+n.enemy2===i?' selected':''}>${esc(e.name)}</option>`).join('')}</select></label>`},
+  enemy3:{init:'',html:n=>`<label>一緒に出る敵3<select data-nf="enemy3" data-str="1"><option value="">なし</option>${P.enemies.map((e,i)=>`<option value="${i}"${n.enemy3!==''&&n.enemy3!=null&&+n.enemy3===i?' selected':''}>${esc(e.name)}</option>`).join('')}</select></label>`},
   enemy:{init:0,html:n=>`<label>戦う敵<select data-nf="enemy">${P.enemies.map((e,i)=>`<option value="${i}"${+n.enemy===i?' selected':''}>${esc(e.name)}</option>`).join('')}</select></label>`},
   noSell:{init:false,html:n=>`<label class="chk"><input type="checkbox" data-nf="noSell"${n.noSell?' checked':''}>買い取りをしない（自販機・屋台など。すぐ品物の一覧が出ます）</label>`},
   noBuy:{init:false,html:n=>`<label class="chk"><input type="checkbox" data-nf="noBuy"${n.noBuy?' checked':''}>品物を売らない（買取屋。すぐ売る物の一覧が出ます）</label>`},
@@ -1953,7 +1955,7 @@ $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
     shiftEnemyRefs(+d.endup+1,1);renderEnemy();save()}});
 // 敵の番号がずれたとき、NPCの「戦う敵」とイベントの「戦闘」を合わせる
 function shiftEnemyRefs(at,delta){const mv=v=>{v=+v;if(delta<0&&v===at)return 0;return v>=at?v+delta:v};
-  for(const n of P.maps.flatMap(m=>m.npcs)){if(n.enemy!=null)n.enemy=mv(n.enemy);for(const v of n.variants||[])if(v.enemy!=null)v.enemy=mv(v.enemy)}
+  for(const n of P.maps.flatMap(m=>m.npcs))for(const o of [n,...(n.variants||[])]){if(o.enemy!=null)o.enemy=mv(o.enemy);for(const k of ['enemy2','enemy3'])if(o[k]!==''&&o[k]!=null)o[k]=delta<0&&+o[k]===at?'':String(mv(o[k]))}
   for(const ev of P.events||[])for(const p of allEntries(ev.pages))if(p.kind==='battle')p.enemy=mv(p.enemy);
   for(const x of P.enemies||[])for(const k of x.skills||[])if(k.kind==='summon'&&k.sum!=null)k.sum=mv(k.sum);
   for(const st of P.stills||[])if(st.enemy!=null){if(delta<0&&+st.enemy===at)delete st.enemy;else st.enemy=mv(st.enemy)}}
@@ -3684,7 +3686,7 @@ function crumbleDraw(g,e,im,cx,by,dw,dh){const p=e._cr,cols=24,rows=Math.max(8,M
     if(t<=0){g.globalAlpha=1;g.drawImage(im,i*iw,j*ih,iw,ih,x0+i*bw,y0+j*bh,bw+.6,bh+.6);continue}
     g.globalAlpha=1-t;g.drawImage(im,i*iw,j*ih,iw,ih,x0+i*bw+(rn-.5)*t*36,y0+j*bh+t*t*60,bw*(1-t*.4),bh*(1-t*.4))}}
 function mkFoe(e){return{...e,hp:+e.hp,maxhp:+e.hp,st:[],_i:P.enemies.indexOf(e),gone:false,dead:false,fled:false}}
-function buildGroup(e,npc,cb,pool){const L=[e];if(e.imgMode!=='scene'){if(cb&&cb.extra)for(const x of cb.extra){if(x&&L.length<3&&x.imgMode!=='scene')L.push(x)}
+function buildGroup(e,npc,cb,pool){const L=[e];if(e.imgMode!=='scene'){const ex=cb&&cb.extra?cb.extra:npc?[npc.enemy2,npc.enemy3].filter(v=>v!==''&&v!=null).map(v=>P.enemies[+v]):null;/* 試作版294：戦闘NPCも敵2・3 */if(ex&&ex.length)for(const x of ex){if(x&&L.length<3&&x.imgMode!=='scene')L.push(x)}
     else if(!npc&&!cb){const cap=+((P.zoneMax||{})[G.encZone])||3,lo=Math.min(cap,Math.max(1,+e.gmin||1)),hi=Math.min(3,cap,Math.max(lo,+e.gmax||1)),n=lo+r(hi-lo+1);const mates=(pool||[]).filter(x=>x.imgMode!=='scene');
       while(L.length<n)L.push(e.mix&&mates.length&&r(2)===0?pickFreq(mates):e)}}
   const F=L.map(mkFoe),cnt={};F.forEach(f=>cnt[f.name]=(cnt[f.name]||0)+1);const seen={};F.forEach(f=>{if(cnt[f.name]>1){seen[f.name]=(seen[f.name]||0)+1;f.base=f.name;f.name+='ABC'[seen[f.name]-1]}});return F}
