@@ -3226,6 +3226,19 @@ const sayLines=(lines,done)=>{const pg=[];for(let i=0;i<lines.length;i+=3)pg.pus
 
 // ---- フィールドのメニュー（原作と同じ6つ）
 const FIELD_JA=['会話','状態','道具','特技','装備','調査','日記','称号','並び替え'],FIELD_KO=['대화','상태','도구','특기','장비','조사','일기','칭호','순서 변경'];
+// 試作版314：装備の詳しい情報（道具の「詳しく見る」）。種類・数値・属性・強化・特殊効果・合う特技・値段・説明
+function gearInfo(k,back){const S=G.S,el=$('#stat'),o=keyObj(k)||{},t=k[0],g=GEAR[t],rows=[];
+  const kindN={w:J('武器','무기'),a:J('防具','방어구'),c:J('装飾','장신구'),o:J('衣装','의상')}[t]||'';
+  if(t==='w'){const cat=o.cat||(k==='w0'?(P.wcats||[])[0]:'');rows.push([J('種類','종류'),kindN+(cat?`（${cat}）`:'')]);rows.push([J('攻撃力','공격력'),+o.pow||0]);if(o.elem)rows.push([J('属性','속성'),o.elem]);
+    if(o.sub)rows.push([J('補助武器','보조 무기'),J('できる','가능')]);}
+  else{rows.push([J('種類','종류'),kindN]);if(g&&g.stat)rows.push([g.statName,(t==='c'?'+':'')+(+o[g.stat]||0)])}
+  const pm=+o.plusMax||0;if(pm>0){const n=+((S.plus||{})[k])||0;rows.push([J('強化','강화'),`+${n} / ${pm}`])}
+  const fx=(o.fx||[]).map(fxText).filter(Boolean);fx.forEach((x,i)=>rows.push([i?'':J('特殊効果','특수 효과'),x]));
+  if(t==='w'){const cat=o.cat||(k==='w0'?(P.wcats||[])[0]:''),fit=cat?P.skills.filter(s=>(s.cats||[]).includes(cat)).map(s=>s.name):[];fit.forEach((x,i)=>rows.push([i?'':J('合う特技','맞는 특기'),x]))}
+  if(+o.price>0)rows.push([J('値段','가격'),`${+o.price} ${curU()}`]);
+  const d=String(o.desc||'');$('#desc').hidden=true;
+  el.classList.remove('pic','dy');el.innerHTML=`<span class="st">${esc(o.name||'')}${isEq(k)?J('（装備中）','(장비 중)'):''}</span>`+rows.map(([a,b])=>`<span>${esc(a)}</span><span class="v">${esc(String(b))}</span>`).join('')+(d?`<span style="grid-column:1/-1;margin-top:.3em;color:var(--dim,#bbb);white-space:normal">${esc(d)}</span>`:'');el.hidden=false;fitText(el,true);
+  const close=()=>{el.hidden=true;pop();back()};const w={el,key(x){if(x==='ok'||x==='cancel')close()}};el.onclick=()=>{if(top()===w)close()};ui.stack.push(w)}
 function diaryMenu(){const S=G.S,el=$('#stat');
   const qs=(P.quests||[]).map(q=>({q,st:questState(q)})).filter(x=>x.st.i>=0),act=qs.filter(x=>!x.st.done),dn=qs.filter(x=>x.st.done);
   const qh=x=>`<div class="q"><b class="${x.st.done?'dn':''}">${x.st.done?'✔ ':'◆ '}${esc(x.q.name)}</b><p>${esc(fill(x.st.stage.text||''))}</p></div>`;
@@ -3410,7 +3423,8 @@ function items(inBattle,start=0){const S=G.S;
       const wrap=f=>()=>{const r=f();G.bUsed=k;const L=hk?bLines('item'):[];G.bUsed=null;return[r,...L]};
       if(partyActors().length>1){const me=G.S;pickActor(ta=>{G.S=me;act(wrap(()=>useItemOn(k,ta)),ta)},()=>{G.S=me;items(true)});return}act(wrap(()=>useItem(k)));return}
     const gr=isGear(k),g=gr&&GEAR[k[0]],wi=gr?+k.slice(1):-1;
-    menu($('#sub'),gr?[{t:isEq(k)?J('外す','해제한다'):J('装備する','장비한다')},{t:J('捨てる','버린다')}]:[{t:J('使う','사용한다')},{t:J('捨てる','버린다')}],c=>{
+    menu($('#sub'),gr?[{t:isEq(k)?J('外す','해제한다'):J('装備する','장비한다')},{t:J('捨てる','버린다')},{t:J('詳しく見る','자세히 보기')}]:[{t:J('使う','사용한다')},{t:J('捨てる','버린다')}],c=>{
+      if(gr&&c===2){gearInfo(k,again);return}
       if(c===0){if(gr){S[g.eq]=isEq(k)?0:wi;say([S[g.eq]?J(`${name}を身につけた。`,`${ku(name)} 장비했다.`):J(`${name}を外した。`,`${ku(name)} 해제했다.`)],again);return}
         if(!+keyObj(k).kind){say([J(`${name}を使ってみた。\nしかし、何も起こらなかった。`,`${ku(name)} 사용해 보았다.\n그러나 아무 일도 일어나지 않았다.`)],again);return}
         if(+keyObj(k).kind===6){showMapItem(keyObj(k));return}
