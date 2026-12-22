@@ -3231,7 +3231,7 @@ function orderMenu(){const L=()=>partyActors();if(L().length<=1){say([J('ひと�
   const first=()=>menu($('#sub'),L().map(a=>({t:a.name})),i=>{const A=L(),a=A[i];menu($('#sub'),A.map((b,j)=>({t:(j===i?'＊':'　')+b.name})),j=>{const H=heroS(),o=H.order;[o[i],o[j]]=[o[j],o[i]];pop();pop();hud();first()},()=>{pop()})},()=>{pop();closeAll();hud();fieldMenu()});first()}
 function fieldMenu(){restoreHero();G.mode='menu';const FIELD=KO()?FIELD_KO:FIELD_JA,FL=recipesAt('').length?[...FIELD,craftLabel()]:FIELD;
   menu($('#menu'),FL.map(t=>({t})),i=>{if(i===9){craftMenu('',()=>fieldMenu());return}
-    if(i===0)talk();else if(i===1)pickActor(a=>{G.S=a;status()});else if(i===2)items(false);else if(i===3)pickActor(a=>{G.S=a;skillsField()},null,{alive:true});else if(i===4)pickActor(a=>{G.S=a;equip()});else if(i===5)search();else if(i===6)diaryMenu();else if(i===7)titleMenu();else if(i===8)orderMenu()},
+    if(i===0){closeAll();talk()}else if(i===1)pickActor(a=>{G.S=a;status()});else if(i===2)items(false);else if(i===3)pickActor(a=>{G.S=a;skillsField()},null,{alive:true});else if(i===4)pickActor(a=>{G.S=a;equip()});else if(i===5){closeAll();search()}else if(i===6)diaryMenu();else if(i===7)titleMenu();else if(i===8)orderMenu()},
     ()=>{pop();G.mode='walk'})}
 function backToField(){restoreHero();closeAll();hud();G.spkN=null}
 const RT_A={U:'↑',D:'↓',L:'←',R:'→',W:'休'};
