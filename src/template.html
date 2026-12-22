@@ -1398,10 +1398,10 @@ const NPC_TYPES={
       done:['交換した後','さあ、どうぞ！'],poor:['足りないとき','{集める物}が足りないようですね。'],none:['景品がないとき','いまは交換できる景品がありません。'],
       have:['もう持っている武器のとき','それはもうお持ちですね。'],full:['99個持っているとき','それ以上は持ちきれませんね。'],bagfull:['持ち物がいっぱいのとき','おや、持ち物がいっぱいのようですね。'],
       bye:['帰るとき','また集めてきてくださいね。']}},
-  teach:{label:'道場・師匠（お金を払って調合のレシピや特技を教わる）',msgLabel:'あいさつ（なしでもよい）',fields:['lessons','sys'],talk:(n,pages)=>teach(n,pages),
+  teach:{label:'道場・師匠（お金を払って調合のレシピや特技を教わる）',msgLabel:'あいさつ（なしでもよい）',fields:['lessons','masterFlag','sys'],talk:(n,pages)=>teach(n,pages),
     texts:{menu:['教えるものを聞く','何を学びたい？'],ask:['教える確認','{名前}を {値段} で教えよう。\n学ぶか？'],learned:['教えた後','{名前}を身につけた！'],poor:['お金が足りないとき','金が足りないようだな。'],
       have:['もう覚えているとき','それはもう教えたはずだ。'],needLv:['調合の腕が足りないとき','まだ腕が足りないな。\n（{調合}レベル{レベル}が必要）'],notYet:['条件が足りないとき','それはまだ教えられない。'],
-      empty:['教えるものがないとき','今は教えられることはないな。'],bye:['帰るとき','また来るといい。']}},
+      empty:['教えるものがないとき','今は教えられることはないな。'],master:['全部教えたとき（免許皆伝）','もう教えることは何もない。\n免許皆伝だ！'],bye:['帰るとき','また来るといい。']}},
   shop:{label:'店（品物の売り買い）',msgLabel:'あいさつ（なしでもよい）',fields:['goods','noSell','noBuy','sellRate','sellVar','sys'],talk:(n,pages)=>shop(n,pages),
     texts:{menu:['用件を聞く','ご用件は？'],buyList:['買う品物を聞く','どれになさいますか？'],buyAsk:['買う確認','{品物}は {値段} です。\n買いますか？'],
       bought:['買った後','毎度ありがとうございます！'],poor:['お金が足りないとき','おや、お金が足りないようですね。'],have:['もう持っている武器のとき','それはもうお持ちですね。'],
@@ -1454,6 +1454,7 @@ const NPC_FIELDS={
   sellVar:{init:'',html:n=>`<label>売った金額を足す変数（店や町の繁栄に）<select data-nf="sellVar" data-str="1"><option value="">なし</option>${(P.vars||[]).filter(v=>!v.auto).map(v=>`<option value="${esc(v.id)}"${n.sellVar===v.id?' selected':''}>${esc(v.name)}</option>`).join('')}</select></label><p class="note" style="margin:0">売るたびに、受け取ったお金をこの変数に足します。変数は「データベース→変数」で作ります（例：「カナザワ:売上」）。町の発展の「必要な実績」や、条件の「変数が〇以上」に使えます。</p>`},
   tvShow:{init:true,html:n=>`<label class="chk"><input type="checkbox" data-nf="tvShow"${n.tvShow!==false?' checked':''}>待っている仲間を、このマップの中で歩かせる（話しかけると連れていける）</label>`},
   noFlee:{init:false,html:n=>`<label class="chk"><input type="checkbox" data-nf="noFlee"${n.noFlee?' checked':''}>逃げられない（ボス戦）</label>`},
+  masterFlag:{init:'',html:n=>`<label>免許皆伝（全部覚えた）でONにするフラグ<select data-nf="masterFlag" data-str="1">${flagOpts(n.masterFlag||'','なし')}</select></label><p class="note" style="margin:0">教えるものを全部覚えると、一覧を出さずに「免許皆伝」の言葉だけになります。</p>`},
   winFlag:{init:'',html:n=>`<label>勝ったらONにするフラグ<select data-nf="winFlag" data-str="1">${flagOpts(n.winFlag||'','なし')}</select></label>`},
   winStay:{init:'',html:n=>`<label>勝ったあと<select data-nf="winStay" data-str="1">${[['','すぐ消える'],['after','勝った後の会話のあとに消える'],['stay','その場に残る（もう戦わない）']].map(([v,l])=>`<option value="${v}"${(n.winStay||'')===v?' selected':''}>${l}</option>`).join('')}</select></label>`},
   beatMsgs:{init:[],html:n=>n.winStay==='stay'?`<div><span class="blabel">倒したあとに話しかけたときの会話</span><div class="boxes" data-field="beatMsgs"></div>${boxAddRow('beatMsgs')}</div>`:''},
@@ -3497,7 +3498,8 @@ function teach(n,pages){const S=G.S,el=$('#hud');S.rcp=S.rcp||[];let li=0;
   const gold=()=>{el.innerHTML=J(`<span>お金</span><span>${S.gold}</span>`,`<span>돈</span><span>${S.gold}</span>`)};const fresh=()=>{closeAll();gold();G.mode='menu'};
   const L=(n.lessons||[]).map(z=>{if(z.k==='s'){const k=P.skills[+z.id];return k?{...z,name:k.name,known:()=>(S.skills||[]).includes(+z.id)}:null}const r=(P.recipes||[]).find(x=>x.id===z.id);return r?{...z,name:keyName(r.out)+J('の作り方','의 제조법'),known:()=>S.rcp.includes(r.id)}:null}).filter(Boolean);
   const bye=()=>{fresh();say([sysText(n,'bye')],backToField)};
-  const list=()=>{fresh();if(!L.length){say([sysText(n,'empty')],backToField);return}noteShow(sysText(n,'menu'));
+  const done=()=>L.length&&L.every(z=>z.known()),master=()=>{if(n.masterFlag)setFlag(n.masterFlag,true);fresh();say([sysText(n,'master')],backToField)};
+  const list=()=>{fresh();if(!L.length){say([sysText(n,'empty')],backToField);return}if(done()){master();return}noteShow(sysText(n,'menu'));
     menu($('#sub'),L.map(z=>({t:`${z.known()?'＊':''}${z.name}　${+z.price||0}`})),j=>{li=j;const z=L[j];fresh();
       if(z.known()){say([sysText(n,'have')],list);return}
       if(z.flag&&!(S.flags||[]).includes(z.flag)){say([sysText(n,'notYet')],list);return}
