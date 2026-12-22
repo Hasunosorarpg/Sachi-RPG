@@ -653,7 +653,12 @@ function keyedPart(i,mode){const k=i+':'+mode;if(AUTO_KEYED.has(k))return AUTO_K
 const autoZ=c=>+((P.tiles[c]||{}).auto||{}).z||0;
 let BG_T=null;const BG_IMG={};
 const isKeep=v=>v!=null&&!!(P.tiles[v]&&P.tiles[v].autoKeep);
+// 試作版295：下地「周りの床に合わせる」。上下左右のタイルの地面でいちばん多いもの（同じなら下・左・右・上の順）を下に敷く。透明な背景の家具を1枚で済ませる
+function underAutoImg(t,get){let best=null,bc=0;const cnt=new Map();for(const [dx,dy] of [[0,1],[-1,0],[1,0],[0,-1]]){const v=get(dx,dy);if(v==null||v<0||(BG_T!=null&&v===BG_T))continue;const tv=P.tiles[v];if(!tv||tv.underAuto)continue;
+    let g=tv.gnd!=null&&tv.gnd!==''?+tv.gnd:(tv.under!=null&&tv.under!==''?+tv.under:v);const ag=AUTO_OF.get(g);if(ag!=null)g=ag;const n=(cnt.get(g)||0)+1;cnt.set(g,n);if(n>bc){bc=n;best=g}}
+  if(best==null||!TC[best]||!TC[t])return null;const key='u'+t+'|'+best;let cv=AUTO_CACHE.get(key);if(cv)return cv;cv=document.createElement('canvas');cv.width=cv.height=T;const g=cv.getContext('2d');g.drawImage(TC[best].base||TC[best],0,0,T,T);g.drawImage(TC[t].base||TC[t],0,0,T,T);cv._key=key;AUTO_CACHE.set(key,cv);return cv}
 function autoImg(t,get,depth=0){if(!AUTO_OF)autoIndex();let c=AUTO_OF.get(t);
+ {const tt=P.tiles[t];if(tt&&tt.underAuto&&c==null&&!(tt.autoKeep&&[[0,-1],[0,1],[-1,0],[1,0]].some(([dx,dy])=>{const v=get(dx,dy);return v!=null&&!isKeep(v)&&AUTO_OF.get(v)!=null})))return underAutoImg(t,get)}
  // 試作版287：「この絵のまま」は仲間に入れなくても効く。下には、上下左右のオートタイルのうちいちばん高い地形を描く（なければ自分の絵だけ）
  if(isKeep(t)&&t!==c){let gc=c;if(gc==null){let bz=-99;for(const [dx,dy] of [[0,-1],[0,1],[-1,0],[1,0]]){const v=get(dx,dy);if(v==null||isKeep(v))continue;const g=AUTO_OF.get(v);if(g!=null&&autoZ(g)>bz){bz=autoZ(g);gc=g}}}if(gc==null)return null;c=gc}
  if(c==null)return null;if(t!==c&&isKeep(t)){ // 試作版282：「この絵のまま」は、真ん中のタイルとして描いた姿（岸も含む）の上に自分の絵を重ねる。透明な所から下が見える（橋・蓮）。不透明な壁はそのまま
@@ -2214,7 +2219,7 @@ function renderTiles(){const G2=$('#tileGrid');if(!G2)return;if(tileSel>=P.tiles
       <label>一緒に手に入る物<div class="row" style="gap:6px"><select data-tf="sget" style="flex:1"><option value="">なし</option><option value="gold"${s2.get==='gold'?' selected':''}>お金</option>${goodsList().map(g=>`<option value="${g.key}"${s2.get===g.key?' selected':''}>${esc(g.name)}</option>`).join('')}</select>${s2.get?`<input type="number" data-tf="sn" min="1" max="9999" value="${+s2.n||1}" style="width:5em" aria-label="数">`:''}</div></label>`:''}
       ${t.img?`<label>絵の大きさ <b id="tscV">${+t.scale||100}%</b><input type="range" min="30" max="200" step="5" data-tsc="scale" value="${+t.scale||100}"></label>
       <label>絵の高さ（＋で持ち上げる・－で下げる） <b id="tlfV">${+t.lift||0}</b><input type="range" min="-50" max="70" step="5" data-tsc="lift" value="${+t.lift||0}"></label>`:''}
-      ${t.img?`<label>下地（絵の透明な所に見えるタイル）<select data-tpk="1" data-tf="under"><option value="">なし（黒）</option>${P.tiles.map((u,j)=>j!==tileSel?`<option value="${j}"${String(t.under??'')===String(j)?' selected':''}>${j}：${esc(u.n)}</option>`:'').join('')}</select></label>
+      ${t.img?`<label>下地（絵の透明な所に見えるタイル）<select data-tpk="1" data-tf="under"><option value="">なし（黒）</option><option value="auto"${t.underAuto?' selected':''}>周りの床に合わせる（透明な背景の家具などを1枚で使い回す）</option>${P.tiles.map((u,j)=>j!==tileSel?`<option value="${j}"${String(t.under??'')===String(j)?' selected':''}>${j}：${esc(u.n)}</option>`:'').join('')}</select></label>
       <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-tf="hide"${t.hide?' checked':''} style="width:auto;flex:none">隠す（マップのパレットとタイルを選ぶ窓に出さない。消さないので、置いてあるマップはそのまま）</label>
       <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-tf="flip"${t.flip?' checked':''} style="width:auto;flex:none">絵を左右反転</label>
       <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-tf="top"${t.top?' checked':''} style="width:auto;flex:none">絵をキャラより上に描く（看板・枝など）</label>`:''}
@@ -2301,7 +2306,7 @@ $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!d.tf)re
   else if(d.tf==='cat'){x.cat=t.value;save();renderTiles();buildPalette();return}
   else if(d.tf==='autoKeep'){if(t.checked)x.autoKeep=true;else delete x.autoKeep;save();AUTO_CACHE.clear();drawMap();G.ver=-1;return}
   else if(d.tf==='flip'||d.tf==='top'){if(t.checked)x[d.tf]=true;else delete x[d.tf];save();buildTC().then(()=>{buildPalette();renderTiles();drawMap()});G.ver=-1;return}
-  else if(d.tf==='under'){x.under=t.value===''?null:+t.value;save();buildTC().then(()=>{buildPalette();renderTiles();drawMap()});return}
+  else if(d.tf==='under'){if(t.value==='auto'){x.under=null;x.underAuto=true}else{delete x.underAuto;x.under=t.value===''?null:+t.value}AUTO_CACHE.clear();save();buildTC().then(()=>{buildPalette();renderTiles();drawMap()});return}
   else if(d.tf==='bbg'||d.tf==='bbgN'){x[d.tf]=t.value;save();renderTiles();renderBbg();return}
   else if(d.tf==='sk'){if(t.value)x.search={to:0,msg:'調べてみた……\n何かが変わった！'};else delete x.search;renderTiles()}
   else if(d.tf==='ato'){if(t.value==='')delete x.anim;else x.anim={to:+t.value,ms:(x.anim&&x.anim.ms)||400};renderTiles()}else if(d.tf==='ams'){if(x.anim)x.anim.ms=Math.max(80,Math.min(3000,+t.value||400))}
