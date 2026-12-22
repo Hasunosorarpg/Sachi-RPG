@@ -1378,7 +1378,7 @@ function renderBoxes(){const n=selNpc;if(!n)return;
 // label: 種類の名前 / msgLabel: 会話欄の見出し / fields: 種類ごとの設定項目 / talk: 話しかけたときの動き
 const NPC_TYPES={
   talk:{label:'会話のみ',msgLabel:'会話',fields:[],talk:(n,pages)=>say(pages.some(hasAny)?pages:['……'],backToField)},
-  battle:{label:'話しかけると戦闘',msgLabel:'戦闘前の会話',fields:['enemy','enemy2','enemy3','noFlee','winFlag','afterMsgs','winStay','beatMsgs'],
+  battle:{label:'話しかけると戦闘',msgLabel:'戦闘前の会話',fields:['enemy','enemy2','enemy3','first','noFlee','winFlag','afterMsgs','winStay','beatMsgs'],
     talk:(n,pages)=>{if((G.S.beat||[]).includes(n.id)){const b=(n.beatMsgs||[]).filter(hasAny);say(b.length?b:['……'],backToField);return} /* 試作版291：その場に残った負けたNPC */const e=P.enemies[+n.enemy]||P.enemies[0];if(!e){say(pages,backToField);return}G.evEndCmd=false;say(pages,()=>{if(G.evEndCmd){G.evEndCmd=false;return}closeAll();startBattle(e,n)})}},
   inn:{label:'宿屋（お金を払って全快）',msgLabel:'あいさつ（なしでもよい）',fields:['price','wake','innfx','sys'],talk:(n,pages)=>inn(n,pages),
     texts:{ask:['値段の案内','一晩 {値段} {単位}です。\n泊まっていかれますか？'],poor:['お金が足りないとき','おや、お代が足りないようですね。'],
@@ -1437,6 +1437,7 @@ function sysText(n,key,vars={}){n=liveNpc(n);G.spkN=n.sysWho?n:null;const t=(NPC
   const r=v.replace(/\{経験値\}/g,vars.exp??'').replace(/\{値段\}/g,vars.price??'').replace(/\{仲間\}/g,vars.ally??'').replace(/\{単位\}/g,curU()).replace(/\{品物\}/g,vars.item??'').replace(/\{状態\}/g,vars.st??'').replace(/\{数\}/g,vars.n??'').replace(/\{集める物\}/g,vars.coin??'');if(r)SYS_OUT.add(r);return r}
 // 設定項目ごとの、初期値と編集欄
 const NPC_FIELDS={
+  first:{init:'',html:n=>`<label>始まり方<select data-nf="first" data-str="1">${[['','ふつう'],['pre','必ず先制攻撃する'],['amb','必ず奇襲される']].map(([v,l])=>`<option value="${v}"${(n.first||'')===v?' selected':''}>${l}</option>`).join('')}</select></label>`},
   enemy2:{init:'',html:n=>`<label>一緒に出る敵2<select data-nf="enemy2" data-str="1"><option value="">なし</option>${P.enemies.map((e,i)=>`<option value="${i}"${n.enemy2!==''&&n.enemy2!=null&&+n.enemy2===i?' selected':''}>${esc(e.name)}</option>`).join('')}</select></label>`},
   enemy3:{init:'',html:n=>`<label>一緒に出る敵3<select data-nf="enemy3" data-str="1"><option value="">なし</option>${P.enemies.map((e,i)=>`<option value="${i}"${n.enemy3!==''&&n.enemy3!=null&&+n.enemy3===i?' selected':''}>${esc(e.name)}</option>`).join('')}</select></label>`},
   enemy:{init:0,html:n=>`<label>戦う敵<select data-nf="enemy">${P.enemies.map((e,i)=>`<option value="${i}"${+n.enemy===i?' selected':''}>${esc(e.name)}</option>`).join('')}</select></label>`},
@@ -2403,7 +2404,7 @@ function evEntryHTML(ei,lp,p,pi,len){const k=p.kind||'msg',ref=`${ei}|${lp}|${pi
   else if(k==='bgm')body=bgmFields(a,p);
   else if(k==='end')body=`<label class="chk"><input type="checkbox" ${a('again')}${p.again?' checked':''}>「一度だけ」でも、次にまた起きるようにする（断ったときなど）</label>`;
   else if(k==='battle')body=`<div class="row" style="gap:6px"><select ${a('enemy')} aria-label="敵">${P.enemies.map((x,j)=>`<option value="${j}"${+p.enemy===j?' selected':''}>${esc(x.name)}</option>`).join('')}</select>${['enemy2','enemy3'].map(f=>`<select ${a(f)} aria-label="一緒に出る敵"><option value="">（なし）</option>${P.enemies.map((x,j)=>`<option value="${j}"${p[f]!==''&&p[f]!=null&&+p[f]===j?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`).join('')}</div>
-      <label class="chk"><input type="checkbox" ${a('loseOk')}${p.loseOk?' checked':''}>負けてもイベントを続ける（負けイベント）</label>`;
+      <label class="chk"><input type="checkbox" ${a('loseOk')}${p.loseOk?' checked':''}>負けてもイベントを続ける（負けイベント）</label><label class="chk">始まり方<select ${a('first')}>${[['','ふつう'],['pre','必ず先制攻撃する'],['amb','必ず奇襲される']].map(([v,l])=>`<option value="${v}"${(p.first||'')===v?' selected':''}>${l}</option>`).join('')}</select></label>`;
   else if(k==='give'||k==='take')body=`<div class="row"><select ${a('key')} aria-label="${k==='give'?'渡す物':'受け取る物'}" style="flex:1"><option value="gold"${p.key==='gold'?' selected':''}>お金</option>${goodsList().map(g=>`<option value="${g.key}"${p.key===g.key?' selected':''}>${esc(g.name)}</option>`).join('')}</select>
       <input type="number" min="1" ${a('n')} value="${+p.n||1}" aria-label="数" style="width:6em"></div>`;
   else if(k==='skill')body=`<select ${a('skill')} aria-label="特技">${P.skills.map((x,j)=>`<option value="${j}"${+p.skill===j?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`;
@@ -3718,7 +3719,7 @@ function buildGroup(e,npc,cb,pool){const L=[e];if(e.imgMode!=='scene'){const ex=
 const aliveFoes=()=>(G.EN||[]).filter(e=>e.hp>0&&!e.fled);
 function foesName(L){L=L||aliveFoes();if(L.length===1)return L[0].name;const b=L.map(e=>e.base||e.name);return b.every(x=>x===b[0])?J(`${b[0]}たち`,`${b[0]}들`):L.map(e=>e.name).join(J('と',', '))}
 function startBattle(e,npc,cb,pool){G.bcb=cb||null;const isBoss=!!((npc&&npc.noFlee)||(e&&e.boss));{const B=P.bgm||{},t=isBoss&&B.boss?B.boss:B.battle;if(t)playBgm(t)}/* 戦闘の曲がなければマップの曲のまま */$('#screen').classList.add('battle');ui.stack=[];['#menu','#sub','#stat','#msg'].forEach(x=>$(x).hidden=true);restoreHero();G.bq=[];G.ci=0;G.EN=buildGroup(e,npc,cb,pool);G.ENX=[];G.E=G.EN[0];G.bnpc=npc||null;G.mode='battle';G.bbgImg=curBbg();drawBattle();$('#bpic').hidden=false;battleIntro(isBoss||G.EN.some(x=>x&&x.boss));
-  G.gutsUsed=0;G.bturn=0;G.bfired=new Set();{const c=cntOf();c.battles=(+c.battles||0)+1}const BR=P.battleRules||{},rnd=!npc&&!cb,x=r(100),pp=Math.max(0,(+BR.pre||0)+fxSum('pre')),aa=fxHas('noamb')?0:+BR.amb||0;G.bfirst=rnd&&x<pp?'pre':rnd&&x<pp+aa?'amb':null;
+  G.gutsUsed=0;G.bturn=0;G.bfired=new Set();{const c=cntOf();c.battles=(+c.battles||0)+1}const BR=P.battleRules||{},rnd=!npc&&!cb,x=r(100),pp=Math.max(0,(+BR.pre||0)+fxSum('pre')),aa=fxHas('noamb')?0:+BR.amb||0;G.bfirst=rnd&&x<pp?'pre':rnd&&x<pp+aa?'amb':null;{const f=(cb&&cb.first)||(npc&&npc.first)||'';if(f==='pre'||f==='amb')G.bfirst=f} /* 試作版302：イベント・NPCで始まり方を決める */
   const ap=G.EN.length>1&&G.EN.every(x=>x.base===G.EN[0].base&&x.base)?J(`${G.EN[0].base}が${G.EN.length}体現れた！`,`${G.EN[0].base} ${G.EN.length}마리가 나타났다!`):J(`${foesName(G.EN)}が現れた！`,`${ki(foesName(G.EN))} 나타났다!`);
   if(G.bfirst==='pre')say([ap,...bLines('start'),{text:J(`${foesName()}はまだこちらに気づいていない！\n先制攻撃のチャンスだ！`,`${ke(foesName())} 아직 이쪽을 눈치채지 못했다!\n선제공격의 기회다!`),se:'get'}],battleMenu);
   else if(G.bfirst==='amb'){G.bfirst=null;say([ap,...bLines('start'),{text:J(`不意を突かれた！\n${foesName()}が先に襲いかかってきた！`,`기습을 당했다!\n${ki(foesName())} 먼저 덮쳐 왔다!`),se:'buzzer'}],()=>{const out=[];foesAct(out);turnEnd(out)})}
@@ -4055,7 +4056,7 @@ function runEvent(ev,after){const S=G.S;let stopped=false;G.inEv=true;closeAll()
       if(p.kind==='se'||p.kind==='flag'||p.kind==='npc'||p.kind==='tint'||p.kind==='tod'||p.kind==='read'||p.kind==='town'||p.kind==='craft'){execCmd(p,next);return}
       if(p.kind==='fame'||p.kind==='vset'||p.kind==='title'||p.kind==='diary'||p.kind==='party'||p.kind==='look'||p.kind==='stat'){showBg();execCmd(p,next);return}
       if(p.kind==='warp'){closeAll();$('#evbg').hidden=true;warpTo(p,()=>{showBg();next()});return}
-      if(p.kind==='battle'){const e=P.enemies[+p.enemy];if(!e){next();return}closeAll();startBattle(e,null,{loseOk:!!p.loseOk,win:next,lose:next,extra:[p.enemy2,p.enemy3].filter(v=>v!==''&&v!=null).map(v=>P.enemies[+v]).filter(Boolean)});return}
+      if(p.kind==='battle'){const e=P.enemies[+p.enemy];if(!e){next();return}closeAll();startBattle(e,null,{loseOk:!!p.loseOk,first:p.first||'',win:next,lose:next,extra:[p.enemy2,p.enemy3].filter(v=>v!==''&&v!=null).map(v=>P.enemies[+v]).filter(Boolean)});return}
       next()};
     next()};
   showBg();runList(ev.pages||[],()=>finish(true),true)}
