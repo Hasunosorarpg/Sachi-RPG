@@ -331,6 +331,8 @@ td input[type=color]{min-width:48px;padding:2px}
         <div id="tmvBar" class="row"><span id="tmvName" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><button data-tmv="-1" aria-label="前へ">◀</button><button data-tmv="1" aria-label="後ろへ">▶</button></div>
         <div class="tgrid" id="tileGrid"></div>
         <label style="margin-top:8px;display:grid;gap:2px;font-size:14px;color:var(--dim)">カテゴリー（「、」で区切る。タイルごとに下の詳細で選ぶ）<input id="tileCats" data-tcats="1"></label>
+        <p class="note" style="margin:0">名前を書き換える（同じ位置の名前を変える）と、そのカテゴリーのタイルもいっしょに新しい名前へ移ります。</p>
+        <div class="row" id="tcMoveRow" style="gap:6px;flex-wrap:wrap;align-items:center;font-size:14px"></div>
         <div class="row" style="margin-top:10px"><label class="row" style="gap:6px"><span class="note" style="margin:0">画像からタイルを追加（複数選べます）</span><input type="file" id="tileFile" accept="image/*" multiple></label></div>
         <p class="note">一覧からタイルを選ぶと、下で詳しく設定できます。画像は真ん中を正方形に切り取って64×64にします。</p><div id="tgHid" class="row" style="gap:6px;flex-wrap:wrap;margin:4px 0"></div></div>
       <div class="win" id="tileDetail"></div>
@@ -2206,7 +2208,7 @@ const TCURL=new WeakMap();const tcUrl=c=>{if(!c)return'';let u=TCURL.get(c);if(!
 function renderTiles(){const G2=$('#tileGrid');if(!G2)return;if(tileSel>=P.tiles.length)tileSel=0;
   catRow($('#tgCats'),tgCat,v=>{tgCat=v;renderTiles()});
   // 試作版273：隠したタイルを戻すボタン（オートタイルの部品・仲間でない物だけ／全部）
-  {if(!AUTO_OF)autoIndex();const H=(P.tiles||[]).map((t,i)=>t&&t.hide?i:null).filter(i=>i!=null),loose=H.filter(i=>!AUTO_OF.has(i));const el=$('#tgHid');if(el)el.innerHTML=H.length?`${loose.length?`<button type="button" data-unhide="loose">オートタイルに使っていない隠したタイルを戻す（${loose.length}枚）</button>`:''}<button type="button" data-unhide="all">隠したタイルを全部戻す（${H.length}枚）</button>`:''}if($('#tileCats')&&document.activeElement!==$('#tileCats'))$('#tileCats').value=(P.tileCats||[]).join('、');
+  {if(!AUTO_OF)autoIndex();const H=(P.tiles||[]).map((t,i)=>t&&t.hide?i:null).filter(i=>i!=null),loose=H.filter(i=>!AUTO_OF.has(i));const el=$('#tgHid');if(el)el.innerHTML=H.length?`${loose.length?`<button type="button" data-unhide="loose">オートタイルに使っていない隠したタイルを戻す（${loose.length}枚）</button>`:''}<button type="button" data-unhide="all">隠したタイルを全部戻す（${H.length}枚）</button>`:''}if($('#tileCats')&&document.activeElement!==$('#tileCats'))$('#tileCats').value=(P.tileCats||[]).join('、');{const r=$('#tcMoveRow');if(r){const o=c=>`<option value="${esc(c)}">${c?esc(c):'未分類'}</option>`,L=['',...(P.tileCats||[])];r.innerHTML=`<select id="tcFrom" aria-label="移すもと">${L.map(o).join('')}</select>のタイルを全部<select id="tcTo" aria-label="移す先">${L.map(o).join('')}</select>へ<button type="button" id="tcMove">移す</button>`}}
   G2.innerHTML=tileOrder().map(i=>[P.tiles[i],i]).map(([t,i])=>`<button data-tsel="${i}"${inCat(t,tgCat)?'':' hidden'}${t.hide?' style="opacity:.45"':''} class="${t.w?'':'nw'}" aria-pressed="${i===tileSel}" title="${esc(t.n)}" aria-label="${i} ${esc(t.n)}"><img alt="" src="${tcUrl(TC[i])}"><span>${i}</span></button>`).join('');
   {const tb=P.tiles[tileSel];$('#tmvName').textContent=tb?`並べ替え：${tileSel}：${tb.n}`:'';const nav=document.querySelector('.dbtabs');if(nav)document.documentElement.style.setProperty('--dbtabsH',nav.offsetHeight+'px')}
   const t=P.tiles[tileSel];if(!t){$('#tileDetail').innerHTML='';return}const s2=t.search||null,u=tileUses(tileSel);
@@ -2331,7 +2333,11 @@ let tscT=0;$('#data').addEventListener('input',e=>{const t=e.target;if(!t.datase
   tscT=setTimeout(async()=>{TC[tileSel]=await tileCanvas(x);const im=$('#tileDetail img');if(im)im.src=TC[tileSel].toDataURL();buildPalette();drawMap();G.ver=-1;
     for(let j=0;j<P.tiles.length;j++)if(+P.tiles[j].under===tileSel&&j!==tileSel)TC[j]=await tileCanvas(P.tiles[j])},60)});
 $('#data').addEventListener('change',e=>{if(e.target.dataset.tsc)renderTiles()});
-$('#data').addEventListener('change',e=>{if(!e.target.dataset.tcats)return;P.tileCats=[...new Set(e.target.value.split(/[,、，]+/).map(x=>x.trim()).filter(Boolean))];save();renderTiles();buildPalette()});
+$('#data').addEventListener('change',e=>{if(!e.target.dataset.tcats)return;const old=(P.tileCats||[]).slice(),nw=[...new Set(e.target.value.split(/[,、，]+/).map(x=>x.trim()).filter(Boolean))];
+  // 試作版297：同じ位置の名前が変わったら改名とみなし、そのカテゴリーのタイルも移す（数が同じときだけ）
+  if(old.length===nw.length)old.forEach((c,i)=>{const n=nw[i];if(c!==n&&!old.includes(n))for(const t of P.tiles)if(t&&t.cat===c)t.cat=n});
+  P.tileCats=nw;save();renderTiles();buildPalette()});
+$('#data').addEventListener('click',e=>{if(e.target.id!=='tcMove')return;const f=$('#tcFrom').value,t=$('#tcTo').value;if(f===t)return;let n=0;for(const x of P.tiles){if(!x)continue;const inF=f===''?!x.cat||!(P.tileCats||[]).includes(x.cat):x.cat===f;if(inF){if(t)x.cat=t;else delete x.cat;n++}}save();renderTiles();buildPalette();e.target.textContent=`${n}枚移しました`;setTimeout(()=>{const b=$('#tcMove');if(b)b.textContent='移す'},1500)});
 $('#tileImgFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const src=await tileImage(f);if(!src)return;const t=P.tiles[tileSel];if(t.img)dropAsset(t.img);t.img=putAsset(src);save();refreshTile(tileSel)};
 $('#data').addEventListener('click',e=>{const b=e.target.closest('button[data-bbgdel]');if(!b)return;const id=b.dataset.bbgdel,x=bbgById(id);if(!x)return;
   if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='本当に消す？';return}
