@@ -2357,8 +2357,10 @@ function evEntryHTML(ei,lp,p,pi,len){const k=p.kind||'msg',ref=`${ei}|${lp}|${pi
       ${(+p.n||2)>=3?`<div class="br no"><span class="blabel">「${esc(p.c3L||'選択肢3')}」を選んだとき</span>${evListHTML(ei,sub('c3'))}</div>`:''}
       ${(+p.n||2)>=4?`<div class="br no"><span class="blabel">「${esc(p.c4L||'選択肢4')}」を選んだとき</span>${evListHTML(ei,sub('c4'))}</div>`:''}
       <p class="note" style="margin:0">どれも終わったら、この選択肢の下の続きに進みます。キャンセルしたときは、いちばん下の選択肢を選んだことになります。</p>`}
-  else if(k==='move'){const npcOpts=P.maps.map(m=>m.npcs.length?`<optgroup label="${esc(m.name)}">${m.npcs.map(n=>`<option value="${esc(String(n.id))}"${String(p.who)===String(n.id)?' selected':''}>${esc(n.name)}（${n.x}, ${n.y}）</option>`).join('')}</optgroup>`:'').join('');
-    body=`<div class="row"><select ${a('who')} aria-label="動かす人" style="flex:1"><option value="player"${p.who==='player'?' selected':''}>主人公</option>${npcOpts}</select>
+  else if(k==='move'){/* 試作版289：今のマップのNPCだけ並べる。「この人」＝話しかけたNPC自身。前に選んだほかのマップのNPCは残す */const cm=edm(),op=n=>`<option value="${esc(String(n.id))}"${String(p.who)===String(n.id)?' selected':''}>${esc(n.name)}（${n.x}, ${n.y}）</option>`;
+    const other=p.who&&p.who!=='player'&&p.who!=='self'&&!cm.npcs.some(n=>String(n.id)===String(p.who))?P.maps.flatMap(m=>m.npcs.filter(n=>String(n.id)===String(p.who)).map(n=>`<optgroup label="${esc(m.name)}（ほかのマップ）">${op(n)}</optgroup>`)).join(''):'';
+    const npcOpts=(cm.npcs.length?`<optgroup label="${esc(cm.name)}のNPC">${cm.npcs.map(op).join('')}</optgroup>`:'')+other;
+    body=`<div class="row"><select ${a('who')} aria-label="動かす人" style="flex:1"><option value="player"${p.who==='player'?' selected':''}>主人公</option><option value="self"${p.who==='self'?' selected':''}>この人（話しかけたNPC）</option>${npcOpts}</select>
       <select ${a('mode')} aria-label="動き方"><option value="route"${p.mode==='route'?' selected':''}>道順どおり歩く</option><option value="approach"${p.mode==='approach'?' selected':''}>主人公に近づく</option><option value="face"${p.mode==='face'?' selected':''}>向きを変える</option></select></div>
       ${p.mode==='route'?`<div class="row"><input ${a('route')} value="${esc(p.route||'')}" aria-label="道順" placeholder="下のボタンで道順を入れる" style="flex:1;min-width:6em;letter-spacing:.15em">${['↑','↓','←','→'].map(c=>`<button type="button" data-eroute="${ref}|${c}" aria-label="${c}">${c}</button>`).join('')}<button type="button" data-eroute="${ref}|⌫" aria-label="1つ消す">⌫</button></div>`:''}
       ${p.mode==='face'?`<select ${a('dir')} aria-label="向き"><option value="player"${p.dir==='player'?' selected':''}>主人公の方</option>${['下（正面）','左','右','上（後ろ）'].map((l,j)=>`<option value="${j}"${String(p.dir)===String(j)?' selected':''}>${l}</option>`).join('')}</select>`:''}
@@ -3894,7 +3896,7 @@ function scriptTick(dt){const sc=G.script,S=G.S;let busy=false;
     if(m.route.length){d=m.route.shift();if(!step(e,d))e.dir=d;busy=true}}
   if(!busy){const cb=sc.done;G.script=null;cb()}}
 const ROUTE={'↓':0,'←':1,'→':2,'↑':3};
-function moveCmd(p,next){const S=G.S;const ent=p.who==='player'?S:G.npcs.find(n=>String(n.id)===String(p.who));if(!ent){next();return}
+function moveCmd(p,next){const S=G.S;const wid=p.who==='self'?G.talkN:p.who;const ent=p.who==='player'?S:(wid==null?null:G.npcs.find(n=>String(n.id)===String(wid)));if(!ent){next();return}
   if(p.mode==='face'){ent.dir=p.dir==='player'&&ent!==S?(S.x>ent.x?2:S.x<ent.x?1:S.y>ent.y?0:3):+p.dir||0;next();return}
   G.held=-1;G.script={movers:[{ent,mode:p.mode==='approach'?'approach':'route',route:[...String(p.route||'')].map(c=>ROUTE[c]).filter(v=>v!=null),steps:0}],done:()=>setTimeout(next,120)}}
 // ---- 画面の効果：暗くする／元に戻す／白く光る／揺れる／待つ
