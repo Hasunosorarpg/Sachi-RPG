@@ -3299,7 +3299,7 @@ function talkTo(n){const S=G.S;if(n&&n.guest){if(!n.mv)n.dir=[3,2,1,0][S.dir];gu
   // 条件つきの会話：上から順に調べ、合った最初のものを使う
   const doneKey=v=>`np:${n.id}:${v.id}`;
   cntOf().talk[n.id]=(+cntOf().talk[n.id]||0)+1;
-  const v=(n.variants||[]).find(v=>v.cond&&(v.cond.flag||v.cond.item||v.cond.fame||v.cond.var||v.cond.title||v.cond.ally)&&condOK(v.cond)&&!(v.once&&G.S.done.includes(doneKey(v))));
+  const v=(n.variants||[]).find(v=>v.cond&&condVal(v.cond)&&condOK(v.cond)&&!(v.once&&G.S.done.includes(doneKey(v))));
   if(!v){(NPC_TYPES[n.type]||NPC_TYPES.talk).talk(n,n.msgs||[]);return}
   if(v.once)G.S.done.push(doneKey(v));
   // パターンの種類と設定で、そのときだけのNPCとして動かす（名前・見た目・位置は本体のまま）
