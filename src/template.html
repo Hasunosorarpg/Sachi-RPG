@@ -412,7 +412,7 @@ td input[type=color]{min-width:48px;padding:2px}
     </div>
     <div class="dbg" data-g="art" hidden>
       <div class="win"><h2>スチル</h2><input id="stQ" type="search" placeholder="名前で探す" aria-label="スチルを探す" style="margin-bottom:6px"><div id="stTabs" class="row" style="gap:4px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;margin-bottom:6px"></div><datalist id="stCatDl"></datalist><div class="stgal" id="stillList"></div><div id="stillEdit"></div>
-        <div class="row" style="margin-top:10px"><label class="row" style="gap:6px"><span class="note" style="margin:0">スチルの画像を追加</span><input type="file" id="stillFile" accept="image/*"></label><button id="stillEnemy">敵の絵からスチルを作る</button></div>
+        <div class="row" style="margin-top:10px"><label class="row" style="gap:6px"><span class="note" style="margin:0">スチルの画像を追加</span><input type="file" id="stillFile" accept="image/*"></label><input type="file" id="stillRepl" accept="image/*" hidden><button id="stillEnemy">敵の絵からスチルを作る</button></div>
         <p class="note">スチルは、イベントの会話とカットイン、戦闘での特技のカットインに使います。<br>「絵」を「敵：〇〇」にすると、その敵の今の絵をそのまま使います（敵の絵を替えればスチルも変わります。大きさ・高さの調整も同じ）。<br>「背景」を選ぶと、戦闘の背景（このページの下の「戦闘の背景」で追加）の上に絵を重ねます。背景つきのスチルは横2：縦1で表示します。背景なしの画像スチルは今まで通りです。</p></div>
       <div class="win"><h2>顔グラフィック</h2>
       <div class="faces" id="faceList"></div>
@@ -2591,7 +2591,7 @@ function renderEvents(){const L=$('#evList');if(!L)return;
     <label class="u">出し方<select data-stfull="${esc(s.id)}"><option value=""${s.full?'':' selected'}>枠の中（スチル）</option><option value="1"${s.full?' selected':''}>画面いっぱい（会話の窓は半透明）</option></select></label>${s.full?'<span class="u">カットインで出しても画面いっぱい（大きさ・位置は無視）</span>':''}
     <label class="u">枠（会話・宿）<select data-stframe="${esc(s.id)}">${[['','ふだんの枠のまま'],['ornate','金の額縁'],['img','読み込んだ枠の絵'],['none','枠なし']].map(([v,l])=>`<option value="${v}"${(s.frame||'')===v?' selected':''}>${l}</option>`).join('')}</select></label>
     <label class="u">カットインの大きさ<select data-stcsz="${esc(s.id)}">${[['s','小'],['m','中（標準）'],['l','大']].map(([v,l])=>`<option value="${v}"${(s.csz||'m')===v?' selected':''}>${l}</option>`).join('')}</select></label>
-    </div>${stAltHTML(s)}<div class="row"><button data-stdel="${esc(s.id)}" style="min-height:36px">このスチルを消す</button></div></figure>`).join('');
+    </div>${stAltHTML(s)}<div class="row"><button data-strepl="${esc(s.id)}" style="min-height:36px">画像を入れ替える</button><button data-stdel="${esc(s.id)}" style="min-height:36px">このスチルを消す</button></div></figure>`).join('');
   for(const s of P.stills||[])if(s.enemy!=null||bbgById(s.bg||''))stillSrc(s).then(u=>{for(const i of document.querySelectorAll(`[data-stpv="${s.id}"]`))if(u)i.src=u});
   {const g=$('#stillList'),b=g.querySelector('[aria-pressed=true]');if(b&&!stillsKeepScroll){const t=b.offsetTop-g.offsetTop;if(t<g.scrollTop||t+b.offsetHeight>g.scrollTop+g.clientHeight)g.scrollTop=Math.max(0,t-8)}}stillsKeepScroll=false}
 let stEd='',stillsKeepScroll=false;
@@ -2634,6 +2634,7 @@ $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else if(b.id==='flagAdd'){P.flags.push({id:'fl'+Date.now().toString(36),name:'新しいフラグ'})}
   else if(d.flagdel){const id=d.flagdel;P.flags=P.flags.filter(f=>f.id!==id);for(const e of P.events){if(e.cond&&e.cond.flag===id)e.cond=null;e.pages=mapEntries(e.pages,p=>p.kind==='flag'&&p.flag===id?null:p)}for(const n of P.maps.flatMap(m=>m.npcs)){if(n.cond&&n.cond.flag===id)n.cond=null;if(n.winFlag===id)n.winFlag='';if(n.variants)n.variants=n.variants.filter(v=>!(v.cond&&v.cond.flag===id))}}
   else if(d.evdel){const id=P.events[+d.evdel].id;evSel=(P.events[+d.evdel+1]||P.events[+d.evdel-1]||{}).id||null;P.events.splice(+d.evdel,1);for(const m of P.maps)m.evspots=m.evspots.filter(p=>p.ev!==id);for(const n of P.maps.flatMap(m=>m.npcs))if(n.event===id)n.event=''}
+  else if(d.strepl){stReplId=d.strepl;$('#stillRepl').click()}
   else if(d.stdel){const st=P.stills.find(x=>x.id===d.stdel);if(st&&!String(st.asset).startsWith('builtin:'))dropAsset(st.asset);P.stills=P.stills.filter(x=>x.id!==d.stdel);
     for(const ev of P.events)for(const p of allEntries(ev.pages))if(p.still===d.stdel)p.still='';
     for(const x of P.stills||[])if(x.lookAlt)for(const r in x.lookAlt)if(x.lookAlt[r]===d.stdel)delete x.lookAlt[r];
@@ -2658,9 +2659,14 @@ function evClick(b){const d=b.dataset;
 function evRerender(ei){if(String(ei)[0]==='n'){renderBoxes()}else renderEvents()}
 function stillsChanged(){renderEvents();renderEnemy();renderRec('skills',$('#tSkills'))}
 $('#stillEnemy').onclick=()=>{if(!P.enemies.length)return;{const id='st'+Date.now().toString(36);P.stills.push({id,name:P.enemies[0].name,asset:'',enemy:0,...(stCat&&stCat!=='未分類'?{cat:stCat}:{})});stEd=id}save();stillsChanged()};
-$('#stillFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const im=await load(await readFile(f));if(!im)return;
+async function stillImgSrc(f){const im=await load(await readFile(f));if(!im)return'';
   const k=Math.min(1,960/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-  let src=c.toDataURL('image/webp',.88);if(!src.startsWith('data:image/webp'))src=c.toDataURL('image/jpeg',.88);
+  let src=c.toDataURL('image/webp',.88);if(!src.startsWith('data:image/webp'))src=c.toDataURL('image/jpeg',.88);return src}
+// 試作版326：スチルの画像だけ入れ替える（id・名前・設定・使われている場所はそのまま）
+let stReplId='';
+$('#stillRepl').onchange=async e=>{const f=e.target.files[0];e.target.value='';const st=(P.stills||[]).find(x=>x.id===stReplId);if(!f||!st)return;const src=await stillImgSrc(f);if(!src)return;
+  if(st.asset&&!String(st.asset).startsWith('builtin:'))dropAsset(st.asset);st.asset=putAsset(src);delete st.enemy;stillsKeepScroll=true;save();renderEvents()};
+$('#stillFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const src=await stillImgSrc(f);if(!src)return;
   {const id='st'+Date.now().toString(36);P.stills.push({id,name:f.name.replace(/\.[^.]+$/,'').slice(0,20)||'スチル',asset:putAsset(src),...(stCat&&stCat!=='未分類'?{cat:stCat}:{})});stEd=id}stillsChanged();save()};
 // 8コマのシートを読み込み、白い背景を透明にして 512x64 に揃える
 // 角の小さな離れた点（AIの透かしマークなど）を消す。背景を抜いたあとに使う。
