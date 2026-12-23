@@ -1709,7 +1709,7 @@ function cellHTML(k,i,c,v){const a=`data-k="${k}" data-i="${i}" data-f="${c[0]}"
   if(c[2]==='bgmsel')return`<select ${a}><option value="">なし（いつもの効果音）</option>${(P.bgms||[]).map(b=>`<option value="${esc(b.id)}"${v===b.id?' selected':''}>${esc(b.name||b.id)}</option>`).join('')}</select>`;
   if(c[2]==='cut')return`<select ${a}><option value="">なし</option>${(P.stills||[]).map(x=>`<option value="${esc(x.id)}"${v===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`;
   if(c[2]==='kind')return`<select ${a}><option value="0"${+v?'':' selected'}>攻撃</option><option value="1"${+v===1?' selected':''}>回復</option><option value="2"${+v===2?' selected':''}>状態異常を治す</option><option value="3"${+v===3?' selected':''}>かばう（そのターン、仲間への攻撃を引き受ける）</option><option value="4"${+v===4?' selected':''}>帰還（フィールドで、最後に記録した記録所の前へ戻る）</option><option value="5"${+v===5?' selected':''}>補助：攻撃に属性を付ける（下の「属性」を使う）</option><option value="6"${+v===6?' selected':''}>補助：能力を上げる／下げる（戦闘中だけ）</option><option value="7"${+v===7?' selected':''}>魔除け（フィールドで、決めた歩数のあいだ敵を避ける）</option></select>`;
-  return`<input ${a} type="${c[2]==='num'?'number':c[2]}" value="${esc(v)}">`}
+  return`<input ${a} type="${c[2]==='num'?'number':c[2]}" value="${esc(v??'')}"${c[0]==='uspot'?' placeholder="例：野営地（空ならマップだけで決める）"':''}>`}
 const RS={items:0,weapons:0,armors:0,accs:0,outfits:0,skills:0},REC_KEY={items:'i',weapons:'w',armors:'a',accs:'c',outfits:'o'},REC_N={items:'道具',weapons:'武器',armors:'防具',accs:'アクセサリー',outfits:'衣装',skills:'特技'};
 function recUses(k,i){const out=[],key=REC_KEY[k]?REC_KEY[k]+i:null;
   if(key){for(const m of P.maps)for(const n of m.npcs)if(n.type==='shop'&&(n.goods||[]).includes(key))out.push(`店：${n.name}（${m.name}）`);
