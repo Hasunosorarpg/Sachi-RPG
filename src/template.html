@@ -2599,6 +2599,12 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{};
 // 試作版252：装備品タブは「武器・防具・アクセサリー・衣装」のどれか1つだけを出す
 let gearTab='w';function showGearTab(){for(const w of document.querySelectorAll('[data-gw]'))w.hidden=w.dataset.gw!==gearTab;for(const b of document.querySelectorAll('#gearTabs [data-gt]'))b.setAttribute('aria-pressed',b.dataset.gt===gearTab)}
 $('#gearTabs').addEventListener('click',e=>{const b=e.target.closest('[data-gt]');if(!b)return;gearTab=b.dataset.gt;showGearTab()});showGearTab();
+// 試作版315：データベースの「画像」を小さなタブ（スチル・顔・キャラ画像・エフェクト・戦闘の背景…）に分けて、1つずつ見せる。窓の見出しからタブを作る
+{const g=document.querySelector('.dbg[data-g="art"]');if(g){const W=[...g.querySelectorAll(':scope > .win')];const bar=document.createElement('div');bar.id='artTabs';bar.className='row';bar.style.cssText='gap:6px;flex-wrap:wrap;margin-bottom:8px';bar.setAttribute('role','tablist');
+  W.forEach((w,i)=>{w.dataset.aw=i;const h=w.querySelector('h2'),b=document.createElement('button');b.type='button';b.dataset.at=i;b.textContent=h?h.textContent.trim():('#'+(i+1));bar.appendChild(b)});g.prepend(bar);
+  let at=0;try{at=+localStorage.getItem('rpgmaker-arttab')||0}catch(e){}if(at>=W.length)at=0;
+  const show=()=>{W.forEach((w,i)=>w.hidden=i!==at);bar.querySelectorAll('[data-at]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.at===at))};
+  bar.addEventListener('click',e=>{const b=e.target.closest('[data-at]');if(!b)return;at=+b.dataset.at;try{localStorage.setItem('rpgmaker-arttab',at)}catch(_){}show()});show()}}
 $('#stillList').addEventListener('click',e=>{const b=e.target.closest('[data-stpick]');if(!b)return;stEd=b.dataset.stpick;stillsKeepScroll=true;renderEvents();const ed=$('#stillEdit');if(ed&&ed.getBoundingClientRect().top>innerHeight*.6)ed.scrollIntoView({block:'start',behavior:'smooth'})});
 $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(evInput(t))return;
   if(d.evf){const ev=P.events[+d.ei];ev[d.evf]=t.type==='checkbox'?t.checked:t.value;save()}
