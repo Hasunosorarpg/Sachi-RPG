@@ -3248,17 +3248,21 @@ function useOK(it){const S=G.S,w=it&&it.uwhere;if(!w)return true;/* 試作版319
   const ms=(it.umaps||[]).filter(id=>mapById(id)),nm=String(it.uspot||'').trim();if(!ms.length&&!nm)return true;if(ms.includes(S.map))return true;
   if(nm){const [dx,dy]=DIRS[S.dir]||[0,0],at=(x,y)=>G.npcs.some(n=>n.name===nm&&npcCovers(n,x,y));if(at(S.x+dx,S.y+dy)||at(S.x,S.y))return true}return false}
 function gearInfo(k,back){const S=G.S,el=$('#stat'),o=keyObj(k)||{},t=k[0],g=GEAR[t],rows=[];
+  // 試作版321：1ページ目＝種類・数値・属性・強化・合う特技・値段・説明、2ページ目＝特殊効果（←→で切り替え）
   const kindN={w:J('武器','무기'),a:J('防具','방어구'),c:J('装飾','장신구'),o:J('衣装','의상')}[t]||'';
   if(t==='w'){const cat=o.cat||(k==='w0'?(P.wcats||[])[0]:'');rows.push([J('種類','종류'),kindN+(cat?`（${cat}）`:'')]);rows.push([J('攻撃力','공격력'),+o.pow||0]);if(o.elem)rows.push([J('属性','속성'),o.elem]);
     if(o.sub)rows.push([J('補助武器','보조 무기'),J('できる','가능')]);}
   else{rows.push([J('種類','종류'),kindN]);if(g&&g.stat)rows.push([g.statName,(t==='c'?'+':'')+(+o[g.stat]||0)])}
   const pm=+o.plusMax||0;if(pm>0){const n=+((S.plus||{})[k])||0;rows.push([J('強化','강화'),`+${n} / ${pm}`])}
-  const fx=(o.fx||[]).map(fxText).filter(Boolean);fx.forEach((x,i)=>rows.push([i?'':J('特殊効果','특수 효과'),x]));
-  if(t==='w'){const cat=o.cat||(k==='w0'?(P.wcats||[])[0]:''),fit=cat?P.skills.filter(s=>(s.cats||[]).includes(cat)).map(s=>s.name):[];fit.forEach((x,i)=>rows.push([i?'':J('合う特技','맞는 특기'),x]))}
+  if(t==='w'){const cat=o.cat||(k==='w0'?(P.wcats||[])[0]:''),fit=cat?P.skills.filter(s=>(s.cats||[]).includes(cat)).map(s=>s.name):[];if(fit.length)rows.push([J('合う特技','맞는 특기'),fit.join('・')])}
   if(+o.price>0)rows.push([J('値段','가격'),`${+o.price} ${curU()}`]);
-  const d=String(o.desc||'');$('#desc').hidden=true;
-  el.classList.remove('pic','dy');el.innerHTML=`<span class="st">${esc(o.name||'')}${isEq(k)?J('（装備中）','(장비 중)'):''}</span>`+rows.map(([a,b])=>`<span>${esc(a)}</span><span class="v">${esc(String(b))}</span>`).join('')+(d?`<span style="grid-column:1/-1;margin-top:.3em;color:var(--dim,#bbb);white-space:normal">${esc(d)}</span>`:'');el.hidden=false;fitText(el,true);
-  const close=()=>{el.hidden=true;pop();back()};const w={el,key(x){if(x==='ok'||x==='cancel')close()}};el.onclick=()=>{if(top()===w)close()};ui.stack.push(w)}
+  const fx=(o.fx||[]).map(fxText).filter(Boolean),d=String(o.desc||''),head=`${esc(o.name||'')}${isEq(k)?J('（装備中）','(장비 중)'):''}`;
+  const pages=[()=>rows.map(([a,b])=>`<span>${esc(a)}</span><span class="v">${esc(String(b))}</span>`).join('')+(d?`<span style="grid-column:1/-1;margin-top:.3em;color:var(--dim,#bbb);white-space:normal">${esc(d)}</span>`:''),
+    ...(fx.length?[()=>`<span style="grid-column:1/-1;color:var(--acc)">${J('特殊効果','특수 효과')}</span>`+fx.map(x=>`<span style="grid-column:1/-1;padding-left:.6em">・${esc(x)}</span>`).join('')]:[])];
+  let pg=0;const show=()=>{el.classList.remove('pic','dy');el.innerHTML=`<span class="st">${head}${pages.length>1?`<span style="float:right;font-size:.8em;color:var(--dim,#bbb)">${pg+1}/${pages.length} ◀▶</span>`:''}</span>`+pages[pg]();el.hidden=false;fitText(el,true)};
+  $('#desc').hidden=true;const close=()=>{el.hidden=true;pop();back()};
+  const w={el,key(x){if((x==='right'||x==='down')&&pg<pages.length-1){pg++;sfx('cursor');show()}else if((x==='left'||x==='up')&&pg>0){pg--;sfx('cursor');show()}else if(x==='ok'){if(pg<pages.length-1){pg++;sfx('cursor');show()}else close()}else if(x==='cancel')close()}};
+  el.onclick=()=>{if(top()===w)w.key('ok')};ui.stack.push(w);show()}
 function diaryMenu(){const S=G.S,el=$('#stat');
   const qs=(P.quests||[]).map(q=>({q,st:questState(q)})).filter(x=>x.st.i>=0),act=qs.filter(x=>!x.st.done),dn=qs.filter(x=>x.st.done);
   const qh=x=>`<div class="q"><b class="${x.st.done?'dn':''}">${x.st.done?'✔ ':'◆ '}${esc(x.q.name)}</b><p>${esc(fill(x.st.stage.text||''))}</p></div>`;
