@@ -1676,7 +1676,7 @@ const COLS={enemies:[['name','名前','text'],['atk','攻撃','num'],['def','防
   armors:[['name','名前','text'],['lock','扱い','lock'],['def','防御力','num'],['price','値段','num'],['desc','説明（200字まで）','desc'],['plusMax','強化の上限（0で強化不可）','num'],['plusStep','強化1回で上がる防御力（空欄で自動）','num'],['evolve','上限まで強化すると変わる防具','evo']],
   outfits:[['name','名前','text'],['lock','扱い','lock'],['def','防御力','num'],['price','値段','num'],['desc','説明（200字まで）','desc']],
   accs:[['name','名前','text'],['lock','扱い','lock'],['mag','魔力','num'],['price','値段','num'],['desc','説明（200字まで）','desc'],['plusMax','強化の上限（0で強化不可）','num'],['plusStep','強化1回で上がる魔力（空欄で自動）','num'],['evolve','上限まで強化すると変わる物','evo']],
-  items:[['name','名前','text'],['cat','カテゴリー','icat'],['lock','扱い','lock'],['kind','効果','ikind'],['val','数値（回復量・上がる量）','num'],['stat','上げる能力（能力値を上げるとき）','statk'],['map','見せるマップ（地図のとき）','mapsel'],['lsteps','照らす歩数（明かりのとき）','num'],['lr','明かりの半径マス（明かりのとき）','num'],['msteps','効き目の歩数（料理のとき）','num'],['wsteps','効き目の歩数（魔除けのとき。空なら100）','num'],['wweak','弱い敵だけ避ける（魔除けのとき。外すとすべての敵が出ない）','chk'],['cure','治す状態','state','すべて'],['price','値段','num'],['desc','説明（40字まで）','desc']],
+  items:[['name','名前','text'],['cat','カテゴリー','icat'],['lock','扱い','lock'],['kind','効果','ikind'],['val','数値（回復量・上がる量）','num'],['stat','上げる能力（能力値を上げるとき）','statk'],['map','見せるマップ（地図のとき）','mapsel'],['lsteps','照らす歩数（明かりのとき）','num'],['lr','明かりの半径マス（明かりのとき）','num'],['msteps','効き目の歩数（料理のとき）','num'],['wsteps','効き目の歩数（魔除けのとき。空なら100）','num'],['wweak','弱い敵だけ避ける（魔除けのとき。外すとすべての敵が出ない）','chk'],['tpct','回復する割合%（野営のとき。空なら100）','num'],['tmorn','朝まで休む（野営のとき。時間の流れがあるマップで）','chk'],['uwhere','使える場所','uwhere'],['umaps','使えるマップ（「決めたマップだけ」のとき）','umaps'],['uspot','目印の名前（「目印の前だけ」のとき。主人公の前か足元にいる、その名前のNPC・置物）','text'],['uev','使ったら起こすイベント（鍵など）','evsel'],['ukeep','使ってもなくならない（イベントを起こすとき）','chk'],['cure','治す状態','state','すべて'],['price','値段','num'],['desc','説明（40字まで）','desc']],
   weapons:[['name','名前','text'],['lock','扱い','lock'],['cat','種類','wcat'],['pow','攻撃力','num'],['elem','攻撃の属性','elem'],['price','値段','num'],['desc','説明（200字まで）','desc'],['plusMax','強化の上限（0で強化不可）','num'],['plusStep','強化1回で上がる攻撃力（空欄で自動）','num'],['evolve','上限まで強化すると変わる武器','evo'],['sub','補助武器としても装備できる（攻撃力は足さず、特殊効果だけが乗る）','chk']],
   skills:[['name','名前','text'],['mp','MP','num'],['base','基本','num'],['rnd','乱数','num'],['mag','魔力倍率','dec'],['atkr','攻撃力倍率','dec'],['bst','補助：上げる能力','bstk'],['bpct','補助：上げる割合%（マイナスで下げる。空なら25）','num'],['turns','補助：続くターン数（空なら3）','num'],['pmp','力を合わせる：仲間1人から集めるMP（0で使わない）','num'],['pmin','力を合わせる：要る仲間の数','num'],['pboost','力を合わせる：仲間1人ごとの威力アップ%（空なら50）','num'],['allmp','MPを全部使い切る（使ったMPで威力が決まる）','chk'],['amul','使い切り：使ったMP×この倍率（空なら2）','dec'],['elem','属性','elem'],['cats','合う種類','cats'],['heal','効果','kind'],['all','狙う範囲（攻撃のとき）','allk'],['wsteps','魔除けの歩数（効果が「魔除け」のとき。空なら100）','num'],['wweak','弱い敵だけ避ける（効果が「魔除け」のとき）','chk'],['cure','治す状態（効果が「状態異常を治す」のとき）','state','すべて'],['cut','カットイン','cut'],['lookCut','見た目を変えたときのカットイン','lookcut'],['say','使ったときのメッセージ（空なら「特技名！」。{名前}＝使った人の名前。改行もできる）','longtext']]};
 function cellHTML(k,i,c,v){const a=`data-k="${k}" data-i="${i}" data-f="${c[0]}" aria-label="${c[1]}"`;
@@ -1686,9 +1686,12 @@ function cellHTML(k,i,c,v){const a=`data-k="${k}" data-i="${i}" data-f="${c[0]}"
   if(c[2]==='state')return`<select ${a}><option value="">${c[3]||'なし'}</option>${(P.states||[]).map(x=>`<option value="${esc(x.id)}"${v===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`;
   if(c[2]==='lock')return`<select ${a}>${[['','普通'],['nosell','売れない'],['key','大事な物（売れない・捨てられない）']].map(([x,l])=>`<option value="${x}"${(v||'')===x?' selected':''}>${l}</option>`).join('')}</select>`;
   if(c[2]==='evo')return`<select ${a}><option value="">変わらない</option>${P[k].map((x,j)=>j&&j!==i?`<option value="${j}"${String(v)===String(j)?' selected':''}>${esc(x.name)}</option>`:'').join('')}</select>`;
+  if(c[2]==='uwhere')return`<select ${a}>${[['','どこでも'],['maps','決めたマップだけ'],['spot','目印の前だけ']].map(([x,l])=>`<option value="${x}"${(v||'')===x?' selected':''}>${l}</option>`).join('')}</select>`;
+  if(c[2]==='umaps')return`<div style="display:flex;flex-wrap:wrap;gap:4px 10px">${P.maps.map(m=>`<label class="chk"><input type="checkbox" data-umap="${i}|${esc(m.id)}"${(v||[]).includes(m.id)?' checked':''}>${esc(m.name)}</label>`).join('')}</div>`;
+  if(c[2]==='evsel')return`<select ${a}><option value="">なし</option>${(P.events||[]).map(x=>`<option value="${esc(x.id)}"${v===x.id?' selected':''}>${esc(x.name||x.id)}</option>`).join('')}</select>`;
   if(c[2]==='mapsel')return`<select ${a}>${P.maps.map(m=>`<option value="${esc(m.id)}"${(v||P.maps[0].id)===m.id?' selected':''}>${esc(m.name)}</option>`).join('')}</select>`;
   if(c[2]==='statk')return`<select ${a}>${STATK.map(([k2,l])=>`<option value="${k2}"${(v||'str')===k2?' selected':''}>${l}</option>`).join('')}</select>`;
-  if(c[2]==='ikind')return`<select ${a}>${['効果なし','HP回復','MP回復','状態異常を治す','呪いを解く','能力値を上げる','地図（使ってもなくならない）','明かり（たいまつなど。使うと決めた歩数だけ照らす）','料理（食べると決めた歩数のあいだ効果が続く）','帰還（最後に記録した記録所の前へ戻る）','魔除け（使うと決めた歩数のあいだ敵を避ける。聖水など）'].map((l,j)=>`<option value="${j}"${+v===j?' selected':''}>${l}</option>`).join('')}</select>`;
+  if(c[2]==='ikind')return`<select ${a}>${['効果なし','HP回復','MP回復','状態異常を治す','呪いを解く','能力値を上げる','地図（使ってもなくならない）','明かり（たいまつなど。使うと決めた歩数だけ照らす）','料理（食べると決めた歩数のあいだ効果が続く）','帰還（最後に記録した記録所の前へ戻る）','魔除け（使うと決めた歩数のあいだ敵を避ける。聖水など）','野営（テント。HPとMPを回復して休む）'].map((l,j)=>`<option value="${j}"${+v===j?' selected':''}>${l}</option>`).join('')}</select>`;
   if(c[2]==='desc'){const gear=['weapons','armors','accs','outfits'].includes(k);return`<textarea ${a} class="dsc" maxlength="${gear?200:40}" rows="${gear?4:2}">${esc(v||'')}</textarea>${gear?'<span class="note" style="margin:0">200字まで。一覧の横の窓には最初の40字、「詳しく見る」で全部が出ます。</span>':''}`}
   if(c[2]==='bstk')return`<select ${a}>${Object.entries(BBN).map(([k,n])=>`<option value="${k}"${(v||'str')===k?' selected':''}>${n[0]}</option>`).join('')}</select>`;
   if(c[2]==='icat')return`<input ${a} list="iCatDl" value="${esc(v||'')}" placeholder="例：回復、料理、素材">`;
@@ -2095,7 +2098,8 @@ $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.skcat){const k=P.skills[+d.skcat];let a=(k.cats||[]).filter(x=>x!==t.value);if(t.checked)a.push(t.value);k.cats=a}
   else if(d.elems){P.elems=[...new Set(t.value.split(/[,、，\s]+/).map(x=>x.trim()).filter(Boolean))]}
   else if(d.wcats){P.wcats=[...new Set(t.value.split(/[,、，\s]+/).map(x=>x.trim()).filter(Boolean))]}
-  else if(d.k){const v=t.type==='checkbox'?t.checked:d.f==='drop'||d.f==='cat'||d.f==='bst'||d.f==='inflict'||d.f==='cure'||d.f==='cut'||d.f==='elem'||d.f==='tod'||d.f==='stat'||d.f==='map'||d.f==='evolve'||d.f==='lock'?t.value:t.type==='number'||t.tagName==='SELECT'?+t.value:t.value;P[d.k][+d.i][d.f]=v}
+  else if(d.k){const v=t.type==='checkbox'?t.checked:d.f==='drop'||d.f==='cat'||d.f==='bst'||d.f==='inflict'||d.f==='cure'||d.f==='cut'||d.f==='elem'||d.f==='tod'||d.f==='stat'||d.f==='map'||d.f==='evolve'||d.f==='lock'||d.f==='uwhere'||d.f==='uev'?t.value:t.type==='number'||t.tagName==='SELECT'?+t.value:t.value;P[d.k][+d.i][d.f]=v}
+  else if(d.umap){const[i,id]=d.umap.split('|'),x=P.items[+i];let a=(x.umaps||[]).filter(m=>m!==id);if(t.checked)a.push(id);x.umaps=a}
   else if(d.bagmax){P.bagMax=Math.max(1,+t.value||1)}
   else if(d.title){P.title=t.value;const pv=$('#ttPreview b');if(pv)pv.textContent=t.value}
   else if(d.ts){P.titleScr=P.titleScr||{};P.titleScr[d.ts]=t.type==='checkbox'?t.checked:t.value;save();renderDB();return}
@@ -3234,6 +3238,9 @@ const sayLines=(lines,done)=>{const pg=[];for(let i=0;i<lines.length;i+=3)pg.pus
 // ---- フィールドのメニュー（原作と同じ6つ）
 const FIELD_JA=['会話','状態','道具','特技','装備','調査','日記','称号','並び替え'],FIELD_KO=['대화','상태','도구','특기','장비','조사','일기','칭호','순서 변경'];
 // 試作版314：装備の詳しい情報（道具の「詳しく見る」）。種類・数値・属性・強化・特殊効果・合う特技・値段・説明
+// 試作版317：道具の使える場所。uwhere=''|'maps'|'spot'。spot は主人公の前か足元にいる、名前が uspot のNPC（置物も）
+function useOK(it){const S=G.S,w=it&&it.uwhere;if(!w)return true;if(w==='maps')return (it.umaps||[]).includes(S.map);
+  if(w==='spot'){const nm=String(it.uspot||'').trim();if(!nm)return false;const [dx,dy]=DIRS[S.dir]||[0,0],at=(x,y)=>G.npcs.some(n=>n.name===nm&&npcCovers(n,x,y));return at(S.x+dx,S.y+dy)||at(S.x,S.y)}return true}
 function gearInfo(k,back){const S=G.S,el=$('#stat'),o=keyObj(k)||{},t=k[0],g=GEAR[t],rows=[];
   const kindN={w:J('武器','무기'),a:J('防具','방어구'),c:J('装飾','장신구'),o:J('衣装','의상')}[t]||'';
   if(t==='w'){const cat=o.cat||(k==='w0'?(P.wcats||[])[0]:'');rows.push([J('種類','종류'),kindN+(cat?`（${cat}）`:'')]);rows.push([J('攻撃力','공격력'),+o.pow||0]);if(o.elem)rows.push([J('属性','속성'),o.elem]);
@@ -3424,7 +3431,7 @@ function items(inBattle,start=0){const S=G.S;
   closeAll();if(inBattle){$('#bpic').hidden=false;G.mode='battle'}else{G.mode='menu';bagHud()}
   const back=inBattle?battleMenu:()=>{closeAll();hud();fieldMenu()};
   menu($('#sub'),list,j=>{const k=list[j].key,name=keyName(k),again=()=>items(inBattle,j);
-    if(inBattle){const hk=bItemHook(k),bad=!+keyObj(k).kind||+keyObj(k).kind===6||+keyObj(k).kind===7||+keyObj(k).kind===9||+keyObj(k).kind===10;if(bad&&!hk){say([J('今は使っても意味がない。','지금은 사용해도 의미가 없다.')],again);return}closeAll();
+    if(inBattle){const hk=bItemHook(k),bad=!+keyObj(k).kind||+keyObj(k).kind===6||+keyObj(k).kind===7||+keyObj(k).kind===9||+keyObj(k).kind===10||+keyObj(k).kind===11||(!!keyObj(k).uwhere&&!useOK(keyObj(k)));if(bad&&!hk){say([J('今は使っても意味がない。','지금은 사용해도 의미가 없다.')],again);return}closeAll();
       // 試作版215：敵の戦闘セリフに「この道具を使われたとき」があれば、その道具を戦闘で使える（光の玉と闇の衣のような仕掛け）
       if(bad){act(()=>{const S=G.S,nm=keyName(k);if(hk.consume)take(k,1);G.bUsed=k;const L=bLines('item');G.bUsed=null;return[{text:J(`${S.name}は${nm}を使った！`,`${ke(S.name)} ${ku(nm)} 사용했다!`)+(L.length?'':J('\nしかし、何も起こらなかった。','\n그러나 아무 일도 일어나지 않았다.')),se:'magic'},...L]});return}
       const wrap=f=>()=>{const r=f();G.bUsed=k;const L=hk?bLines('item'):[];G.bUsed=null;return[r,...L]};
@@ -3433,6 +3440,11 @@ function items(inBattle,start=0){const S=G.S;
     menu($('#sub'),gr?[{t:isEq(k)?J('外す','해제한다'):J('装備する','장비한다')},{t:J('捨てる','버린다')},{t:J('詳しく見る','자세히 보기')}]:[{t:J('使う','사용한다')},{t:J('捨てる','버린다')}],c=>{
       if(gr&&c===2){gearInfo(k,again);return}
       if(c===0){if(gr){S[g.eq]=isEq(k)?0:wi;say([S[g.eq]?J(`${name}を身につけた。`,`${ku(name)} 장비했다.`):J(`${name}を外した。`,`${ku(name)} 해제했다.`)],again);return}
+        {const it=keyObj(k);if(!useOK(it)){say([J('ここでは使えない。','여기서는 쓸 수 없다.')],again);return}
+          if(it.uev){const ev=(P.events||[]).find(e=>e.id===it.uev);if(ev){if(!it.ukeep)take(k,1);closeAll();say([J(`${name}を使った。`,`${ku(name)} 사용했다.`)],()=>runEvent(ev,backToField));return}}
+          if(+it.kind===11){take(k,1);closeAll();G.mode='menu';const f=$('#fade');f.classList.add('on');sfx('inn');const pc=Math.max(1,Math.min(100,+it.tpct||100));
+            setTimeout(()=>{if(it.tmorn&&dayOn()){G.S.tod=Math.round(TOD_START.morning*dayLen());G.tintFade=null;refreshNpcs();addDay(1)}for(const a of partyActors()){if(a.hp<=0)continue;a.hp=Math.min(a.maxhp,a.hp+Math.ceil(a.maxhp*pc/100));a.mp=Math.min(a.maxmp,a.mp+Math.ceil(a.maxmp*pc/100))}hud();f.classList.remove('on');
+              setTimeout(()=>say([{text:J(`${name}で休んだ。\n${pc>=100?'みんな元気になった！':'少し疲れがとれた。'}`,`${name}에서 쉬었다.\n${pc>=100?'모두 기운을 되찾았다!':'피로가 조금 풀렸다.'}`),se:'heal'}],backToField),450)},1100);return}}
         if(!+keyObj(k).kind){say([J(`${name}を使ってみた。\nしかし、何も起こらなかった。`,`${ku(name)} 사용해 보았다.\n그러나 아무 일도 일어나지 않았다.`)],again);return}
         if(+keyObj(k).kind===6){showMapItem(keyObj(k));return}
         if(+keyObj(k).kind===9){const it=keyObj(k);if(!returnOK()){say([{text:J('ここでは使えないようだ……。','여기서는 사용할 수 없는 것 같다…….'),se:'buzzer'}],backToField);return}take(k,1);doReturn(J(`${S.name}は${it.name}を使った！`,`${ke(S.name)} ${ku(it.name)} 사용했다!`),it.cut?{cut:it.cut,cside:it.cside||'l',csz:it.csz||''}:null);return}
