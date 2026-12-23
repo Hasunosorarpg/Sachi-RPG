@@ -2533,8 +2533,9 @@ $('#questList').addEventListener('click',e=>{const b=e.target.closest('button');
   else if(d.qsdel){const[i,j]=d.qsdel.split('|').map(Number);P.quests[i].stages.splice(j,1);save();renderQuests()}
   else if(d.qdel!=null){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='本当に？';return}P.quests.splice(+d.qdel,1);save();renderQuests()}});
 const TL_OPEN=new Set();// 試作版161：開いている「特殊効果」を覚えて、書き直しても畳まない
-function renderTitles(){const el=$('#titleList');if(!el)return;P.titles=P.titles||[];$('#titleAuto').checked=(P.titleOpt||{}).auto===true;
-  el.innerHTML=P.titles.length?P.titles.map((t,i)=>{const c=t.cond||{},a=f=>`data-tl="${i}|${f}"`,op=`<select ${a('op')}><option value="ge"${(c.op||'ge')==='ge'?' selected':''}>以上</option><option value="lt"${c.op==='lt'?' selected':''}>未満</option><option value="eq"${c.op==='eq'?' selected':''}>ちょうど</option></select>`;
+let tlSel=0;/* 試作版316：称号は1つずつ選んで編集 */
+function renderTitles(){const el=$('#titleList');if(!el)return;P.titles=P.titles||[];$('#titleAuto').checked=(P.titleOpt||{}).auto===true;if(tlSel>=P.titles.length)tlSel=Math.max(0,P.titles.length-1);
+  el.innerHTML=(P.titles.length>1?`<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${P.titles.map((t,i)=>`<button type="button" data-tlsel="${i}" aria-pressed="${i===tlSel}">${esc(t.name||'（名前なし）')}</button>`).join('')}</div>`:'')+(P.titles.length?P.titles.map((t,i)=>{if(i!==tlSel)return'';const c=t.cond||{},a=f=>`data-tl="${i}|${f}"`,op=`<select ${a('op')}><option value="ge"${(c.op||'ge')==='ge'?' selected':''}>以上</option><option value="lt"${c.op==='lt'?' selected':''}>未満</option><option value="eq"${c.op==='eq'?' selected':''}>ちょうど</option></select>`;
     return`<div class="evc" style="display:grid;gap:6px"><div class="row" style="gap:6px"><input ${a('name')} value="${esc(t.name)}" style="flex:1" aria-label="称号の名前"><button data-tldel="${i}" style="min-height:36px">消す</button></div>
      <label>説明（メニューで出る）<input ${a('desc')} value="${esc(t.desc||'')}"></label>
      <div class="row" style="gap:6px;align-items:center"><span class="note" style="margin:0">手に入る条件</span><select ${a('type')}>${COND_T.map(([k2,l])=>`<option value="${k2}"${(c.type||'none')===k2?' selected':''}>${k2==='fame'?esc(fameName()):l}</option>`).join('')}</select>
@@ -2542,15 +2543,15 @@ function renderTitles(){const el=$('#titleList');if(!el)return;P.titles=P.titles
       ${c.type==='flag'?`<select ${a('flag')}>${flagOpts(c.flag||'')}</select>`:''}
       ${['fame','var','lv'].includes(c.type)?`<input type="number" ${a('n')} value="${+c.n||0}" style="width:6em" aria-label="値">${c.type==='lv'?'以上':op}`:''}</div>
      ${c.type&&c.type!=='none'?`<label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" ${a('lose')}${t.lose?' checked':''}>条件を満たさなくなったら失う</label>`:''}
-     <details data-tlopen="${i}"${TL_OPEN.has(i)?' open':''}><summary style="cursor:pointer;color:var(--dim)">特殊効果（${(t.fx||[]).length}）</summary><div style="display:grid;gap:6px;margin-top:6px">${fxEditorHTML('titles',i,t)}</div></details></div>`}).join(''):'<p class="note" style="margin:0">まだありません。</p>'}
-$('#titleAdd').onclick=()=>{P.titles=P.titles||[];P.titles.push({id:'tl'+Date.now().toString(36),name:'新しい称号',desc:'',cond:{type:'none'}});save();renderTitles()};
+     <details data-tlopen="${i}"${TL_OPEN.has(i)?' open':''}><summary style="cursor:pointer;color:var(--dim)">特殊効果（${(t.fx||[]).length}）</summary><div style="display:grid;gap:6px;margin-top:6px">${fxEditorHTML('titles',i,t)}</div></details></div>`}).join(''):'<p class="note" style="margin:0">まだありません。</p>')}
+$('#titleAdd').onclick=()=>{P.titles=P.titles||[];P.titles.push({id:'tl'+Date.now().toString(36),name:'新しい称号',desc:'',cond:{type:'none'}});tlSel=P.titles.length-1;save();renderTitles()};
 $('#titleList').addEventListener('toggle',e=>{const d=e.target;if(!d||d.dataset==null||d.dataset.tlopen==null)return;const i=+d.dataset.tlopen;if(d.open)TL_OPEN.add(i);else TL_OPEN.delete(i)},true);
 $('#titleAuto').onchange=e=>{P.titleOpt=P.titleOpt||{};P.titleOpt.auto=e.target.checked;save()};
 $('#titleList').addEventListener('change',e=>{const t=e.target,d=t.dataset;if(!d.tl)return;const[i,f]=d.tl.split('|'),x=P.titles[+i];x.cond=x.cond||{type:'none'};
-  if(f==='name'||f==='desc'){x[f]=t.value;save();return}if(f==='lose'){x.lose=t.checked;save();return}
+  if(f==='name'||f==='desc'){x[f]=t.value;save();if(f==='name'){const c=document.querySelector(`[data-tlsel="${i}"]`);if(c)c.textContent=t.value||'（名前なし）'}return}if(f==='lose'){x.lose=t.checked;save();return}
   if(f==='type'){x.cond={type:t.value,op:'ge',n:0};if(t.value==='var')x.cond.var=((P.vars||[])[0]||{}).id||'';if(t.value==='flag')x.cond.flag=((P.flags||[])[0]||{}).id||'';if(t.value==='lv')x.cond.n=5;save();renderTitles();return}
   x.cond[f]=f==='n'?+t.value||0:t.value;save()});
-$('#titleList').addEventListener('click',e=>{const b=e.target.closest('[data-tldel]');if(!b)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='本当に？';return}P.titles.splice(+b.dataset.tldel,1);TL_OPEN.clear();save();renderTitles()});
+$('#titleList').addEventListener('click',e=>{const sb=e.target.closest('[data-tlsel]');if(sb){tlSel=+sb.dataset.tlsel;TL_OPEN.clear();renderTitles();return}const b=e.target.closest('[data-tldel]');if(!b)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='本当に？';return}P.titles.splice(+b.dataset.tldel,1);TL_OPEN.clear();save();renderTitles()});
 function flagUses(id){const u=[],nm=x=>`「${x}」`;
   for(const e of P.events||[]){if(e.cond&&e.cond.flag===id)u.push(`イベント${nm(e.name)}の起きる条件（${e.cond.on?'ON':'OFF'}）`);
     for(const p of allEntries(e.pages))if(p.kind==='flag'&&p.flag===id)u.push(`イベント${nm(e.name)}で${p.on?'ON':'OFF'}にする`)}
