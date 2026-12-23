@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 317）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 318）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -266,3 +266,4 @@
 - v315: .dbg[data-g=art] の直下の .win を見出し（h2）からタブ #artTabs（data-at／data-aw）に。1つだけ表示、localStorage 'rpgmaker-arttab' で覚える。ユーザー案：画像タブが長すぎる。
 - v316: 称号 tlSel（data-tlsel のボタン、2つ以上のとき）。renderTitles は選んだ1つだけ描く。追加で選ぶ、名前を変えるとボタンの文字も変える。ユーザー案。 選び方はボタンの並びをやめて選ぶ欄 data-tlpick＋◀▶ data-tlstep に（称号が増えても場所を取らない、ユーザー案）。
 - v317: 道具の uwhere（''/'maps'/'spot'）・umaps（マップid、data-umap のチェック）・uspot（目印のNPC名、前か足元を npcCovers で）・uev（イベントid、evsel）・ukeep。useOK(it)。フィールドで使うとき：場所が違えば『ここでは使えない。』、uev があれば（ukeep でなければ減らして）runEvent。戦闘中は uwhere があって場所が合わなければ使えない。kind=11 野営（tpct%回復、tmorn で朝へ＋addDay）。ユーザー案：特定マップのテント、鍵の挙動。
+- v318: 道具の欄を ITEM_KF（効果の番号→出す欄）と itemColShow で絞る。kind・uwhere・uev を変えたら renderRec。カテゴリーは select（itemCats＋『＋新しいカテゴリー…』で prompt）。ユーザー案。
