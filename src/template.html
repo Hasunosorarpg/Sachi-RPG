@@ -3703,7 +3703,7 @@ function shrine(n,pages){const S=G.S,key=S.map+':'+n.id;S.shr=S.shr||[];if(!S.sh
   const warp=()=>{fresh();const L=S.shr.filter(k=>k!==key).map(k=>{const i=k.indexOf(':'),mid=k.slice(0,i),id=k.slice(i+1),m=P.maps.find(z=>z.id===mid),x=m&&m.npcs.find(z=>String(z.id)===id&&z.type==='shrine');return x&&(+x.shrGrp||0)===(+liveNpc(n).shrGrp||0)?{m,x}:null}).filter(Boolean);
     if(!L.length){say([sysText(n,'nowarp',nm)],main);return}note(sysText(n,'where',nm));
     menu($('#sub'),[...L.map(o=>({t:o.x.shrName||o.m.name})),{t:J('やめる','그만둔다')}],i=>{if(i>=L.length){main();return}const o=L[i];fresh();
-      const ty=Math.min(o.m.map.h-1,o.x.y+1);warpTo({map:o.m.id,x:o.x.x,y:ty},()=>{G.S.dir=3;backToField()})},main);$('#sub').classList.add('mtop')};
+      const ty=Math.min(o.m.map.h-1,o.x.y+1);sfx('heal');warpTo({map:o.m.id,x:o.x.x,y:ty,white:true},()=>{G.S.dir=3;backToField()})},main);$('#sub').classList.add('mtop')};
   const main=()=>{fresh();note(sysText(n,'ask',nm));const L=[{t:J('祈る','기도한다'),f:pray}];if(n.shrSave!==false)L.push({t:J('記録する','기록한다'),f:()=>{fresh();record({type:'record',name:n.name,sys:{}},[],true)}});
     if(n.shrWarp!==false)L.push({t:J('ほかの女神像へ','다른 여신상으로'),f:warp});L.push({t:J('やめる','그만둔다'),f:bye});menu($('#sub'),L.map(x=>({t:x.t})),i=>L[i].f(),bye);$('#sub').classList.add('mtop')};
   const pg=pages.filter(hasAny);if(pg.length)say(pg,main);else main()}
@@ -4133,8 +4133,8 @@ function fxCmd(p,next){const d=$('#dark');
   setTimeout(next,Math.max(0,Math.min(10,+p.sec||1))*1000)}
 // ---- 場所移動：暗転してマップを切り替える
 function warpTo(to,done){const S=G.S,d=mapById(to.map);if(!d){done&&done();return}camReset(true);G.emo=[];if(S.ride){S.veh=S.veh||{};S.veh[S.ride]={map:S.map,x:S.x,y:S.y,dir:S.dir};S.ride=null}if(d.id!==S.map)G.bgmOverride=null;G.held=-1;const prev=G.mode;G.mode='warp';sfx('warp');
-  const f=$('#fade');f.classList.add('on');
-  setTimeout(()=>{S.map=d.id;S.x=Math.max(0,Math.min(d.map.w-1,+to.x||0));S.y=Math.max(0,Math.min(d.map.h-1,+to.y||0));S.mv=null;G.ver=-1;sync();draw();f.classList.remove('on');
+  const f=$('#fade');if(to.white){f.style.transition='opacity .45s';f.style.background='radial-gradient(circle,#fff 40%,#fff6d0)'}f.classList.add('on');
+  setTimeout(()=>{S.map=d.id;S.x=Math.max(0,Math.min(d.map.w-1,+to.x||0));S.y=Math.max(0,Math.min(d.map.h-1,+to.y||0));S.mv=null;G.ver=-1;sync();draw();f.classList.remove('on');if(to.white)setTimeout(()=>{f.style.background='';f.style.transition=''},700);
     setTimeout(()=>{G.mode=prev==='warp'?'walk':prev;if(G.mode!=='walk'&&!top())G.mode='walk';done&&done()},300)},420)}
 // ---- イベント：黒い画面にスチル、その下に会話
 // スチル：''=前と同じ / 'none'=絵なし（マップが見える）/ 'black'=黒い画面 / それ以外=スチルのid
