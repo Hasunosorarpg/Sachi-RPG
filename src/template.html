@@ -139,6 +139,7 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
             <label style="flex:1">見た目<select id="nSprite"></select></label>
             <label style="flex:1">向き<select id="nDir"><option value="0">正面</option><option value="1">左</option><option value="2">右</option><option value="3">後ろ</option></select></label>
           </div>
+          <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="nFixDir">向きを固定（話しかけても主人公の方を向かない）</label>
           <label>大きさ<select id="nBig"><option value="1">1マス（ふつう）</option><option value="2">2×2マス</option><option value="3">3×3マス</option><option value="4">4×4マス</option><option value="5">5×5マス</option><option value="6">6×6マス</option><option value="7">7×7マス</option><option value="8">8×8マス</option></select></label>
           <div id="nBigRow" hidden><div class="row"><button type="button" id="nBimgBtn">大きな絵を読み込む</button><button type="button" id="nBimgDel">絵を外す</button></div><input type="file" id="nBimgFile" accept="image/*" hidden>
             <div class="row"><button type="button" id="nBimg2Btn">2枚目の絵（咆哮など）</button><button type="button" id="nBimg2Del">2枚目を外す</button></div><input type="file" id="nBimg2File" accept="image/*" hidden>
@@ -149,7 +150,6 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
             <span class="note" style="margin:0">通れるマス（タップで切り替え。緑＝通れる、赤＝ぶつかる）</span><div id="nPass" class="npass"></div>
             <p class="note" style="margin:0">門や鳥居なら、柱だけ赤にして通り道と屋根を緑にします。足元の段より奥を歩くと、絵が主人公の上にかぶさって、くぐって見えます。</p>
             <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="nProp">置物（話しかけても反応しない。建物・門など）</label>
-            <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="nFixDir">向きを固定（話しかけても主人公の方を向かない）</label>
             <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="nFloor">床に敷く（キャラより下に描いて、上を歩ける。大きなカーペット・魔法陣など）</label></div>
           <label>出てくる条件<select id="nCond"></select></label><label id="nCondNL" hidden><span id="nCondNT"></span>値<input type="number" id="nCondN" style="width:7em"></label>
           <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="nHide0">最初は出さない（命令「NPCを出す」で登場）</label>

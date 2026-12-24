@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 330）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 331）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -280,3 +280,4 @@
 - v328: イベント命令 cam {mode:'rel'|'npc'|'back',dx,dy,who,spd}。G.camT/G.camC/G.camV/G.camArr、drawField で px+ずれ を中心に（端のクランプは従来どおり）。camCmd は camArr まで待つ（最大6秒）。runEvent の finish で camReset(false)（滑らかに戻る）、warpTo で camReset(true)。EV_ONLY に cam（NPCの会話ページに入れてもイベントとして動く）。ユーザー要望：盗み聞きの演出。
 - v329: NPC n.fixDir（#nFixDir）。talkTo の振り向き2か所を止める。明示の向き変え（move face）は効く。ユーザー要望：盗み聞き演出。
 - v330: move p.keepDir（route のみ）。scriptTick で一歩ごとに元の向きへ戻す。ユーザー要望：凝視したまま後ずさり。
+- v331: #nFixDir を #nBigRow（大きいNPCだけ見える）の外、向きの行の下へ。v329 の置き場所ミス。
