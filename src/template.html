@@ -455,7 +455,7 @@ td input[type=color]{min-width:48px;padding:2px}
 #hud{left:2%;top:3%;display:grid;grid-template-columns:auto auto;gap:0 1.2em}#hud.pty{grid-template-columns:auto auto auto;gap:0 .4em;font-size:.62em;line-height:1.25}#hud.pty span:nth-child(3n+2),#hud.pty span:nth-child(3n){text-align:right}
 #hud span:nth-child(even){text-align:right}
 #menu{right:2%;top:3%;min-width:22%}#menu.two .lst{display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--rows),auto);column-gap:.2em}#menu.two .scu,#menu.two .scd{display:none}#menu.two .opt{line-height:1.5;padding-right:.6em}
-#sub{left:2%;top:26%;min-width:30%}#sub.qtyw{min-width:0;max-width:none!important;width:max-content}#sub.qtyw.gpk{top:3%;left:auto;right:2%}#sub.qtyw.gpk .qty{gap:.15em}.qty .gn{font-size:1.5em;letter-spacing:.05em}.qty .gn small{font-size:.6em}.qty .gd{display:inline-block;padding:0 .08em;border-bottom:3px solid transparent;cursor:pointer}.qty .gd.on{border-bottom-color:var(--acc);color:var(--acc)}.qty{display:grid;gap:.25em;justify-items:center}.qty .qr{display:flex;gap:.35em;align-items:center;white-space:nowrap}.qty .qb{display:inline-block;width:auto;min-width:2.6em;padding:.05em .35em;text-align:center;border:1px solid var(--edge,#6c63ff);border-radius:4px;line-height:1.5}.qty .qn{min-width:3.4em;white-space:nowrap;text-align:center;font-size:1.3em;color:var(--acc)}.qty .qt{font-size:.9em}.qty .qok{width:100%;text-align:center;padding:.05em .3em;border:1px solid var(--acc);border-radius:4px}.lst{overflow:auto;position:relative;scrollbar-width:none}.lst::-webkit-scrollbar{display:none}
+#sub{left:2%;top:26%;min-width:30%}#sub.mtop{top:4%!important;left:50%!important;right:auto!important;transform:translateX(-50%)}#sub.qtyw{min-width:0;max-width:none!important;width:max-content}#sub.qtyw.gpk{top:3%;left:auto;right:2%}#sub.qtyw.gpk .qty{gap:.15em}.qty .gn{font-size:1.5em;letter-spacing:.05em}.qty .gn small{font-size:.6em}.qty .gd{display:inline-block;padding:0 .08em;border-bottom:3px solid transparent;cursor:pointer}.qty .gd.on{border-bottom-color:var(--acc);color:var(--acc)}.qty{display:grid;gap:.25em;justify-items:center}.qty .qr{display:flex;gap:.35em;align-items:center;white-space:nowrap}.qty .qb{display:inline-block;width:auto;min-width:2.6em;padding:.05em .35em;text-align:center;border:1px solid var(--edge,#6c63ff);border-radius:4px;line-height:1.5}.qty .qn{min-width:3.4em;white-space:nowrap;text-align:center;font-size:1.3em;color:var(--acc)}.qty .qt{font-size:.9em}.qty .qok{width:100%;text-align:center;padding:.05em .3em;border:1px solid var(--acc);border-radius:4px}.lst{overflow:auto;position:relative;scrollbar-width:none}.lst::-webkit-scrollbar{display:none}
 #msg{left:2%;right:2%;bottom:3%;min-height:30%}
 #msgName{padding:.15em .9em;line-height:1.4;z-index:2;white-space:nowrap;max-width:60%;overflow:hidden;text-overflow:ellipsis}#msg[hidden]+#msgName{display:none!important}
 #msg.fix{min-height:0;height:calc(max(var(--ml,3) * 1.6em, var(--fh,0px)) + 2 * clamp(6px,1.6vw,14px) + 4px);overflow:hidden}#msg.fix.hasf{--fh:clamp(52px,14.5vw,124px)}
@@ -3198,7 +3198,7 @@ function addState(id){const S=G.S;if(!stateOf(id)||S.st.includes(id))return fals
 function cureState(id,msgs){const S=G.S;const b=S.st.length,had=S.st.some(x=>(stateOf(x)||{}).noequip),wasF=S.st.includes('faint');S.st=id?S.st.filter(x=>x!==id):S.st.filter(x=>x==='faint');if(wasF&&!S.st.includes('faint')&&S.hp<=0)S.hp=S.maxhp;const out=[];
   if(had&&!S.st.some(x=>(stateOf(x)||{}).noequip))for(const t of Object.keys(GEAR)){const g=GEAR[t],x=P[g.list][S[g.eq]];if(S[g.eq]&&x&&x.cursed){S[g.eq]=0;out.push(J(`${x.name}が外れた。`,`${ki(x.name)} 풀렸다.`))}}
   hud();return msgs?out:S.st.length<b}
-function closeAll(){ui.stack=[];$('#sub').classList.remove('gpk');['#menu','#sub','#stat','#msg','#msgName','#bpic','#title','#desc','#evbg','#readw'].forEach(s=>$(s).hidden=true);G.mode=G.E?'battle':'walk'}
+function closeAll(){ui.stack=[];$('#sub').classList.remove('gpk','mtop');['#menu','#sub','#stat','#msg','#msgName','#bpic','#title','#desc','#evbg','#readw'].forEach(s=>$(s).hidden=true);G.mode=G.E?'battle':'walk'}
 function pop(){const w=ui.stack.pop();if(w&&w.el){w.el.hidden=true}}
 function top(){return ui.stack[ui.stack.length-1]}
 // 選択肢の窓：items=[{t,dis}]
@@ -3703,9 +3703,9 @@ function shrine(n,pages){const S=G.S,key=S.map+':'+n.id;S.shr=S.shr||[];if(!S.sh
   const warp=()=>{fresh();const L=S.shr.filter(k=>k!==key).map(k=>{const i=k.indexOf(':'),mid=k.slice(0,i),id=k.slice(i+1),m=P.maps.find(z=>z.id===mid),x=m&&m.npcs.find(z=>String(z.id)===id&&z.type==='shrine');return x&&(+x.shrGrp||0)===(+liveNpc(n).shrGrp||0)?{m,x}:null}).filter(Boolean);
     if(!L.length){say([sysText(n,'nowarp',nm)],main);return}note(sysText(n,'where',nm));
     menu($('#sub'),[...L.map(o=>({t:o.x.shrName||o.m.name})),{t:J('やめる','그만둔다')}],i=>{if(i>=L.length){main();return}const o=L[i];fresh();
-      const ty=Math.min(o.m.map.h-1,o.x.y+1);warpTo({map:o.m.id,x:o.x.x,y:ty},()=>{G.S.dir=3;backToField()})},main)};
+      const ty=Math.min(o.m.map.h-1,o.x.y+1);warpTo({map:o.m.id,x:o.x.x,y:ty},()=>{G.S.dir=3;backToField()})},main);$('#sub').classList.add('mtop')};
   const main=()=>{fresh();note(sysText(n,'ask',nm));const L=[{t:J('祈る','기도한다'),f:pray}];if(n.shrSave!==false)L.push({t:J('記録する','기록한다'),f:()=>{fresh();record({type:'record',name:n.name,sys:{}},[],true)}});
-    if(n.shrWarp!==false)L.push({t:J('ほかの女神像へ','다른 여신상으로'),f:warp});L.push({t:J('やめる','그만둔다'),f:bye});menu($('#sub'),L.map(x=>({t:x.t})),i=>L[i].f(),bye)};
+    if(n.shrWarp!==false)L.push({t:J('ほかの女神像へ','다른 여신상으로'),f:warp});L.push({t:J('やめる','그만둔다'),f:bye});menu($('#sub'),L.map(x=>({t:x.t})),i=>L[i].f(),bye);$('#sub').classList.add('mtop')};
   const pg=pages.filter(hasAny);if(pg.length)say(pg,main);else main()}
 // 倉庫：持ち物を預ける／引き出す。預けた物は全部の倉庫番で共通、数の上限なし
 // 試作版262：酒場で待っている仲間を、酒場のあるマップの中で歩かせる（酒場の主人の近くの空いたマスに出す）。話しかけると連れていける
