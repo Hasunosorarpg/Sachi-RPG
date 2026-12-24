@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 333）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 334）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -283,3 +283,4 @@
 - v331: #nFixDir を #nBigRow（大きいNPCだけ見える）の外、向きの行の下へ。v329 の置き場所ミス。
 - v332: 戦闘の曲 bbgm（NPC フィールド bbgm／event battle p.bbgm → cb.bgm）。''=自動（e.boss か一緒の敵に boss があればボス曲）、'battle'、'boss'、bgm id。以前は npc.noFlee でもボス曲だった → 外した（ユーザーのチンビラが逃げられない設定でボス曲になっていたのが原因）。
 - v333: イベント命令 emo {who,k,img,sec,wait}。G.emo、emoShow、drawEmotes（drawField の屋根の前）。組み込みは EMO_BM の5x7ドット絵＋13x13のフキダシ枠（emoCanvas）、k='img' はスチル（stillImg、EMO_IM キャッシュ）。warpTo で消す。ユーザー要望：テイルズオブファンタジア風のフキダシ（仕組みだけ、絵は独自）。
+- v334: NPC_TYPES.shrine（shrName/shrHeal/shrLim/shrSteps/shrVar/shrSave/shrWarp）。shrine(n,pages)：S.shr（訪れた像 'map:id'）、S.shrT（回復した時の cntOf().steps、once は true）。記録は record({type:'record',name,sys:{}},[],true)（id を付けると liveNpc が女神像に戻してしまうので付けない）（record に noInfo 引数を追加、経験値の案内を出さない）。移動は warpTo で像の1マス下・上向き。ユーザーと相談して決めた案（祈りの回数の変数・厳しめの回復制限・セーブ・像どうしの移動＝非常脱出）。

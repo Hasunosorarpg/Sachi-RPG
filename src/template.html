@@ -1450,7 +1450,11 @@ const NPC_TYPES={
   tavern:{label:'酒場（仲間を預ける・連れていく）',msgLabel:'あいさつ（なしでもよい）',fields:['tvShow','sys'],talk:(n,pages)=>tavern(n,pages),sysLabel:'酒場の主人のせりふ',vars:'{名前}・{仲間}',
     texts:{menu:['用件を聞く','ここは旅の仲間が集う酒場よ。\n何の用かしら？'],pickList:['連れていく仲間を聞く','誰を連れていく？'],picked:['連れていった後','{仲間}が仲間に加わった！'],
       leaveList:['預ける仲間を聞く','誰をここで待たせる？'],left:['預けた後','{仲間}はここで待っているわね。'],none:['待っている仲間がいないとき','今は誰も待っていないわ。'],
-      alone:['預ける仲間がいないとき','あなたひとりじゃない。'],full:['連れていけないとき','これ以上は連れていけないわ。誰かをここで待たせてからね。'],bye:['帰るとき','また寄ってちょうだい。']}}};
+      alone:['預ける仲間がいないとき','あなたひとりじゃない。'],full:['連れていけないとき','これ以上は連れていけないわ。誰かをここで待たせてからね。'],bye:['帰るとき','また寄ってちょうだい。']}},
+  shrine:{label:'女神像・祈りの場所（祈る・記録・像どうしの移動）',msgLabel:'話しかけたときの言葉（なしでもよい）',fields:['shrName','shrHeal','shrLim','shrSteps','shrVar','shrSave','shrWarp','sys'],talk:(n,pages)=>shrine(n,pages),sysLabel:'女神像のことば',vars:'{名前}',
+    texts:{ask:['何をするか聞く','女神像が、やさしく光っている……'],pray:['祈ったとき（回復なし）','{名前}は祈りを捧げた。\n心が静かに落ち着いていく……'],heal:['祈って回復したとき','あたたかな光に包まれた。\nみんな元気になった！'],
+      wait:['回復できないとき（歩数が足りない）','{名前}は祈りを捧げた。\n……女神の力は、まだ戻っていないようだ。'],once:['回復できないとき（一度きり）','{名前}は祈りを捧げた。\n……女神の力は、もう残っていないようだ。'],
+      where:['行き先を聞く','どの女神像のもとへ向かいますか？'],nowarp:['ほかに祈った像がないとき','まだ、ほかの女神像に祈ったことがない。'],bye:['離れるとき','']}}};
 // 種類ごとのシステムメッセージ。NPCで書き換えていればそれを、なければ標準を使う
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.namebox){if(t.checked)delete P.nameBox;else P.nameBox=false;save()}});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.mfix)return;P.msgFix=P.msgFix||{};if(t.dataset.mfix==='on')P.msgFix.on=t.checked;else P.msgFix.lines=+t.value;save()});
@@ -1477,6 +1481,13 @@ const NPC_FIELDS={
   noBuy:{init:false,html:n=>`<label class="chk"><input type="checkbox" data-nf="noBuy"${n.noBuy?' checked':''}>品物を売らない（買取屋。すぐ売る物の一覧が出ます）</label>`},
   sellRate:{init:50,html:n=>`<label>買い取りの値段（定価の何％で買い取るか）<input type="number" min="0" max="1000" data-nf="sellRate" value="${n.sellRate==null?50:+n.sellRate}"></label><p class="note" style="margin:0">標準は50％。けちな店は20、気前のいい買取屋は80…のように店ごとに変えられます。</p>`},
   sellVar:{init:'',html:n=>`<label>売った金額を足す変数（店や町の繁栄に）<select data-nf="sellVar" data-str="1"><option value="">なし</option>${(P.vars||[]).filter(v=>!v.auto).map(v=>`<option value="${esc(v.id)}"${n.sellVar===v.id?' selected':''}>${esc(v.name)}</option>`).join('')}</select></label><p class="note" style="margin:0">売るたびに、受け取ったお金をこの変数に足します。変数は「データベース→変数」で作ります（例：「カナザワ:売上」）。町の発展の「必要な実績」や、条件の「変数が〇以上」に使えます。</p>`},
+  shrName:{init:'',html:n=>`<label>移動の一覧での名前（空ならマップ名）<input data-nf="shrName" data-str="1" value="${esc(n.shrName||'')}" placeholder="例：東の洞窟・入口"></label>`},
+  shrHeal:{init:'full',html:n=>`<label>祈ったとき<select data-nf="shrHeal" data-str="1">${[['full','みんな全回復する'],['','回復しない（祈るだけ）']].map(([v,l])=>`<option value="${v}"${(n.shrHeal??'full')===v?' selected':''}>${l}</option>`).join('')}</select></label>`},
+  shrLim:{init:'steps',html:n=>`<label>回復の制限<select data-nf="shrLim" data-str="1">${[['steps','決めた歩数を歩くまで次は回復しない'],['once','この像では一度きり'],['','制限なし（何度でも）']].map(([v,l])=>`<option value="${v}"${(n.shrLim??'steps')===v?' selected':''}>${l}</option>`).join('')}</select></label>`},
+  shrSteps:{init:300,html:n=>`<label>回復できるまでの歩数（歩数の制限のとき）<input type="number" min="1" data-nf="shrSteps" value="${+(n.shrSteps??300)}"></label>`},
+  shrVar:{init:'',html:n=>`<label>祈った回数を足す変数<select data-nf="shrVar" data-str="1"><option value="">なし</option>${(P.vars||[]).filter(v=>!v.auto).map(v=>`<option value="${esc(v.id)}"${n.shrVar===v.id?' selected':''}>${esc(v.name)}</option>`).join('')}</select></label><p class="note" style="margin:0">祈るたびに1足します（回復しなくても）。変数で称号や会話を出し分けられます。</p>`},
+  shrSave:{init:true,html:n=>`<label class="chk"><input type="checkbox" data-nf="shrSave"${n.shrSave!==false?' checked':''}>記録（セーブ）ができる</label>`},
+  shrWarp:{init:true,html:n=>`<label class="chk"><input type="checkbox" data-nf="shrWarp"${n.shrWarp!==false?' checked':''}>祈ったことのある、ほかの女神像へ移動できる</label><p class="note" style="margin:0">話しかけた像は、移動の行き先に加わります。移動すると、像の1マス下に着きます。</p>`},
   tvShow:{init:true,html:n=>`<label class="chk"><input type="checkbox" data-nf="tvShow"${n.tvShow!==false?' checked':''}>待っている仲間を、このマップの中で歩かせる（話しかけると連れていける）</label>`},
   noFlee:{init:false,html:n=>`<label class="chk"><input type="checkbox" data-nf="noFlee"${n.noFlee?' checked':''}>逃げられない</label>`},
   bbgm:{init:'',html:n=>`<label>戦闘の曲<select data-nf="bbgm" data-str="1">${[['','自動（ボスの印がある敵ならボスの曲）'],['battle','戦闘の曲'],['boss','ボス戦の曲'],...(P.bgms||[]).map(b=>[b.id,'曲：'+(b.name||b.id)])].map(([v,l])=>`<option value="${esc(v)}"${(n.bbgm||'')===v?' selected':''}>${esc(l)}</option>`).join('')}</select></label>`},
@@ -3662,7 +3673,7 @@ function titleScreen(){fadeReset();G.inEv=false;G.S=null;G.E=null;G.bnpc=null;G.
     if(i===0){newGame();const ev=P.opening&&(P.events||[]).find(e=>e.id===P.opening);if(ev)setTimeout(()=>{if(G.S&&!top())runEvent(ev)},350);return}if(!any)return;
     menu(el,saves.map((s,k)=>({t:slotLabel(k,s),dis:!s})),k=>{if(saves[k])loadGame(saves[k])},()=>titleScreen())},()=>{})}
 // 記録所：次のレベルまでの経験値を教え、記録帳に保存する
-function record(n,pages){const S=G.S;S.lastRecord={map:S.map,x:S.x,y:S.y};
+function record(n,pages,noInfo){const S=G.S;S.lastRecord={map:S.map,x:S.x,y:S.y};
   const fresh=()=>{closeAll();G.mode='menu'};
   const bye=()=>{fresh();say([sysText(n,'bye')],backToField)};
   const need=list(P.growth.exp),next=S.lv-1<need.length?need[S.lv-1]:null;
@@ -3674,7 +3685,25 @@ function record(n,pages){const S=G.S;S.lastRecord={map:S.map,x:S.x,y:S.y};
     menu($('#sub'),sv.map((s,k)=>({t:slotLabel(k,s)})),k=>{if(!sv[k]){write(k);return}
       fresh();note(sysText(n,'over'));menu($('#sub'),[{t:J('はい','예')},{t:J('いいえ','아니요')}],y=>y?slots():write(k),slots)},bye)};
   const ask=()=>{fresh();note(sysText(n,'ask'));menu($('#sub'),[{t:J('はい','예')},{t:J('いいえ','아니요')}],y=>y?bye():slots(),bye)};
-  say([...pages.filter(hasAny),info],ask)}
+  say([...pages.filter(hasAny),...(noInfo?[]:[info])],ask)}
+// 試作版334：女神像（祈りの場所）。S.shr＝話しかけた像の 'map:id' 一覧（移動の行き先）、S.shrT＝回復した時の歩数（once は true）
+function shrine(n,pages){const S=G.S,key=S.map+':'+n.id;S.shr=S.shr||[];if(!S.shr.includes(key))S.shr.push(key);S.shrT=S.shrT||{};
+  const fresh=()=>{closeAll();G.mode='menu'},bye=()=>{fresh();const t=sysText(n,'bye');if(String(t).trim())say([t],backToField);else backToField()},nm={name:G.S.name};
+  const pray=()=>{fresh();if(n.shrVar){const v=varById(n.shrVar);if(v&&!v.auto){S.vars=S.vars||{};S.vars[v.id]=varVal(v.id)+1}}
+    const steps=+cntOf().steps||0,lim=n.shrLim??'steps',heal=(n.shrHeal??'full')==='full';
+    if(!heal){say([sysText(n,'pray',nm),...checkTitles([])],main);return}
+    const last=S.shrT[key],ok=lim==='once'?!last:lim==='steps'?(last==null||steps-(+last)>=Math.max(1,+(n.shrSteps??300))):true;
+    if(!ok){say([sysText(n,lim==='once'?'once':'wait',nm),...checkTitles([])],main);return}
+    S.shrT[key]=lim==='once'?true:steps;for(const a of partyActors()){if(a.hp<=0&&(a.st||[]).includes('faint'))continue;a.hp=a.maxhp;a.mp=a.maxmp;a.st=(a.st||[]).filter(id=>(stateOf(id)||{}).innNo)}hud();
+    const d=$('#dark');d.style.transition='none';d.style.background='#fff';d.style.opacity='.85';requestAnimationFrame(()=>{d.style.transition='opacity .7s';d.style.opacity='';setTimeout(()=>{d.style.background='';d.style.transition=''},720)});
+    say([{text:sysText(n,'heal',nm),se:'heal'},...checkTitles([])],main)};
+  const warp=()=>{fresh();const L=S.shr.filter(k=>k!==key).map(k=>{const i=k.indexOf(':'),mid=k.slice(0,i),id=k.slice(i+1),m=P.maps.find(z=>z.id===mid),x=m&&m.npcs.find(z=>String(z.id)===id&&z.type==='shrine');return x?{m,x}:null}).filter(Boolean);
+    if(!L.length){say([sysText(n,'nowarp',nm)],main);return}note(sysText(n,'where',nm));
+    menu($('#sub'),[...L.map(o=>({t:o.x.shrName||o.m.name})),{t:J('やめる','그만둔다')}],i=>{if(i>=L.length){main();return}const o=L[i];fresh();
+      const ty=Math.min(o.m.map.h-1,o.x.y+1);warpTo({map:o.m.id,x:o.x.x,y:ty},()=>{G.S.dir=3;backToField()})},main)};
+  const main=()=>{fresh();note(sysText(n,'ask',nm));const L=[{t:J('祈る','기도한다'),f:pray}];if(n.shrSave!==false)L.push({t:J('記録する','기록한다'),f:()=>{fresh();record({type:'record',name:n.name,sys:{}},[],true)}});
+    if(n.shrWarp!==false)L.push({t:J('ほかの女神像へ','다른 여신상으로'),f:warp});L.push({t:J('やめる','그만둔다'),f:bye});menu($('#sub'),L.map(x=>({t:x.t})),i=>L[i].f(),bye)};
+  const pg=pages.filter(hasAny);if(pg.length)say(pg,main);else main()}
 // 倉庫：持ち物を預ける／引き出す。預けた物は全部の倉庫番で共通、数の上限なし
 // 試作版262：酒場で待っている仲間を、酒場のあるマップの中で歩かせる（酒場の主人の近くの空いたマスに出す）。話しかけると連れていける
 function addGuests(keep){const S=G.S;if(!S||!G.npcs)return;const tv=G.npcs.find(n=>n.type==='tavern'&&n.tvShow!==false);if(!tv)return;const H=heroS();if(!H||!H.mem)return;partyOrder();
