@@ -1277,7 +1277,11 @@ function buildPalette(){
     el.innerHTML=`<label style="display:grid;gap:2px;font-size:14px;color:var(--dim)">エリア${zoneBrush}で一度に出る敵の数<select id="zoneMaxSel"><option value=""${v===''?' selected':''}>敵の「群れ」の設定通り</option>${[1,2,3].map(n=>`<option value="${n}"${+v===n?' selected':''}>最大${n}体${n===1?'（必ず1体だけ）':''}</option>`).join('')}</select></label>
       <label style="display:grid;gap:2px;font-size:14px;color:var(--dim);margin-top:6px">エリア${zoneBrush}の敵との出会いやすさ<select id="zoneEncSel">${[['','ふつう（平均12歩に1回）'],['300','とても出やすい（平均4歩に1回）'],['200','出やすい（平均6歩に1回）'],['150','やや出やすい（平均8歩に1回）'],['70','やや出にくい（平均17歩に1回）'],['50','出にくい（平均24歩に1回）'],['25','とても出にくい（平均48歩に1回）']].map(([n,l])=>`<option value="${n}"${String((P.zoneEnc||{})[zoneBrush]??'')===n?' selected':''}>${l}</option>`).join('')}</select></label>`;
     $('#zoneEncSel').onchange=e=>{P.zoneEnc=P.zoneEnc||{};if(e.target.value==='')delete P.zoneEnc[zoneBrush];else P.zoneEnc[zoneBrush]=+e.target.value;save()};
-    $('#zoneMaxSel').onchange=e=>{P.zoneMax=P.zoneMax||{};if(e.target.value==='')delete P.zoneMax[zoneBrush];else P.zoneMax[zoneBrush]=+e.target.value;save()}};
+    $('#zoneMaxSel').onchange=e=>{P.zoneMax=P.zoneMax||{};if(e.target.value==='')delete P.zoneMax[zoneBrush];else P.zoneMax[zoneBrush]=+e.target.value;save()};
+    // 試作版341：この条件のとき、このエリアでは敵が出なくなる（平和になった地域など）
+    {const c=(P.zoneOff||{})[zoneBrush]||null,d=document.createElement('div');d.innerHTML=`<label style="display:grid;gap:2px;font-size:14px;color:var(--dim);margin-top:6px">エリア${zoneBrush}で敵が出なくなる条件<select id="zoneOffSel">${condOpts(condVal(c)).replace('>いつでも</option>','>なし（ずっと出る）</option>')}</select></label><label id="zoneOffNL" style="display:grid;gap:2px;font-size:14px;color:var(--dim)"${needN(c)?'':' hidden'}>値<input type="number" id="zoneOffN" value="${needN(c)?+c.n||0:0}"></label><p class="note" style="margin:0">例：「盗賊団を退治した」フラグがONのとき → この地域は平和になって、敵が出なくなります。イベントの戦闘は出ます。</p>`;el.appendChild(d);
+      const up=()=>{P.zoneOff=P.zoneOff||{};const v=$('#zoneOffSel').value;if(!v){delete P.zoneOff[zoneBrush]}else{const o=P.zoneOff[zoneBrush],nc=condParse(v,o);if(needN(nc))nc.n=+$('#zoneOffN').value||0;P.zoneOff[zoneBrush]=nc}$('#zoneOffNL').hidden=!needN(P.zoneOff[zoneBrush]);save()};
+      $('#zoneOffSel').value=condVal(c);$('#zoneOffSel').onchange=up;$('#zoneOffN').oninput=up}};
   $$('[data-z]').forEach(b=>b.onclick=()=>{zoneBrush=+b.dataset.z;$$('[data-z]').forEach(x=>x.setAttribute('aria-pressed',x===b));zo()});zo();
 }
 const cam={x:0,y:0,s:0,key:''};let camFit=1,handMode=false;
@@ -4281,7 +4285,7 @@ function afterStep(){stepStates();{const S=G.S,L=[...(G.mealMsg||[]),...mealStep
   if(ev&&!(ev.once&&S.done.includes(ev.id))&&condOK(ev.cond)){runEvent(ev);return}
   {if(S.ward&&S.ward.steps>0){S.ward.steps--;if(S.ward.steps<=0){const nm=S.ward.name||J('魔除け','마귀 쫓기');S.ward=null;G.held=-1;say([J(`${nm}の効き目が切れた。`,`${nm}의 효과가 끝났다.`)],backToField);return}}}
   {const wp2=wardPool(pool);if(wp2!==pool){pool.length=0;pool.push(...wp2)}}
-  if(z&&pool.length&&!(TEST.noEnc&&!PLAYER)&&Math.random()<Math.max(0,1+fxSum('enc')/100)/12*(rv?(rv.enc==null?50:+rv.enc)/100:1)*(+((P.zoneEnc||{})[z])||100)/100){G.held=-1;G.encZone=z;startBattle(pickFreq(pool),null,null,pool)}}
+  if(z&&pool.length&&!(TEST.noEnc&&!PLAYER)&&!((P.zoneOff||{})[z]&&condOK(P.zoneOff[z]))&&Math.random()<Math.max(0,1+fxSum('enc')/100)/12*(rv?(rv.enc==null?50:+rv.enc)/100:1)*(+((P.zoneEnc||{})[z])||100)/100){G.held=-1;G.encZone=z;startBattle(pickFreq(pool),null,null,pool)}}
 const pos=e=>e.mv?[e.x+(e.mv.tx-e.x)*e.mv.t,e.y+(e.mv.ty-e.y)*e.mv.t]:[e.x,e.y];
 const frame=e=>e.mv?(Math.floor(e.anim*6)%2):(e===G.S?!!(P.idle||{}).player:(P.idle||{}).npc!==false&&!e.noIdle)?(Math.floor(performance.now()/450)%2):0;
 // 画面の色調：フィールドの絵（キャンバス）だけに色を掛ける。会話や数値の窓には掛からない

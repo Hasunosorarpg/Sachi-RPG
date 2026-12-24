@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 340）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 341）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -290,3 +290,4 @@
 - v338: warpTo の to.white で #fade を白い光に（終わったら background を戻す）。女神像の移動で使用。
 - v339: fitSub0（名前の札がある時に #sub を上へ寄せる）が窓の max-height だけ縮めて .lst がはみ出していた → .lst の max-height を行単位で減らし、カーソル行が見えるようスクロール、mu/md も付け直す。ユーザー報告：メグミの店（顔絵あり）。
 - v340: お店の画面。#screen.shopv（shop の buy/sell で付け、main/bye/backToField で外す）＋背景 #shopbg。一覧は #sub.shl（左の欄、fitList が行の高さで max-height）、shl 以外の #sub（はい/いいえ）と qtyw は真ん中。fitSub0 は shopv の時は何もしない。showDesc は shopv の時に説明を切らず、持っている数を足す。ユーザー要望：FF風の別画面・少し小さい文字。仲間ごとの装備の比べは「必要になったら」。
+- v341: P.zoneOff[z]＝条件（condParse 形式）。afterStep のエンカウントで condOK なら出ない。UI は #zoneOpt に #zoneOffSel（condOpts、先頭を「なし（ずっと出る）」に）＋値 #zoneOffN。ユーザー要望：平和に戻った地域。
