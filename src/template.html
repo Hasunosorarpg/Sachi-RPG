@@ -825,6 +825,30 @@ const SHEETS={};// id -> {img|canvas, name}
 function sheetOf(id){return SHEETS[id]||SHEETS.girl}
 function drawChar(g,id,dir,frame,x,y){let s=sheetOf(id);if(!s||!s.img||!(s.img.width||s.img.naturalWidth)){s=sheetOf('villager')||Object.values(SHEETS).find(q=>q&&q.img&&q.img.width);if(!s||!s.img)return}const im=s.img,fw=im.width/8,fh=im.height,h=T*fh/fw;
   g.drawImage(im,(dir*2+frame)*fw,0,fw,fh,x,y+T-h,T,h)}
+// 試作版333：フキダシ（感情アイコン）。G.emo=[{ent,k,img,t0,dur}]。k＝組み込み（!?♪怒…♥汗zz）か、img＝スチルの id（自分の絵）
+const EMO_K=[['!','！ びっくり'],['?','？ はてな'],['note','♪ 音符（ごきげん）'],['angry','怒りマーク'],['dots','… 沈黙'],['heart','♥ ハート'],['sweat','汗（あせり）'],['zz','Zz 眠り'],['idea','電球（ひらめき）']];
+const EMO_BM={'!':{c:{R:'#e8202a'},p:['.RRR.','.RRR.','.RRR.','.RRR.','..R..','.....','..R..']},
+ '?':{c:{B:'#2a6ae8'},p:['.BBB.','B...B','....B','..BB.','..B..','.....','..B..']},
+ note:{c:{K:'#222'},p:['..KKKKK','..K...K','..K...K','..K...K','KKK.KKK','KKK.KKK','.K...K.']},
+ angry:{c:{R:'#e8202a'},p:['..R.R..','.RR.RR.','RR...RR','.......','RR...RR','.RR.RR.','..R.R..']},
+ dots:{c:{K:'#222'},p:['.....','.....','.....','.....','.....','.....','K.K.K']},
+ heart:{c:{P:'#f0407a'},p:['.....','PP.PP','PPPPP','PPPPP','.PPP.','..P..','.....']},
+ sweat:{c:{B:'#3a9af0',W:'#bfe2ff'},p:['..B..','..B..','.BWB.','.BWB.','BWWWB','BWWWB','.BBB.']},
+ zz:{c:{B:'#3a5ad0'},p:['....BBB','.....B.','....BBB','BBBB...','..B....','.B.....','BBBB...']},
+ idea:{c:{Y:'#f5c400',K:'#555'},p:['.YYY.','YYYYY','YYYYY','.YYY.','..Y..','.KKK.','.KKK.']}};
+const EMO_CV={},EMO_IM={};function stillImg(st){const u=asset(st.asset);if(!u)return null;let im=EMO_IM[st.id];if(!im||im._u!==u){im=new Image();im._u=u;im.src=u;EMO_IM[st.id]=im}return im.complete&&im.naturalWidth?im:null}
+function emoCanvas(k){if(EMO_CV[k])return EMO_CV[k];const bm=EMO_BM[k]||EMO_BM['!'],c=document.createElement('canvas');c.width=13;c.height=13;const g=c.getContext('2d');
+  const bal=['..XXXXXXXXX..','.X.........X.','X...........X','X...........X','X...........X','X...........X','X...........X','X...........X','X...........X','.X.........X.','..XX.XXXXXX..','....X.X......','.....X.......'];
+  bal.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch==='X'){g.fillStyle='#111';g.fillRect(x,y,1,1)}else if(ch==='.'&&r.indexOf('X')<x&&r.lastIndexOf('X')>x&&y<10){g.fillStyle='#fff';g.fillRect(x,y,1,1)}}));
+  g.fillStyle='#fff';g.fillRect(2,1,9,1);g.fillRect(5,10,1,1);
+  bm.p.forEach((r,y)=>[...r].forEach((ch,x)=>{const col=bm.c[ch];if(col){g.fillStyle=col;g.fillRect(6-(r.length>>1)+x,2+y,1,1)}}));return EMO_CV[k]=c}
+function emoShow(ent,k,img,sec){G.emo=(G.emo||[]).filter(e=>e.ent!==ent);G.emo.push({ent,k,img,t0:performance.now(),dur:Math.max(.2,+sec||1.2)*1000})}
+function drawEmotes(g,cx,cy){if(!G.emo||!G.emo.length)return;const now=performance.now();G.emo=G.emo.filter(e=>now-e.t0<e.dur&&(e.ent===G.S||G.npcs.includes(e.ent)));
+  for(const e of G.emo){const n=e.ent===G.S?null:e.ent,[ex,ey]=pos(e.ent),b=bigN(n),X=(ex-cx)*T+T/2;let top;
+    if(b>1){const im=bigImg(n.bimg),W=T*b;top=(ey-cy)*T+T-(im?W*im.naturalHeight/im.naturalWidth:W)}else{const sh=sheetOf(n?n.sprite:leaderSprite()),h=sh&&sh.img&&sh.img.width?T*sh.img.height/(sh.img.width/8):T*1.3;top=(ey-cy)*T+T-h}
+    const a=(now-e.t0)/1000,pop=a<.12?.4+.6*a/.12:a<.2?1+.12*Math.sin((a-.12)/.08*Math.PI):1,S2=T*.78*pop;
+    let src=null;if(e.img){const st=(P.stills||[]).find(x=>x.id===e.img);src=st&&stillImg(st)}if(!src)src=emoCanvas(e.k);if(!src||(src.complete===false))continue;
+    const w=src.naturalWidth||src.width,h=src.naturalHeight||src.height,sc=S2/Math.max(w,h);g.save();g.imageSmoothingEnabled=!!e.img?true:false;g.drawImage(src,Math.round(X-w*sc*.3),Math.round(top-h*sc+T*.12),Math.round(w*sc),Math.round(h*sc));g.restore()}}
 // 試作版145：大きなNPC。n.big＝何マス四方か。置いた場所（n.x,n.y）が足元＝下の段の真ん中。左端は x-((big-1)>>1)
 const bigN=n=>Math.max(1,Math.min(8,+(n&&n.big)||1));
 function npcCovers(n,x,y){const b=bigN(n);if(b<2)return n.x===x&&n.y===y;const l=n.x-((b-1)>>1);return x>=l&&x<l+b&&y<=n.y&&y>n.y-b}
@@ -2387,14 +2411,14 @@ $('#tileFile').onchange=async e=>{const fs=[...e.target.files];e.target.value=''
   tileSel=P.tiles.length-1;save();renderTiles();buildPalette()};
 // ---- イベントの編集
 function stillOpts(v,first){return first.map(([k,l])=>`<option value="${k}"${v===k?' selected':''}>${l}</option>`).join('')+(P.stills||[]).map(s=>`<option value="${esc(s.id)}"${v===s.id?' selected':''}>${esc(s.name)}</option>`).join('')}
-const EVK={branch:'条件で分ける',look:'見た目を変える',stat:'能力を上げる／下げる',craft:'調合の窓',se:'効果音',town:'町の発展',read:'手紙・本を読む',tod:'時間帯を変える',tint:'画面の色調',npc:'NPCを消す／出す',msg:'会話',choice:'選択肢',end:'イベントを終える',bgm:'BGM',move:'動かす',cam:'視点を動かす',fx:'画面の効果',fame:'名声',diary:'日記',party:'仲間',vset:'変数',title:'称号',cutin:'カットイン',battle:'戦闘',give:'渡す',take:'受け取る',state:'状態異常',skill:'特技を覚える',flag:'フラグ',warp:'場所移動'};
+const EVK={branch:'条件で分ける',look:'見た目を変える',stat:'能力を上げる／下げる',craft:'調合の窓',se:'効果音',town:'町の発展',read:'手紙・本を読む',tod:'時間帯を変える',tint:'画面の色調',npc:'NPCを消す／出す',msg:'会話',choice:'選択肢',end:'イベントを終える',bgm:'BGM',move:'動かす',cam:'視点を動かす',emo:'フキダシ',fx:'画面の効果',fame:'名声',diary:'日記',party:'仲間',vset:'変数',title:'称号',cutin:'カットイン',battle:'戦闘',give:'渡す',take:'受け取る',state:'状態異常',skill:'特技を覚える',flag:'フラグ',warp:'場所移動'};
 const warpFields=(a,p,pick)=>`<select ${a('map')} aria-label="行き先のマップ">${P.maps.map(m=>`<option value="${esc(m.id)}"${p.map===m.id?' selected':''}>${esc(m.name)}</option>`).join('')}</select><div class="row"><label class="chk">X<input type="number" min="0" ${a('x')} value="${+p.x||0}" style="width:5em"></label><label class="chk">Y<input type="number" min="0" ${a('y')} value="${+p.y||0}" style="width:5em"></label><button type="button" ${pick}>マップで選ぶ</button></div>`;
 const bgmFields=(a,p)=>`<select ${a('track')} aria-label="曲"><option value=""${!p.track?' selected':''}>止める</option><option value="map"${p.track==='map'?' selected':''}>マップの曲に戻す</option>${(P.bgms||[]).map(b=>`<option value="${esc(b.id)}"${p.track===b.id?' selected':''}>${esc(b.name)}</option>`).join('')}</select><p class="note" style="margin:0">変えた曲は、別のマップへ移るか「マップの曲に戻す」まで流れます。</p>`;
 const stateFields=(a,p)=>`<div class="row"><select ${a('state')} aria-label="状態異常" style="flex:1"><option value="">（治すとき：すべて）</option>${(P.states||[]).map(x=>`<option value="${esc(x.id)}"${p.state===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select><select ${a('on')} aria-label="する/治す"><option value="1"${p.on?' selected':''}>にする</option><option value="0"${p.on?'':' selected'}>を治す</option></select></div>`;
 // 入れ子の一覧：lp は一覧の道筋（''＝一番上、'3.yes'＝3番目の選択肢の「はい」）
 // 試作版210：NPCの会話もイベントと同じ編集画面で作る。ei が 'n~欄名' なら選んでいるNPCの会話（boxArr）
 function evList(ei,lp){let L=String(ei)[0]==='n'?boxArr(selNpc,String(ei).slice(2)):P.events[+ei].pages;if(!lp)return L;const t=lp.split('.');for(let k=0;k<t.length;k+=2){const e=L[+t[k]];L=e[t[k+1]]=e[t[k+1]]||[]}return L}
-const EVCMD_OPTS=`<option value="">命令を追加…</option><option value="choice">選択肢（はい／いいえ）</option><option value="branch">条件で分ける（フラグなどで別の流れへ）</option><option value="move">動かす（NPC・主人公）</option><option value="fx">画面の効果（暗く・光る・揺れる・待つ）</option><option value="cam">視点を動かす（カメラ）</option><option value="cutin">カットイン（スチルの上にもう1枚）</option><option value="bgm">BGMを変える／止める</option><option value="battle">戦闘</option><option value="give">渡す（道具・装備・お金）</option><option value="take">受け取る（持ち物を減らす）</option><option value="skill">特技を覚える</option><option value="state">状態異常にする／治す</option><option value="flag">フラグをON/OFF</option><option value="fame">名声を増やす／減らす</option><option value="vset">変数を増やす／減らす</option><option value="diary">日記に書く</option><option value="party">仲間に加える／外す</option><option value="look">見た目を変える（立ち絵・歩く姿・顔）</option><option value="stat">能力を上げる／下げる（秘伝の書など）</option><option value="title">称号を与える／取り上げる</option><option value="warp">場所移動</option><option value="se">効果音を鳴らす</option><option value="tint">画面の色調</option><option value="tod">時間帯を変える</option><option value="npc">NPCを消す／出す</option><option value="read">手紙・本を読む</option><option value="town">町の発展</option><option value="craft">調合の窓を開く</option><option value="end">イベントを終える</option>`;
+const EVCMD_OPTS=`<option value="">命令を追加…</option><option value="choice">選択肢（はい／いいえ）</option><option value="branch">条件で分ける（フラグなどで別の流れへ）</option><option value="move">動かす（NPC・主人公）</option><option value="fx">画面の効果（暗く・光る・揺れる・待つ）</option><option value="cam">視点を動かす（カメラ）</option><option value="emo">フキダシ（！や？を頭の上に）</option><option value="cutin">カットイン（スチルの上にもう1枚）</option><option value="bgm">BGMを変える／止める</option><option value="battle">戦闘</option><option value="give">渡す（道具・装備・お金）</option><option value="take">受け取る（持ち物を減らす）</option><option value="skill">特技を覚える</option><option value="state">状態異常にする／治す</option><option value="flag">フラグをON/OFF</option><option value="fame">名声を増やす／減らす</option><option value="vset">変数を増やす／減らす</option><option value="diary">日記に書く</option><option value="party">仲間に加える／外す</option><option value="look">見た目を変える（立ち絵・歩く姿・顔）</option><option value="stat">能力を上げる／下げる（秘伝の書など）</option><option value="title">称号を与える／取り上げる</option><option value="warp">場所移動</option><option value="se">効果音を鳴らす</option><option value="tint">画面の色調</option><option value="tod">時間帯を変える</option><option value="npc">NPCを消す／出す</option><option value="read">手紙・本を読む</option><option value="town">町の発展</option><option value="craft">調合の窓を開く</option><option value="end">イベントを終える</option>`;
 function evListHTML(ei,lp){const L=evList(ei,lp);return L.map((p,i)=>evEntryHTML(ei,lp,p,i,L.length)).join('')+
   `<div class="row"><button data-eadd="${ei}|${lp}">会話を追加</button><select data-ecmd="${ei}|${lp}" aria-label="命令を追加">${EVCMD_OPTS}</select></div>`}
 function evEntryHTML(ei,lp,p,pi,len){const k=p.kind||'msg',ref=`${ei}|${lp}|${pi}`,a=f=>`data-ef="${ref}" data-ek="${f}"`;let body='';
@@ -2424,6 +2448,13 @@ function evEntryHTML(ei,lp,p,pi,len){const k=p.kind||'msg',ref=`${ei}|${lp}|${pi
       ${p.mode==='route'?`<div class="row"><input ${a('route')} value="${esc(p.route||'')}" aria-label="道順" placeholder="下のボタンで道順を入れる" style="flex:1;min-width:6em;letter-spacing:.15em">${['↑','↓','←','→'].map(c=>`<button type="button" data-eroute="${ref}|${c}" aria-label="${c}">${c}</button>`).join('')}<button type="button" data-eroute="${ref}|⌫" aria-label="1つ消す">⌫</button></div>`:''}
       ${p.mode==='face'?`<select ${a('dir')} aria-label="向き"><option value="player"${p.dir==='player'?' selected':''}>主人公の方</option>${['下（正面）','左','右','上（後ろ）'].map((l,j)=>`<option value="${j}"${String(p.dir)===String(j)?' selected':''}>${l}</option>`).join('')}</select>`:''}
       <p class="note" style="margin:0">${p.mode==='approach'?'主人公のとなりまで歩いて、主人公の方を向きます。':p.mode==='route'?'壁などで進めない一歩は、向きだけ変えて飛ばします。':''}${p.nowait?'歩かせたまま、すぐ次の命令へ進みます。2人を同時に動かすときは、1人目にこれを付け、2人目は付けずに置くと、2人とも歩き終わってから次へ進みます。':'歩き終わってから次へ進みます。'}</p>`}
+  else if(k==='emo'){/* 試作版333 */const cm=edm(),op=n=>`<option value="${esc(String(n.id))}"${String(p.who)===String(n.id)?' selected':''}>${esc(n.name)}（${n.x}, ${n.y}）</option>`;
+    const other=p.who&&p.who!=='player'&&p.who!=='self'&&!cm.npcs.some(n=>String(n.id)===String(p.who))?P.maps.flatMap(m=>m.npcs.filter(n=>String(n.id)===String(p.who)).map(n=>`<optgroup label="${esc(m.name)}（ほかのマップ）">${op(n)}</optgroup>`)).join(''):'';
+    body=`<div class="row"><select ${a('who')} aria-label="だれの頭の上" style="flex:1"><option value="player"${p.who==='player'?' selected':''}>主人公</option><option value="self"${p.who==='self'?' selected':''}>この人（話しかけたNPC）</option>${cm.npcs.length?`<optgroup label="${esc(cm.name)}のNPC">${cm.npcs.map(op).join('')}</optgroup>`:''}${other}</select>
+      <select ${a('k')} aria-label="フキダシ">${EMO_K.map(([v,l])=>`<option value="${v}"${(p.k||'!')===v?' selected':''}>${l}</option>`).join('')}<option value="img"${p.k==='img'?' selected':''}>自分の絵（スチルから）</option></select></div>
+      ${p.k==='img'?`<select ${a('img')} aria-label="絵">${(P.stills||[]).map(x=>`<option value="${esc(x.id)}"${p.img===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''}
+      <div class="row"><label class="chk">出す秒数<input type="number" step="0.1" min="0.2" max="10" ${a('sec')} value="${+p.sec||1.2}" style="width:5em"></label><label class="chk"><input type="checkbox" ${a('wait')}${p.wait!==false?' checked':''}>消えるまで待つ</label></div>
+      <p class="note" style="margin:0">待たないときは、フキダシを出したまま次の命令（会話など）へ進みます。自分の絵は「画像」タブのスチルに入れて選びます（背景が透明な絵がきれいです）。</p>`}
   else if(k==='cam'){/* 試作版328：視点（カメラ）を動かす。ずらす／NPCを映す／主人公に戻す。イベントが終わると自動で主人公に戻る */const cm=edm(),op=n=>`<option value="${esc(String(n.id))}"${String(p.who)===String(n.id)?' selected':''}>${esc(n.name)}（${n.x}, ${n.y}）</option>`;
     const other=p.who&&p.who!=='self'&&!cm.npcs.some(n=>String(n.id)===String(p.who))?P.maps.flatMap(m=>m.npcs.filter(n=>String(n.id)===String(p.who)).map(n=>`<optgroup label="${esc(m.name)}（ほかのマップ）">${op(n)}</optgroup>`)).join(''):'';
     body=`<div class="row"><select ${a('mode')} aria-label="動かし方" style="flex:1">${[['rel','主人公から何マスかずらす'],['npc','NPC・置物を映す'],['back','主人公に戻す']].map(([v,l])=>`<option value="${v}"${(p.mode||'rel')===v?' selected':''}>${l}</option>`).join('')}</select>
@@ -2652,10 +2683,10 @@ $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else return;stillsChanged();save()});
 function evInput(t){const d=t.dataset;
   if(d.ef&&(d.ek==='cond'||d.ek==='condn')){const[ei,lp,pi]=d.ef.split('|'),p=evList(ei,lp)[+pi];if(d.ek==='cond'){const was=needN(p.cond);p.cond=condParse(t.value,p.cond);if(was!==needN(p.cond))evRerender(ei)}else if(p.cond)p.cond.n=+t.value||0;save()}
-  else if(d.ef){const[ei,lp,pi]=d.ef.split('|'),p=evList(ei,lp)[+pi],k=d.ek;p[k]=t.type==='checkbox'?t.checked:k==='on'?t.value==='1':['enemy','skill','n','x','y','sec','dx','dy'].includes(k)?+t.value:t.value;
-    if((p.kind==='stat'&&k==='dur')||(p.kind==='move'&&(k==='mode'||k==='who'||k==='nowait'))||(p.kind==='fx'&&k==='fx')||(p.kind==='cam'&&k==='mode')||(p.kind==='se'&&k==='se')||(p.kind==='read'&&k==='doc')||(p.kind==='tint'&&k==='k')||(p.kind==='choice'&&k==='n'))evRerender(ei);
+  else if(d.ef){const[ei,lp,pi]=d.ef.split('|'),p=evList(ei,lp)[+pi],k=d.ek;p[k]=t.type==='checkbox'?t.checked:k==='on'?t.value==='1':['enemy','skill','n','x','y','sec','dx','dy'].includes(k)?+t.value:t.value;if(p.kind==='emo'&&k==='k'&&t.value==='img'&&!p.img)p.img=((P.stills||[])[0]||{}).id||'';
+    if((p.kind==='stat'&&k==='dur')||(p.kind==='move'&&(k==='mode'||k==='who'||k==='nowait'))||(p.kind==='fx'&&k==='fx')||(p.kind==='cam'&&k==='mode')||(p.kind==='emo'&&k==='k')||(p.kind==='se'&&k==='se')||(p.kind==='read'&&k==='doc')||(p.kind==='tint'&&k==='k')||(p.kind==='choice'&&k==='n'))evRerender(ei);
     if(p.kind==='warp'&&k==='map'){const dd=mapById(p.map);if(dd){p.x=Math.min(+p.x||0,dd.map.w-1);p.y=Math.min(+p.y||0,dd.map.h-1)}evRerender(ei)}save()}
-  else if(d.ecmd){const k=t.value;if(!k)return;const[ei,lp]=d.ecmd.split('|');const def={stat:{who:'hero',stat:'str',n:5,dur:'perm',steps:200},branch:{cond:null,yes:[],no:[]},look:{who:'hero',sprite:'',face:'',portrait:''},craft:{place:''},se:{se:'thunder',wait:false},bgm:{track:''},move:{who:'player',mode:'route',route:'',dir:'player'},fx:{fx:'dark',sec:1},cam:{mode:'rel',dx:0,dy:2,who:'self',spd:'1'},fame:{n:10},diary:{text:''},party:{ally:((P.allies||[])[0]||{}).id||'',on:true},vset:{var:((P.vars||[]).find(v=>!v.auto)||{}).id||'',op:'add',n:1},title:{title:((P.titles||[])[0]||{}).id||'',on:true},cutin:{mode:'show',still:(P.stills[0]||{}).id||'',size:'m',pos:'r',anim:'slide'},choice:{who:'',text:'',yesL:'はい',noL:'いいえ',yes:[],no:[]},end:{again:false},battle:{enemy:0,loseOk:false},give:{key:'i0',n:1},take:{key:'i0',n:1},skill:{skill:0},state:{state:'poison',on:false},flag:{flag:(P.flags[0]||{}).id||'',on:true},warp:{map:P.maps[0].id,x:1,y:1}}[k];
+  else if(d.ecmd){const k=t.value;if(!k)return;const[ei,lp]=d.ecmd.split('|');const def={stat:{who:'hero',stat:'str',n:5,dur:'perm',steps:200},branch:{cond:null,yes:[],no:[]},look:{who:'hero',sprite:'',face:'',portrait:''},craft:{place:''},se:{se:'thunder',wait:false},bgm:{track:''},move:{who:'player',mode:'route',route:'',dir:'player'},fx:{fx:'dark',sec:1},cam:{mode:'rel',dx:0,dy:2,who:'self',spd:'1'},emo:{who:'self',k:'!',sec:1.2,wait:true},fame:{n:10},diary:{text:''},party:{ally:((P.allies||[])[0]||{}).id||'',on:true},vset:{var:((P.vars||[]).find(v=>!v.auto)||{}).id||'',op:'add',n:1},title:{title:((P.titles||[])[0]||{}).id||'',on:true},cutin:{mode:'show',still:(P.stills[0]||{}).id||'',size:'m',pos:'r',anim:'slide'},choice:{who:'',text:'',yesL:'はい',noL:'いいえ',yes:[],no:[]},end:{again:false},battle:{enemy:0,loseOk:false},give:{key:'i0',n:1},take:{key:'i0',n:1},skill:{skill:0},state:{state:'poison',on:false},flag:{flag:(P.flags[0]||{}).id||'',on:true},warp:{map:P.maps[0].id,x:1,y:1}}[k];
     const d2=def||{read:{style:'book',title:'',text:''},tint:{k:'night'},tod:{tod:'night',sec:2},town:{town:((P.towns||[])[0]||{}).id||''}}[k]||{};// 試作版173：既定値のない命令でも追加できるように
     evList(ei,lp).push({kind:k,...JSON.parse(JSON.stringify(d2))});evRerender(ei);save()}
   else return false;return true}
@@ -3177,7 +3208,7 @@ function faceFor(p){if(!p||typeof p==='string'||(!$('#evbg').hidden&&!$('#evimg'
   {const nm=fill(raw);if(nm===fill('{名前}')){const f=lookOf('hero','face',null);if(f!=null)return f===''?null:faceSrc(f);return faceSrc(nm)||faceSrc(P.player.face)}
    const d=(P.allies||[]).find(x=>x.name===nm);if(d){const f=lookOf(d.id,'face',null);if(f!=null)return f===''?null:faceSrc(f)}}return faceSrc(fill(raw))}
 const hasText=p=>typeof p==='string'?!!p.trim():!!(p&&String(p.text||'').trim());
-const EV_ONLY=['choice','branch','end','move','cam','fx','cutin','battle'];
+const EV_ONLY=['choice','branch','end','move','cam','emo','fx','cutin','battle'];
 // 試作版253：特技の「名前！＋セリフ」（skHead）の後ろに印 HEADM を付けておき、カットインのあるページは2つに分ける：
 //  ①カットイン＋名前・セリフ（キーを待つ）→ ②カットインを消して、当たるエフェクト・効果音＋ダメージの文。カットインが無ければ印を消すだけ
 const HEADM='\u2063';
@@ -4069,7 +4100,7 @@ function fxCmd(p,next){const d=$('#dark');
   if(p.fx==='shake'){const g=$('#gc');g.classList.remove('shake');void g.offsetWidth;g.classList.add('shake');sfx('damage');setTimeout(()=>{g.classList.remove('shake');next()},470);return}
   setTimeout(next,Math.max(0,Math.min(10,+p.sec||1))*1000)}
 // ---- 場所移動：暗転してマップを切り替える
-function warpTo(to,done){const S=G.S,d=mapById(to.map);if(!d){done&&done();return}camReset(true);if(S.ride){S.veh=S.veh||{};S.veh[S.ride]={map:S.map,x:S.x,y:S.y,dir:S.dir};S.ride=null}if(d.id!==S.map)G.bgmOverride=null;G.held=-1;const prev=G.mode;G.mode='warp';sfx('warp');
+function warpTo(to,done){const S=G.S,d=mapById(to.map);if(!d){done&&done();return}camReset(true);G.emo=[];if(S.ride){S.veh=S.veh||{};S.veh[S.ride]={map:S.map,x:S.x,y:S.y,dir:S.dir};S.ride=null}if(d.id!==S.map)G.bgmOverride=null;G.held=-1;const prev=G.mode;G.mode='warp';sfx('warp');
   const f=$('#fade');f.classList.add('on');
   setTimeout(()=>{S.map=d.id;S.x=Math.max(0,Math.min(d.map.w-1,+to.x||0));S.y=Math.max(0,Math.min(d.map.h-1,+to.y||0));S.mv=null;G.ver=-1;sync();draw();f.classList.remove('on');
     setTimeout(()=>{G.mode=prev==='warp'?'walk':prev;if(G.mode!=='walk'&&!top())G.mode='walk';done&&done()},300)},420)}
@@ -4173,6 +4204,7 @@ function runEvent(ev,after){const S=G.S;let stopped=false;G.inEv=true;closeAll()
       if(p.kind==='move'){closeAll();G.mode='menu';$('#hud').hidden=true;$('#evbg').hidden=false;moveCmd(p,next);return}
       if(p.kind==='cutin'){showBg();cutinCmd(p,next);return}
       if(p.kind==='fx'){closeAll();G.mode='menu';$('#hud').hidden=true;$('#evbg').hidden=false;fxCmd(p,next);return}
+      if(p.kind==='emo'){const S2=G.S,id=p.who==='self'?G.talkN:p.who,ent=p.who==='player'?S2:G.npcs.find(n=>String(n.id)===String(id));if(!ent){next();return}showBg();emoShow(ent,p.k==='img'?'!':p.k||'!',p.k==='img'?p.img:'',p.sec);if(p.wait!==false)setTimeout(next,Math.max(.2,+p.sec||1.2)*1000);else next();return}
       if(p.kind==='cam'){closeAll();G.mode='menu';$('#hud').hidden=true;$('#evbg').hidden=false;camCmd(p,next);return}
       if(p.kind==='give'||p.kind==='take'||p.kind==='skill'||p.kind==='state'){showBg();execCmd(p,next);return}
       if(p.kind==='se'||p.kind==='flag'||p.kind==='npc'||p.kind==='tint'||p.kind==='tod'||p.kind==='read'||p.kind==='town'||p.kind==='craft'){execCmd(p,next);return}
@@ -4270,8 +4302,8 @@ function drawField(){if(!TC.length)return;const NOW=performance.now();const S=G.
   for(const o of ents)drawNpc(gg,o.e===S?null:o.e,o.id,o.e.dir,bigN(o.e===S?null:o.e)>1?0:frame(o.e),Math.round((o.p[0]-cx)*T),Math.round((o.p[1]-cy)*T));
   for(let y=y0-1;y<=y0+VH+1;y++)for(let x=x0-1;x<=x0+VW+1;x++)for(const t0 of [groundAt(x,y),objAt(x,y)]){const t=animTile(t0,NOW),c=t>=0&&TC[t];if(!c||!c.top)continue;const X=Math.round((x-cx)*T),Y=Math.round((y-cy)*T);gg.imageSmoothingEnabled=false;if(c.ov)gg.drawImage(c.ov.im,X+c.ov.dx,Y+c.ov.dy,c.ov.w,c.ov.w);else gg.drawImage(c.top,X,Y)}
   // 屋根：主人公が屋根の下にいれば、そこからつながる屋根は描かない（中が見える）
-  const R=m.r;if(!R)return;const open=roofOpen(m,S);
-  for(let y=y0;y<=y0+VH;y++)for(let x=x0;x<=x0+VW;x++){if(x<0||y<0||x>=m.w||y>=m.h)continue;const i=y*m.w+x,t=R[i];if(t>=0&&!open.has(i))gg.drawImage(TC[t]||TC[0],Math.round((x-cx)*T),Math.round((y-cy)*T))}}
+  const R=m.r;if(!R){drawEmotes(gg,cx,cy);return}const open=roofOpen(m,S);
+  for(let y=y0;y<=y0+VH;y++)for(let x=x0;x<=x0+VW;x++){if(x<0||y<0||x>=m.w||y>=m.h)continue;const i=y*m.w+x,t=R[i];if(t>=0&&!open.has(i))gg.drawImage(TC[t]||TC[0],Math.round((x-cx)*T),Math.round((y-cy)*T))}drawEmotes(gg,cx,cy)}
 // フィールド：歩くたびに状態異常でHPが減る（HP1で止まる）。画面を一瞬だけ紫に
 function stepStates(){const S=G.S;if(godOn())return;{const w=fxSum('walk');if(w>0&&S.hp<S.maxhp){S.hp=Math.min(S.maxhp,S.hp+w);hud()}}let d=0;for(const id of S.st||[]){const x=stateOf(id);if(x)d+=+x.step||0}if(!d||S.hp<=1)return;S.hp=Math.max(1,S.hp-d);hud();
   const f=$('#fade');f.style.background='#7a3cc0';f.style.transition='none';f.style.opacity='.28';requestAnimationFrame(()=>{f.style.transition='opacity .25s';f.style.opacity='';setTimeout(()=>{f.style.background='';f.style.transition=''},260)})}
