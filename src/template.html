@@ -3250,7 +3250,12 @@ function msgBody(p,f){const q=nameSplit(p),h=pageHTML(q.p);return{h:(f?`<div cla
 function fitSub(){fitSub0();if(typeof subMO!=='undefined')subMO.takeRecords()}
 function fitSub0(){const sb=$('#sub'),nb=$('#msgName'),hd=$('#hud');if(!sb)return;sb.style.top='';sb.style.maxHeight='';sb.classList.remove('tight');if(!nb||nb.hidden||sb.hidden||sb.classList.contains('bt'))return;
   const nt=nb.offsetTop;if(sb.offsetTop+sb.offsetHeight<=nt-2)return;sb.classList.add('tight');if(sb.offsetTop+sb.offsetHeight<=nt-2)return;const top0=hd&&!hd.hidden&&hd.offsetLeft<sb.offsetLeft+sb.offsetWidth?hd.offsetTop+hd.offsetHeight+4:4;
-  const t=Math.max(top0,nt-4-sb.offsetHeight);sb.style.top=t+'px';if(t+sb.offsetHeight>nt-2)sb.style.maxHeight=Math.max(40,nt-4-t)+'px'}
+  let t=Math.max(top0,nt-4-sb.offsetHeight);sb.style.top=t+'px';
+  // 試作版339：入りきらないとき、一覧なら行を減らしてスクロールにする（窓だけ縮めると中身が枠の外にはみ出していた）
+  if(t+sb.offsetHeight>nt-2){const L=sb.querySelector('.lst'),o=L&&L.querySelector('.opt');
+    if(L&&o){const rh=Math.max(1,o.offsetHeight),ex=t+sb.offsetHeight-(nt-4),rows=Math.max(1,Math.floor((L.clientHeight-ex)/rh));L.style.maxHeight=rows*rh+'px';t=Math.max(top0,nt-4-sb.offsetHeight);sb.style.top=t+'px';
+      const c=L.querySelector('.cur');if(c){const idx=Math.round((c.offsetTop-o.offsetTop)/rh),first=Math.round(L.scrollTop/rh);L.scrollTop=(idx<first?idx:idx>=first+rows?idx-rows+1:first)*rh}sb.classList.toggle('mu',L.scrollTop>2);sb.classList.toggle('md',L.scrollTop+L.clientHeight<L.scrollHeight-2)}
+    else sb.style.maxHeight=Math.max(40,nt-4-t)+'px'}}
 const subMO=new MutationObserver(()=>fitSub());subMO.observe(document.querySelector('#sub'),{attributes:true,attributeFilter:['hidden','class'],childList:true});
 new MutationObserver(()=>fitSub()).observe(document.querySelector('#msgName'),{attributes:true,attributeFilter:['hidden','style']});
 function showName(el,name){const nb=$('#msgName');if(!nb)return;if(!name||el.hidden){nb.hidden=true;el._nmH=null;return}el._nmH=el.innerHTML;nb.textContent=name;nb.hidden=false;const sc=el.offsetParent||el.parentNode;nb.style.left=el.offsetLeft+'px';nb.style.top='auto';nb.style.bottom=(sc.clientHeight-el.offsetTop-2)+'px'}
