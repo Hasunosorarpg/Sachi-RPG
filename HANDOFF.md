@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 326）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 327）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -276,3 +276,4 @@
 - v325: goldPick(el,max,onOk,onCancel,okL)（qtyPick の隣）。初期値は全額、桁 d を←→で選び↑↓で 10^d 増減、ボタンは桁数ぶん（最大4段）の±と全部・半分・決定。storage の goldAsk を差し替え。ユーザー要望（金額のリストが雑）。
   - 同 v325: storage の道具の個数も qtyPick（price=null で合計なし・右上 gpk 配置）。#sub.gpk は closeAll と menu render で外す。
 - v326: スチル画像の入れ替え（data-strepl → 隠し #stillRepl、stillImgSrc(f) を追加と共用、古い asset は dropAsset、st.enemy を消す）。ユーザー要望。
+- v327: atSpot(it) を useOK から切り出し。野営で目印の前なら rstill2/rbgm2（空なら rstill/rbgm）。目印の前ならマップ内でも目印側を優先。ユーザー要望。
