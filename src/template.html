@@ -1451,7 +1451,7 @@ const NPC_TYPES={
     texts:{menu:['用件を聞く','ここは旅の仲間が集う酒場よ。\n何の用かしら？'],pickList:['連れていく仲間を聞く','誰を連れていく？'],picked:['連れていった後','{仲間}が仲間に加わった！'],
       leaveList:['預ける仲間を聞く','誰をここで待たせる？'],left:['預けた後','{仲間}はここで待っているわね。'],none:['待っている仲間がいないとき','今は誰も待っていないわ。'],
       alone:['預ける仲間がいないとき','あなたひとりじゃない。'],full:['連れていけないとき','これ以上は連れていけないわ。誰かをここで待たせてからね。'],bye:['帰るとき','また寄ってちょうだい。']}},
-  shrine:{label:'女神像・祈りの場所（祈る・記録・像どうしの移動）',msgLabel:'話しかけたときの言葉（なしでもよい）',fields:['shrName','shrHeal','shrLim','shrSteps','shrVar','shrSave','shrWarp','sys'],talk:(n,pages)=>shrine(n,pages),sysLabel:'女神像のことば',vars:'{名前}',
+  shrine:{label:'女神像・祈りの場所（祈る・記録・像どうしの移動）',msgLabel:'話しかけたときの言葉（なしでもよい）',fields:['shrName','shrGrp','shrHeal','shrLim','shrSteps','shrVar','shrSave','shrWarp','sys'],talk:(n,pages)=>shrine(n,pages),sysLabel:'女神像のことば',vars:'{名前}',
     texts:{ask:['何をするか聞く','女神像が、やさしく光っている……'],pray:['祈ったとき（回復なし）','{名前}は祈りを捧げた。\n心が静かに落ち着いていく……'],heal:['祈って回復したとき','あたたかな光に包まれた。\nみんな元気になった！'],
       wait:['回復できないとき（歩数が足りない）','{名前}は祈りを捧げた。\n……女神の力は、まだ戻っていないようだ。'],once:['回復できないとき（一度きり）','{名前}は祈りを捧げた。\n……女神の力は、もう残っていないようだ。'],
       where:['行き先を聞く','どの女神像のもとへ向かいますか？'],nowarp:['ほかに祈った像がないとき','まだ、ほかの女神像に祈ったことがない。'],bye:['離れるとき','']}}};
@@ -1482,6 +1482,7 @@ const NPC_FIELDS={
   sellRate:{init:50,html:n=>`<label>買い取りの値段（定価の何％で買い取るか）<input type="number" min="0" max="1000" data-nf="sellRate" value="${n.sellRate==null?50:+n.sellRate}"></label><p class="note" style="margin:0">標準は50％。けちな店は20、気前のいい買取屋は80…のように店ごとに変えられます。</p>`},
   sellVar:{init:'',html:n=>`<label>売った金額を足す変数（店や町の繁栄に）<select data-nf="sellVar" data-str="1"><option value="">なし</option>${(P.vars||[]).filter(v=>!v.auto).map(v=>`<option value="${esc(v.id)}"${n.sellVar===v.id?' selected':''}>${esc(v.name)}</option>`).join('')}</select></label><p class="note" style="margin:0">売るたびに、受け取ったお金をこの変数に足します。変数は「データベース→変数」で作ります（例：「カナザワ:売上」）。町の発展の「必要な実績」や、条件の「変数が〇以上」に使えます。</p>`},
   shrName:{init:'',html:n=>`<label>移動の一覧での名前（空ならマップ名）<input data-nf="shrName" data-str="1" value="${esc(n.shrName||'')}" placeholder="例：東の洞窟・入口"></label>`},
+  shrGrp:{init:0,html:n=>`<label>移動の番号（同じ番号の女神像どうしだけ移動できる）<input type="number" min="0" data-nf="shrGrp" value="${+n.shrGrp||0}"></label><p class="note" style="margin:0">例：石川の像は1、ダンジョンの奥の像は2。全部0のままなら、どの像どうしでも移動できます。</p>`},
   shrHeal:{init:'full',html:n=>`<label>祈ったとき<select data-nf="shrHeal" data-str="1">${[['full','みんな全回復する'],['','回復しない（祈るだけ）']].map(([v,l])=>`<option value="${v}"${(n.shrHeal??'full')===v?' selected':''}>${l}</option>`).join('')}</select></label>`},
   shrLim:{init:'steps',html:n=>`<label>回復の制限<select data-nf="shrLim" data-str="1">${[['steps','決めた歩数を歩くまで次は回復しない'],['once','この像では一度きり'],['','制限なし（何度でも）']].map(([v,l])=>`<option value="${v}"${(n.shrLim??'steps')===v?' selected':''}>${l}</option>`).join('')}</select></label>`},
   shrSteps:{init:300,html:n=>`<label>回復できるまでの歩数（歩数の制限のとき）<input type="number" min="1" data-nf="shrSteps" value="${+(n.shrSteps??300)}"></label>`},
@@ -3697,7 +3698,7 @@ function shrine(n,pages){const S=G.S,key=S.map+':'+n.id;S.shr=S.shr||[];if(!S.sh
     S.shrT[key]=lim==='once'?true:steps;for(const a of partyActors()){if(a.hp<=0&&(a.st||[]).includes('faint'))continue;a.hp=a.maxhp;a.mp=a.maxmp;a.st=(a.st||[]).filter(id=>(stateOf(id)||{}).innNo)}hud();
     const d=$('#dark');d.style.transition='none';d.style.background='#fff';d.style.opacity='.85';requestAnimationFrame(()=>{d.style.transition='opacity .7s';d.style.opacity='';setTimeout(()=>{d.style.background='';d.style.transition=''},720)});
     say([{text:sysText(n,'heal',nm),se:'heal'},...checkTitles([])],main)};
-  const warp=()=>{fresh();const L=S.shr.filter(k=>k!==key).map(k=>{const i=k.indexOf(':'),mid=k.slice(0,i),id=k.slice(i+1),m=P.maps.find(z=>z.id===mid),x=m&&m.npcs.find(z=>String(z.id)===id&&z.type==='shrine');return x?{m,x}:null}).filter(Boolean);
+  const warp=()=>{fresh();const L=S.shr.filter(k=>k!==key).map(k=>{const i=k.indexOf(':'),mid=k.slice(0,i),id=k.slice(i+1),m=P.maps.find(z=>z.id===mid),x=m&&m.npcs.find(z=>String(z.id)===id&&z.type==='shrine');return x&&(+x.shrGrp||0)===(+liveNpc(n).shrGrp||0)?{m,x}:null}).filter(Boolean);
     if(!L.length){say([sysText(n,'nowarp',nm)],main);return}note(sysText(n,'where',nm));
     menu($('#sub'),[...L.map(o=>({t:o.x.shrName||o.m.name})),{t:J('やめる','그만둔다')}],i=>{if(i>=L.length){main();return}const o=L[i];fresh();
       const ty=Math.min(o.m.map.h-1,o.x.y+1);warpTo({map:o.m.id,x:o.x.x,y:ty},()=>{G.S.dir=3;backToField()})},main)};
