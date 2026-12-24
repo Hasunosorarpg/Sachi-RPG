@@ -2418,7 +2418,7 @@ function evEntryHTML(ei,lp,p,pi,len){const k=p.kind||'msg',ref=`${ei}|${lp}|${pi
     const mv=cm.npcs.filter(n=>!n.prop||String(n.id)===String(p.who));/* 試作版299：置物は並べない */const npcOpts=(mv.length?`<optgroup label="${esc(cm.name)}のNPC">${mv.map(op).join('')}</optgroup>`:'')+other;
     body=`<div class="row"><select ${a('who')} aria-label="動かす人" style="flex:1"><option value="player"${p.who==='player'?' selected':''}>主人公</option><option value="self"${p.who==='self'?' selected':''}>この人（話しかけたNPC）</option>${npcOpts}</select>
       <select ${a('mode')} aria-label="動き方"><option value="route"${p.mode==='route'?' selected':''}>道順どおり歩く</option><option value="approach"${p.mode==='approach'?' selected':''}>主人公に近づく</option><option value="face"${p.mode==='face'?' selected':''}>向きを変える</option></select></div>
-      ${p.mode!=='face'?`<label class="chk"><input type="checkbox" ${a('nowait')}${p.nowait?' checked':''}>待たずに次の命令へ（続けて置いた「動かす」と一緒に動く）</label>`:''}
+      ${p.mode!=='face'?`<label class="chk"><input type="checkbox" ${a('nowait')}${p.nowait?' checked':''}>待たずに次の命令へ（続けて置いた「動かす」と一緒に動く）</label>${p.mode==='route'?`<label class="chk"><input type="checkbox" ${a('keepDir')}${p.keepDir?' checked':''}>向きを変えずに歩く（後ずさり・横歩き）</label>`:''}`:''}
       ${p.mode!=='face'&&p.who!=='player'?`<label class="chk">速さ<select ${a('spd')}>${[['0.45','遅い'],['0.8','ふつう'],['1.2','速い（走る）'],['1.7','とても速い']].map(([v,l])=>`<option value="${v}"${String(p.spd||'0.8')===v?' selected':''}>${l}</option>`).join('')}</select></label>`:''}
       ${p.mode==='route'?`<div class="row"><input ${a('route')} value="${esc(p.route||'')}" aria-label="道順" placeholder="下のボタンで道順を入れる" style="flex:1;min-width:6em;letter-spacing:.15em">${['↑','↓','←','→'].map(c=>`<button type="button" data-eroute="${ref}|${c}" aria-label="${c}">${c}</button>`).join('')}<button type="button" data-eroute="${ref}|⌫" aria-label="1つ消す">⌫</button></div>`:''}
       ${p.mode==='face'?`<select ${a('dir')} aria-label="向き"><option value="player"${p.dir==='player'?' selected':''}>主人公の方</option>${['下（正面）','左','右','上（後ろ）'].map((l,j)=>`<option value="${j}"${String(p.dir)===String(j)?' selected':''}>${l}</option>`).join('')}</select>`:''}
@@ -4043,13 +4043,13 @@ function scriptTick(dt){const sc=G.script,S=G.S;let busy=false;
     if(m.mode==='approach'){const dx=S.x-e.x,dy=S.y-e.y;if(Math.abs(dx)+Math.abs(dy)<=1||m.steps++>40){if(Math.abs(dx)+Math.abs(dy)<=1)e.dir=dx>0?2:dx<0?1:dy>0?0:3;continue}
       const h=dx>0?2:1,v=dy>0?0:3,first=Math.abs(dx)>=Math.abs(dy)&&dx!==0?h:dy!==0?v:h,second=first===h?(dy!==0?v:-1):(dx!==0?h:-1);
       if(step(e,first)){busy=true;continue}if(second>=0&&step(e,second)){busy=true;continue}m.steps=99;continue}
-    if(m.route.length){d=m.route.shift();if(!step(e,d))e.dir=d;busy=true}}
+    if(m.route.length){d=m.route.shift();const od=e.dir;if(!step(e,d))e.dir=d;if(m.keep)e.dir=od;busy=true}}
   if(!busy){const cb=sc.done;G.script=null;cb()}}
 const ROUTE={'↓':0,'←':1,'→':2,'↑':3};
 function moveCmd(p,next){const S=G.S;const wid=p.who==='self'?G.talkN:p.who;const ent=p.who==='player'?S:(wid==null?null:G.npcs.find(n=>String(n.id)===String(wid)));if(!ent){next();return}
   if(p.mode==='face'){ent.dir=p.dir==='player'&&ent!==S?(S.x>ent.x?2:S.x<ent.x?1:S.y>ent.y?0:3):+p.dir||0;next();return}
   // 試作版292：「待たずに次へ」なら歩かせたまま次の命令へ。続けて置いた「動かす」は同じ流れに加わり、待つ「動かす」が来たら全員が歩き終わるまで待つ
-  G.held=-1;const mv={ent,mode:p.mode==='approach'?'approach':'route',route:[...String(p.route||'')].map(c=>ROUTE[c]).filter(v=>v!=null),steps:0,spd:+p.spd||.8};
+  G.held=-1;const mv={ent,mode:p.mode==='approach'?'approach':'route',route:[...String(p.route||'')].map(c=>ROUTE[c]).filter(v=>v!=null),steps:0,spd:+p.spd||.8,keep:!!p.keepDir};
   if(G.script&&G.script.movers){G.script.movers=G.script.movers.filter(m=>m.ent!==ent);G.script.movers.push(mv)}else G.script={movers:[mv],done:()=>{}};
   if(p.nowait){next();return}G.script.done=()=>setTimeout(next,120)}
 // 試作版328：視点（カメラ）。G.camT＝行き先 {dx,dy} か {npc}（null なら主人公）、G.camC＝今のずれ（マス）、G.camV＝速さ（マス/秒、0は一瞬）。drawField が毎フレーム近づける
