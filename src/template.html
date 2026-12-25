@@ -465,6 +465,7 @@ td input[type=color]{min-width:48px;padding:2px}
 #screen.shopv #sub:not(.shl):not(.qtyw){top:30%!important;left:50%!important;transform:translateX(-50%);bottom:auto}
 #screen.shopv #sub.qtyw{top:26%!important;left:50%!important;right:auto!important;transform:translateX(-50%)}
 #screen.shopv #desc{top:26%!important;left:auto!important;right:2%!important;width:38%!important;bottom:21%!important;height:auto!important;max-height:none!important;font-size:.78em;line-height:1.55}
+#screen.shopv.nomsg #sub.shl,#screen.shopv.nomsg #desc{top:3%!important}#screen.shopv #desc{overflow:auto}
 #screen.shopv #hud{top:auto;bottom:3%;left:auto;right:2%;width:38%;box-sizing:border-box;display:flex;justify-content:space-between}
 #sub.mtop{top:4%!important;left:50%!important;right:auto!important;transform:translateX(-50%)}#sub.qtyw{min-width:0;max-width:none!important;width:max-content}#sub.qtyw.gpk{top:3%;left:auto;right:2%}#sub.qtyw.gpk .qty{gap:.15em}.qty .gn{font-size:1.5em;letter-spacing:.05em}.qty .gn small{font-size:.6em}.qty .gd{display:inline-block;padding:0 .08em;border-bottom:3px solid transparent;cursor:pointer}.qty .gd.on{border-bottom-color:var(--acc);color:var(--acc)}.qty{display:grid;gap:.25em;justify-items:center}.qty .qr{display:flex;gap:.35em;align-items:center;white-space:nowrap}.qty .qb{display:inline-block;width:auto;min-width:2.6em;padding:.05em .35em;text-align:center;border:1px solid var(--edge,#6c63ff);border-radius:4px;line-height:1.5}.qty .qn{min-width:3.4em;white-space:nowrap;text-align:center;font-size:1.3em;color:var(--acc)}.qty .qt{font-size:.9em}.qty .qok{width:100%;text-align:center;padding:.05em .3em;border:1px solid var(--acc);border-radius:4px}.lst{overflow:auto;position:relative;scrollbar-width:none}.lst::-webkit-scrollbar{display:none}
 #msg{left:2%;right:2%;bottom:3%;min-height:30%}
@@ -2946,11 +2947,14 @@ function craftGainExp(n,out){const c=CL(),S=G.S;if(!c.on)return;S.craftLv=craftL
 function recipeOK(r){return (r.ins||[]).every(x=>!x.k||haveN(x.k)>=(+x.n||1))}
 function craftMenu(place,done,start=0){const L=recipesAt(place),d=$('#desc');done=done||backToField;
   if(!L.length){say([place?J('ここで作れる物はまだない。','여기서 만들 수 있는 것은 아직 없다.'):J('作り方をまだ知らない。','아직 만드는 법을 모른다.')],done);return}
-  closeAll();G.mode='menu';$('#hud').classList.remove('pty');$('#hud').innerHTML=CL().on?`<span>${esc(craftLabel())}</span><span>Lv${craftLvNow()}</span>`:`<span>${esc(place||craftLabel())}</span><span>${L.length}</span>`;
+  closeAll();G.mode='menu';$('#screen').classList.add('shopv','nomsg');$('#hud').classList.remove('pty');$('#hud').innerHTML=CL().on?`<span>${esc(craftLabel())}</span><span>Lv${craftLvNow()}</span>`:`<span>${esc(place||craftLabel())}</span><span>${L.length}</span>`;
   const nm=r=>keyName(r.out)+((+r.outN||1)>1?'×'+(+r.outN||1):''),mat=r=>(r.ins||[]).filter(x=>x.k).map(x=>`${keyName(x.k)} ${haveN(x.k)}/${+x.n||1}`).join('　')||J('材料なし','재료 없음');
-  const showD=i=>{const r=L[i];if(!r){d.hidden=true;return}d.textContent=J('材料：','재료: ')+mat(r)+(CL().on?J(`\n成功率：${craftRate(r)}%`,`\n성공률: ${craftRate(r)}%`):'');d.hidden=false;d.classList.remove('bt');d.style.left='';d.style.right='';d.style.top='';d.style.bottom='3%'};
-  const close=()=>{d.hidden=true;closeAll();hud();done()};
-  const w=menu($('#sub'),L.map(r=>({t:(recipeOK(r)?'　':'×')+nm(r)})),i=>{const r=L[i];d.hidden=true;
+  // 試作版344：調合もお店と同じ画面（左に一覧、右に材料を1行ずつ・足りていれば○）
+  const showD=i=>{const r=L[i];if(!r){d.hidden=true;return}const ins=(r.ins||[]).filter(x=>x.k),o=keyObj(r.out)||{};
+    d.innerHTML=`<span class="dp">${esc(nm(r))}</span>`+(o.desc?esc(String(o.desc)):'')+`<span class="dp">${J('材料','재료')}</span>`+(ins.length?ins.map(x=>{const h=haveN(x.k),n=+x.n||1;return `${h>=n?'○':'×'} ${esc(keyName(x.k))}　${h}/${n}`}).join('\n'):J('材料なし','재료 없음'))+(CL().on?`<span class="dp">${J('成功率','성공률')}　${craftRate(r)}%</span>`:'');
+    d.hidden=false;d.classList.remove('bt');d.style.cssText=''};
+  const close=()=>{d.hidden=true;$('#screen').classList.remove('shopv','nomsg');closeAll();hud();done()};
+  const w=menu($('#sub'),L.map(r=>({t:(recipeOK(r)?'　':'×')+nm(r)})),i=>{const r=L[i];d.hidden=true;$('#sub').hidden=true;
     if(!recipeOK(r)){say([{text:J(`${nm(r)}を作るには、材料が足りない。\n（${mat(r)}）`,`${ku(nm(r))} 만들려면 재료가 부족하다.\n(${mat(r)})`),se:'buzzer'}],()=>craftMenu(place,done,i));return}
     for(const x of r.ins||[])if(x.k)take(x.k,+x.n||1);const cnt=cntOf();cnt.crafts=(+cnt.crafts||0)+1;const c=CL(),ok=!c.on||Math.random()*100<craftRate(r),out=[];
     // 試作版165：調合事故。大事な物以外から何かがランダムにできる。レシピの「事故が起きない」か、できる物が大事な物なら起きない
@@ -2960,7 +2964,7 @@ function craftMenu(place,done,start=0){const L=recipesAt(place),d=$('#desc');don
     if(ok){give(r.out,+r.outN||1);cnt.craftsOk=(+cnt.craftsOk||0)+1;cnt.craftOk=cnt.craftOk||{};cnt.craftOk[r.out]=(+cnt.craftOk[r.out]||0)+(+r.outN||1);out.push({text:r.msg?fill(r.msg):J(`${nm(r)}を作った！`,`${ku(nm(r))} 만들었다!`),se:r.se||'get',cut:r.cut||'',cside:r.cside||'l',csz:r.csz||''});craftGainExp(Math.max(0,r.exp==null?2:+r.exp),out)}
     else{if(c.fail)give(c.fail,1);const F=P.craftFail||{};out.push({text:F.msg?fill(String(F.msg).replace(/\{作る物\}/g,keyName(r.out)).replace(/\{できた物\}/g,c.fail?keyName(c.fail):'')):J(`${keyName(r.out)}を作ろうとしたが、失敗してしまった……。${c.fail?`\n${keyName(c.fail)}ができた。`:''}`,`${ku(keyName(r.out))} 만들려고 했지만 실패하고 말았다…….${c.fail?`\n${ki(keyName(c.fail))} 만들어졌다.`:''}`),se:F.se||'buzzer',cut:F.cut||'',cside:F.cside||'c',csz:F.csz||''});craftGainExp(1,out)}
     checkTitles(out);say(out,()=>{battleCut(null);craftMenu(place,done,i)})},close,Math.min(start,L.length-1));
-  const r0=w.render.bind(w);w.render=()=>{r0();showD(w.cur)};w.render()}
+  const r0=w.render.bind(w);w.render=()=>{$('#sub').classList.add('shl');r0();showD(w.cur)};w.render()}
 let rcpSel=0;
 const cszSel=(a,v)=>`<select ${a} aria-label="大きさ"><option value=""${!v?' selected':''}>大きさはスチルの設定どおり</option>${[['s','小'],['m','中'],['l','大']].map(([k,l])=>`<option value="${k}"${v===k?' selected':''}>${l}</option>`).join('')}</select>`;
 let docSel='',docPg=0,docAuto=0,docTm=0;
@@ -3374,7 +3378,7 @@ function fieldMenu(){restoreHero();G.mode='menu';const FIELD=KO()?FIELD_KO:FIELD
   menu($('#menu'),FL.map(t=>({t})),i=>{if(i===9){craftMenu('',()=>fieldMenu());return}
     if(i===0){closeAll();talk()}else if(i===1)pickActor(a=>{G.S=a;status()});else if(i===2)items(false);else if(i===3)pickActor(a=>{G.S=a;skillsField()},null,{alive:true});else if(i===4)pickActor(a=>{G.S=a;equip()});else if(i===5){closeAll();search()}else if(i===6)diaryMenu();else if(i===7)titleMenu();else if(i===8)orderMenu()},
     ()=>{pop();G.mode='walk'})}
-function backToField(){restoreHero();$('#screen').classList.remove('shopv');closeAll();hud();G.spkN=null}
+function backToField(){restoreHero();$('#screen').classList.remove('shopv','nomsg');closeAll();hud();G.spkN=null}
 const RT_A={U:'↑',D:'↓',L:'←',R:'→',W:'休'};
 function npcTrigUI(n){$('#nChaseRow').hidden=!['chase','flee','route'].includes(n.move);$('#nSeeL').hidden=n.move==='route';$('#nRouteRow').hidden=n.move!=='route';if(n.move==='route'){$('#nRouteTxt').textContent=[...(n.route||'')].map(c=>RT_A[c]||'').join('')||'（まだありません）';$('#nRouteLoop').checked=n.rloop!==false}$('#nRangeL').hidden=(n.trig||'talk')!=='near';$('#nTrigNote').hidden=(n.trig||'talk')==='talk'}
 function npcTalkAt(x,y){const ok=n=>!n.prop&&(npcCovers(n,x,y)||(n.mv&&n.mv.tx===x&&n.mv.ty===y));return G.npcs.find(n=>!n.floor&&ok(n))||G.npcs.find(n=>n.floor&&ok(n))}

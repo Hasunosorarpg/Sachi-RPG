@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 343）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 344）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -293,3 +293,4 @@
 - v341: P.zoneOff[z]＝条件（condParse 形式）。afterStep のエンカウントで condOK なら出ない。UI は #zoneOpt に #zoneOffSel（condOpts、先頭を「なし（ずっと出る）」に）＋値 #zoneOffN。ユーザー要望：平和に戻った地域。
 - v342: bagKinds が衣装（'o'）を数えない（P.outfitCount=true で数える）。全般に data-outfitcount。ユーザー要望：衣装が毎日増えて持ち物が埋まる。
 - v343: P.player.items＝[[道具の番号,個数],…]（読み込み時に item/potions から作る。古い2つは残すが使わない）。始めるときに全部入れる。道具の削除・並べ替えの番号直し（pre==='i'）にも対応。UI は data-pit/pin/pidel/piadd。ユーザー要望。
+- v344: craftMenu も #screen.shopv＋#sub.shl（render のたびに shl を付ける）。showD は innerHTML で 名前・説明・材料（○×・持っている数/必要数）・成功率、style.cssText='' で位置はCSSに任せる。close で shopv を外す。ユーザー報告：調合の説明欄が切れていた。
