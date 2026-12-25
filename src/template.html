@@ -2967,6 +2967,8 @@ function craftExpNeed(lv){const c=CL(),n=+c.need||5;return Math.max(1,Math.round
 function craftGainExp(n,out){const c=CL(),S=G.S;if(!c.on)return;S.craftLv=craftLvNow();if(S.craftLv>=(+c.max||10))return;S.craftExp=(+S.craftExp||0)+n;
   while(S.craftLv<(+c.max||10)&&S.craftExp>=craftExpNeed(S.craftLv)){S.craftExp-=craftExpNeed(S.craftLv);S.craftLv++;out.push({text:J(`${craftLabel()}の腕が上がった！（レベル${S.craftLv}）`,`${craftLabel()} 실력이 올랐다! (레벨 ${S.craftLv})`),se:'levelup'})}}
 function recipeOK(r){return (r.ins||[]).every(x=>!x.k||haveN(x.k)>=(+x.n||1))}
+// 試作版350：入りきるまで文字を小さくする（専用画面の右の欄など）。start〜min（em）
+function shrinkFit(el,start,min){let f=start;el.style.fontSize=f+'em';while(f>min&&el.scrollHeight>el.clientHeight+1){f=Math.round((f-.05)*100)/100;el.style.fontSize=f+'em'}}
 function craftMenu(place,done,start=0){const L=recipesAt(place),d=$('#desc');done=done||backToField;
   if(!L.length){say([place?J('ここで作れる物はまだない。','여기서 만들 수 있는 것은 아직 없다.'):J('作り方をまだ知らない。','아직 만드는 법을 모른다.')],done);return}
   closeAll();G.mode='menu';$('#screen').classList.add('shopv','nomsg');$('#hud').classList.remove('pty');$('#hud').innerHTML=CL().on?`<span>${esc(craftLabel())}</span><span>Lv${craftLvNow()}</span>`:`<span>${esc(place||craftLabel())}</span><span>${L.length}</span>`;
@@ -2974,7 +2976,7 @@ function craftMenu(place,done,start=0){const L=recipesAt(place),d=$('#desc');don
   // 試作版344：調合もお店と同じ画面（左に一覧、右に材料を1行ずつ・足りていれば○）
   const showD=i=>{const r=L[i];if(!r){d.hidden=true;return}const ins=(r.ins||[]).filter(x=>x.k),o=keyObj(r.out)||{};
     d.innerHTML=`<span class="dp">${esc(nm(r))}</span>`+(o.desc?esc(String(o.desc)):'')+`<span class="dp">${J('材料','재료')}</span>`+(ins.length?ins.map(x=>{const h=haveN(x.k),n=+x.n||1;return `${h>=n?'○':'×'} ${esc(keyName(x.k))}　${h}/${n}`}).join('\n'):J('材料なし','재료 없음'))+(CL().on?`<span class="dp">${J('成功率','성공률')}　${craftRate(r)}%</span>`:'');
-    d.hidden=false;d.classList.remove('bt');d.style.cssText=''};
+    d.hidden=false;d.classList.remove('bt');d.style.cssText='';shrinkFit(d,.9,.55)};
   const close=()=>{d.hidden=true;$('#screen').classList.remove('shopv','nomsg');closeAll();hud();done()};
   const w=menu($('#sub'),L.map(r=>({t:(recipeOK(r)?'　':'×')+nm(r)})),i=>{const r=L[i];d.hidden=true;$('#sub').hidden=true;
     if(!recipeOK(r)){say([{text:J(`${nm(r)}を作るには、材料が足りない。\n（${mat(r)}）`,`${ku(nm(r))} 만들려면 재료가 부족하다.\n(${mat(r)})`),se:'buzzer'}],()=>craftMenu(place,done,i));return}
