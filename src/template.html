@@ -2105,7 +2105,7 @@ function renderDB(){applyWinTheme();renderTowns();renderRecipes();renderEffects(
   const gl=[['str','力の幅'],['vit','耐久の幅'],['spd','速さの幅'],['mag','魔力の幅'],['hp','最大HPの幅'],['mp','最大MPの幅'],['exp','必要経験値（Lv2から順に）']];
   $('#kGrowth').innerHTML=gl.map(([k,l])=>`<label>${l}<input data-g="${k}" value="${esc(P.growth[k])}"></label>`).join('')+expGenHTML();
   const TS=P.titleScr=P.titleScr||{img:'',show:true,layout:'center'},tsrc=asset(TS.img);
-  $('#kGeneral').innerHTML=`<label>ゲームの題名<input data-title="1" value="${esc(P.title||'')}"></label><label>持ち物の上限（種類）<input type="number" min="1" data-bagmax="1" value="${esc(P.bagMax)}"></label>
+  $('#kGeneral').innerHTML=`<label>ゲームの題名<input data-title="1" value="${esc(P.title||'')}"></label><label>持ち物の上限（種類）<input type="number" min="1" data-bagmax="1" value="${esc(P.bagMax)}"></label><label class="chk"><input type="checkbox" data-outfitcount="1"${P.outfitCount?' checked':''}>衣装も持ち物の数に入れる（入れなければ、衣装はいくつでも持てる）</label>
     <div style="grid-column:1/-1;display:grid;gap:8px;margin-top:6px"><span class="blabel">タイトル画面</span>
       <div class="ttpv${TS.layout==='split'?' split':''}" id="ttPreview" style="${tsrc?`background-image:url(${tsrc})`:''}">${TS.show!==false?`<b>${esc(P.title||'')}</b>`:'<span></span>'}<i>はじめから</i></div>
       <div class="row"><button data-ttimg="1">タイトル画面の絵を読込</button>${TS.img?'<button data-ttimgdel="1">絵を外す</button>':''}</div>
@@ -2162,6 +2162,7 @@ $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.wcats){P.wcats=[...new Set(t.value.split(/[,、，\s]+/).map(x=>x.trim()).filter(Boolean))]}
   else if(d.k){const v=t.type==='checkbox'?t.checked:d.f==='drop'||d.f==='cat'||d.f==='bst'||d.f==='inflict'||d.f==='cure'||d.f==='cut'||d.f==='elem'||d.f==='tod'||d.f==='stat'||d.f==='map'||d.f==='evolve'||d.f==='lock'||d.f==='uwhere'||d.f==='uev'||d.f==='rstill'||d.f==='rbgm'||d.f==='rstill2'||d.f==='rbgm2'?t.value:t.type==='number'||t.tagName==='SELECT'?+t.value:t.value;P[d.k][+d.i][d.f]=v}
   else if(d.bagmax){P.bagMax=Math.max(1,+t.value||1)}
+  else if(d.outfitcount){if(t.checked)P.outfitCount=true;else delete P.outfitCount}
   else if(d.title){P.title=t.value;const pv=$('#ttPreview b');if(pv)pv.textContent=t.value}
   else if(d.ts){P.titleScr=P.titleScr||{};P.titleScr[d.ts]=t.type==='checkbox'?t.checked:t.value;save();renderDB();return}
   else if(d.opening!=null){P.opening=t.value}
@@ -3442,7 +3443,8 @@ const isEq=k=>isGear(k)&&(G.S[GEAR[k[0]].eq]===+k.slice(1)||(k[0]==='w'&&+G.S.su
 const subOK=()=>(P.weapons||[]).some(w=>w&&w.sub);
 const SubW=()=>{const S=G.S,i=+(S&&S.sub)||0;return i&&P.weapons[i]&&P.weapons[i].sub&&i!==S.weapon?P.weapons[i]:null};
 const gearLabel=k=>(isEq(k)?'＊':'')+keyName(k);
-const bagKinds=()=>bagList().length+allGear().filter(k=>!isEq(k)).length;
+// 試作版342：衣装は持ち物の数に入れない（P.outfitCount＝true のときだけ数える）
+const bagKinds=()=>bagList().length+allGear().filter(k=>!isEq(k)&&(k[0]!=='o'||P.outfitCount)).length;
 // 手に入れられるか：''＝可、'have'＝同じ武器を持っている、'full'＝99個、'bagfull'＝種類の上限
 function canGet(k){const S=G.S;if(isGear(k))return (S[GEAR[k[0]].own]||[]).includes(+k.slice(1))?'have':bagKinds()>=bagMax()?'bagfull':'';
   const n=S.bag[k]||0;return n>=99?'full':!n&&bagKinds()>=bagMax()?'bagfull':''}
