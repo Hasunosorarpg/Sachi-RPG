@@ -294,3 +294,4 @@
 - v342: bagKinds が衣装（'o'）を数えない（P.outfitCount=true で数える）。全般に data-outfitcount。ユーザー要望：衣装が毎日増えて持ち物が埋まる。
 - v343: P.player.items＝[[道具の番号,個数],…]（読み込み時に item/potions から作る。古い2つは残すが使わない）。始めるときに全部入れる。道具の削除・並べ替えの番号直し（pre==='i'）にも対応。UI は data-pit/pin/pidel/piadd。ユーザー要望。
 - v344: craftMenu も #screen.shopv＋#sub.shl（render のたびに shl を付ける）。showD は innerHTML で 名前・説明・材料（○×・持っている数/必要数）・成功率、style.cssText='' で位置はCSSに任せる。close で shopv を外す。ユーザー報告：調合の説明欄が切れていた。
+- 方針（2026-12-25 ユーザーと合意）：一覧が長くなる画面は、長期的にお店・調合と同じ専用画面（#screen.shopv＋#sub.shl＋右の #desc、せりふが無ければ nomsg）に寄せていく。候補：強化（鍛冶屋）、倉庫、交換所、道場、着せ替え。やり方は「使っていて窮屈と感じたところから一つずつ」。仲間ごとの装備の比べは必要になったら。
