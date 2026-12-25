@@ -1434,7 +1434,7 @@ const NPC_TYPES={
   clinic:{label:'治療所（お金を払って状態異常を治す）',msgLabel:'あいさつ（なしでもよい）',fields:['rate','sys'],talk:(n,pages)=>clinic(n,pages),
     texts:{menu:['治すものを聞く','どこを診ましょうか？'],none:['治すものがないとき','どこも悪くないようですな。\nお大事に。'],poor:['お金が足りないとき','お代が足りないようですな。'],
       done:['治した後','{状態}を治しましたぞ。\nお大事に。'],bye:['帰るとき','お大事に。']}},
-  smith:{label:'鍛冶屋（強化石とお金で装備を鍛える）',msgLabel:'あいさつ（なしでもよい）',fields:['stone','smithGold','sys'],talk:(n,pages)=>smith(n,pages),
+  smith:{label:'鍛冶屋（強化石とお金で装備を鍛える）',msgLabel:'あいさつ（なしでもよい）',fields:['stone','smithGold','smithCut','sys'],talk:(n,pages)=>smith(n,pages),
     texts:{menu:['鍛える物を聞く','どれを鍛えようか？'],ask:['鍛える確認','{品物}を鍛えるなら\n{値段}{単位}と{集める物}{数}個だ。いいか？'],done:['鍛えた後','よし、仕上がったぞ！'],
       max:['上限のとき','そいつはもう、これ以上は鍛えられん。'],poor:['足りないとき','{集める物}かお金が足りないな。'],none:['鍛えられる物がないとき','鍛えられる物を持っていないようだな。'],
       evolve:['別の装備に変わったとき','な、なんと……！\n{品物}が生まれ変わったぞ！'],bye:['帰るとき','また来な。']}},
@@ -1443,7 +1443,7 @@ const NPC_TYPES={
       done:['交換した後','さあ、どうぞ！'],poor:['足りないとき','{集める物}が足りないようですね。'],none:['景品がないとき','いまは交換できる景品がありません。'],
       have:['もう持っている武器のとき','それはもうお持ちですね。'],full:['99個持っているとき','それ以上は持ちきれませんね。'],bagfull:['持ち物がいっぱいのとき','おや、持ち物がいっぱいのようですね。'],
       bye:['帰るとき','また集めてきてくださいね。']}},
-  teach:{label:'道場・師匠（お金を払って調合のレシピや特技を教わる）',msgLabel:'あいさつ（なしでもよい）',fields:['lessons','masterFlag','sys'],talk:(n,pages)=>teach(n,pages),
+  teach:{label:'道場・師匠（お金を払って調合のレシピや特技を教わる）',msgLabel:'あいさつ（なしでもよい）',fields:['lessons','masterFlag','teachCut','sys'],talk:(n,pages)=>teach(n,pages),
     texts:{menu:['教えるものを聞く','何を学びたい？'],ask:['教える確認','{名前}を {値段} で教えよう。\n学ぶか？'],learned:['教えた後','{名前}を身につけた！'],poor:['お金が足りないとき','金が足りないようだな。'],
       have:['もう覚えているとき','それはもう教えたはずだ。'],needLv:['調合の腕が足りないとき','まだ腕が足りないな。\n（{調合}レベル{レベル}が必要）'],notYet:['条件が足りないとき','それはまだ教えられない。'],
       empty:['教えるものがないとき','今は教えられることはないな。'],master:['全部教えたとき（免許皆伝）','もう教えることは何もない。\n免許皆伝だ！'],bye:['帰るとき','また来るといい。']}},
@@ -1519,6 +1519,8 @@ const NPC_FIELDS={
   afterMsgs:{init:[],html:n=>`<div><span class="blabel">${n.type==='event'?'イベントの後の会話（「一度だけ」のとき2回目から）':'勝った後の会話（なしでもよい）'}</span><div class="boxes" data-field="afterMsgs"></div>${boxAddRow('afterMsgs')}</div>`},
   event:{init:'',html:n=>`<label>起こすイベント<select data-nf="event" data-str="1"><option value="">（選ぶ）</option>${(P.events||[]).map(e=>`<option value="${esc(e.id)}"${n.event===e.id?' selected':''}>${esc(e.name)}</option>`).join('')}</select></label>`},
   rate:{init:100,html:n=>`<label>治療代の倍率（%）<input type="number" min="0" data-nf="rate" value="${n.rate==null?100:+n.rate}"></label><p class="note" style="margin:0">治療代は状態異常タブの「治療代」×この倍率です。</p>`},
+  smithCut:{init:'',html:n=>`<label>強化できたときのスチル<select data-nf="smithCut" data-str="1"><option value="">なし</option>${(P.stills||[]).map(x=>`<option value="${esc(x.id)}"${n.smithCut===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label><div class="row" style="gap:4px"><select data-nf="smithCutS" data-str="1" aria-label="出方">${[['c','真ん中にふわっと'],['l','左から'],['r','右から']].map(([v,l])=>`<option value="${v}"${(n.smithCutS||'c')===v?' selected':''}>${l}</option>`).join('')}</select><select data-nf="smithCutZ" data-str="1" aria-label="大きさ">${[['','スチルの設定どおり'],['s','小'],['m','中'],['l','大']].map(([v,l])=>`<option value="${v}"${(n.smithCutZ||'')===v?' selected':''}>${l}</option>`).join('')}</select></div><p class="note" style="margin:0">衣装ごとのスチルの差し替えも効きます。</p>`},
+  teachCut:{init:'',html:n=>`<label>教わったときのスチル<select data-nf="teachCut" data-str="1"><option value="">なし</option>${(P.stills||[]).map(x=>`<option value="${esc(x.id)}"${n.teachCut===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label><div class="row" style="gap:4px"><select data-nf="teachCutS" data-str="1" aria-label="出方">${[['c','真ん中にふわっと'],['l','左から'],['r','右から']].map(([v,l])=>`<option value="${v}"${(n.teachCutS||'c')===v?' selected':''}>${l}</option>`).join('')}</select><select data-nf="teachCutZ" data-str="1" aria-label="大きさ">${[['','スチルの設定どおり'],['s','小'],['m','中'],['l','大']].map(([v,l])=>`<option value="${v}"${(n.teachCutZ||'')===v?' selected':''}>${l}</option>`).join('')}</select></div><p class="note" style="margin:0">衣装ごとのスチルの差し替えも効きます。</p>`},
   stone:{init:'',html:n=>`<label>使う素材（強化石など）<select data-nf="stone" data-str="1">${P.items.map((it,i)=>`<option value="i${i}"${(n.stone||stoneKey())==='i'+i?' selected':''}>${esc(it.name)}</option>`).join('')}</select></label>`},
   smithGold:{init:50,html:n=>`<label>1回目の代金（＋1ごとに増える）<input type="number" min="0" data-nf="smithGold" value="${n.smithGold==null?50:+n.smithGold}"></label><p class="note" style="margin:0">代金＝この値×（今の＋値＋1）。素材は＋0〜2で1個、＋3〜5で2個、＋6〜8で3個…と増えます。</p>`},
   coin:{init:'i0',html:n=>`<label>集める品（交換に使う道具）<select data-nf="coin" data-str="1">${P.items.map((it,i)=>`<option value="i${i}"${n.coin==='i'+i?' selected':''}>${esc(it.name)}</option>`).join('')}</select></label>`},
@@ -3618,7 +3620,7 @@ function smith(n,pages){const S=G.S,el=$('#hud'),sk=n.stone||stoneKey(),sn=keyNa
     menu($('#sub'),L.map(k=>{const p=+S.plus[k]||0,mx=plusMax(k[0],keyObj(k)),c=cost(k);return{t:p>=mx?J(`${keyName(k)}　（上限）`,`${keyName(k)}　(한계)`):J(`${keyName(k)}　${c.gold}${curU()}・${c.st}個`,`${keyName(k)}　${c.gold}냥・${c.st}개`),key:k}}),j=>{ci=j;const k=L[j],x=keyObj(k),t=k[0],p=+S.plus[k]||0,mx=plusMax(t,x);fresh();
       if(p>=mx){say([sysText(n,'max')],list);return}const c=cost(k);note(sysText(n,'ask',{item:keyName(k),price:c.gold,coin:sn,n:c.st}));
       menu($('#sub'),[{t:J('はい','예')},{t:J('いいえ','아니요')}],q=>{if(q){list();return}fresh();if(S.gold<c.gold||(S.bag[sk]||0)<c.st){say([{text:sysText(n,'poor',{coin:sn}),se:'buzzer'}],list);return}
-        S.gold-=c.gold;take(sk,c.st);S.plus[k]=p+1;show();sfx('crit');const out=[{text:sysText(n,'done')+J(`\n${keyName(k)}になった！（${PSTAT[t]==='pow'?'攻撃力':PSTAT[t]==='def'?'防御力':'魔力'}+${plusStep(t,x)}）`,`\n${keyName(k)}${pj(keyName(k),'이','가')} 되었다! (${PSTAT[t]==='pow'?'공격력':PSTAT[t]==='def'?'방어력':'마력'}+${plusStep(t,x)})`),se:'levelup'}];
+        S.gold-=c.gold;take(sk,c.st);S.plus[k]=p+1;show();sfx('crit');const out=[{text:sysText(n,'done')+J(`\n${keyName(k)}になった！（${PSTAT[t]==='pow'?'攻撃力':PSTAT[t]==='def'?'防御力':'魔力'}+${plusStep(t,x)}）`,`\n${keyName(k)}${pj(keyName(k),'이','가')} 되었다! (${PSTAT[t]==='pow'?'공격력':PSTAT[t]==='def'?'방어력':'마력'}+${plusStep(t,x)})`),se:'levelup',...(n.smithCut?{cut:n.smithCut,cside:n.smithCutS||'c',csz:n.smithCutZ||''}:{})}];
         if(p+1>=mx&&x.evolve!==''&&x.evolve!=null&&P[GEAR[t].list][+x.evolve]){const g=GEAR[t],i=+k.slice(1),j2=+x.evolve,old=keyName(k);delete S.plus[k];S[g.own]=(S[g.own]||[]).filter(v=>v!==i);if(!S[g.own].includes(j2))S[g.own].push(j2);if(S[g.eq]===i)S[g.eq]=j2;S.plus[t+j2]=0;
           out.push({text:sysText(n,'evolve',{item:old}),se:'levelup'},J(`${old}は\n「${P[g.list][j2].name}」に変わった！`,`${ke(old)}\n「${P[g.list][j2].name}」${pj(P[g.list][j2].name,'으로','로')} 바뀌었다!`))}
         hud();say(out,list)},list)},()=>{fresh();say([sysText(n,'bye')],backToField)},Math.min(ci,L.length-1))};
@@ -3660,7 +3662,7 @@ function teach(n,pages){const S=G.S,el=$('#hud');S.rcp=S.rcp||[];let li=0;
       if(z.k!=='s'&&+z.lv>0&&craftLvNow()<+z.lv){say([sysText(n,'needLv',{lv:z.lv})],list);return}
       noteShow(sysText(n,'ask',{name:z.name,price:+z.price||0}));
       menu($('#sub'),[{t:J('はい','예')},{t:J('いいえ','아니요')}],k=>{if(k){list();return}fresh();if(S.gold<(+z.price||0)){say([{text:sysText(n,'poor'),se:'buzzer'}],list);return}
-        S.gold-=+z.price||0;if(z.k==='s'){S.skills=S.skills||[];if(!S.skills.includes(+z.id))S.skills.push(+z.id)}else S.rcp.push(z.id);gold();refreshNpcs();say([{text:sysText(n,'learned',{name:z.name}),se:'levelup'}],list)},list)},bye,Math.min(li,L.length-1))};
+        S.gold-=+z.price||0;if(z.k==='s'){S.skills=S.skills||[];if(!S.skills.includes(+z.id))S.skills.push(+z.id)}else S.rcp.push(z.id);gold();refreshNpcs();say([{text:sysText(n,'learned',{name:z.name}),se:'levelup',...(n.teachCut?{cut:n.teachCut,cside:n.teachCutS||'c',csz:n.teachCutZ||''}:{})}],list)},list)},bye,Math.min(li,L.length-1))};
   if(pages&&pages.some(hasAny))say(pages,list);else list()}
 function shop(n,pages){const S=G.S,el=$('#hud'),SV=on=>$('#screen').classList.toggle('shopv',!!on),SL=()=>{$('#sub').classList.add('shl');fitList($('#sub'))};
   const gold=()=>{el.innerHTML=J(`<span>お金</span><span>${S.gold}</span>`,`<span>돈</span><span>${S.gold}</span>`)};
