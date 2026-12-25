@@ -413,7 +413,7 @@ td input[type=color]{min-width:48px;padding:2px}
     </div>
     <div class="dbg" data-g="art" hidden>
       <div class="win"><h2>スチル</h2><input id="stQ" type="search" placeholder="名前で探す" aria-label="スチルを探す" style="margin-bottom:6px"><div id="stTabs" class="row" style="gap:4px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;margin-bottom:6px"></div><datalist id="stCatDl"></datalist><div class="stgal" id="stillList"></div><div id="stillEdit"></div>
-        <div class="row" style="margin-top:10px"><label class="row" style="gap:6px"><span class="note" style="margin:0">スチルの画像を追加</span><input type="file" id="stillFile" accept="image/*"></label><input type="file" id="stillRepl" accept="image/*" hidden><button id="stillEnemy">敵の絵からスチルを作る</button></div>
+        <div class="row" style="margin-top:10px"><label class="row" style="gap:6px"><span class="note" style="margin:0">スチルの画像を追加（何枚でも選べる）</span><input type="file" id="stillFile" accept="image/*" multiple></label><input type="file" id="stillRepl" accept="image/*" hidden><button id="stillEnemy">敵の絵からスチルを作る</button></div>
         <p class="note">スチルは、イベントの会話とカットイン、戦闘での特技のカットインに使います。<br>「絵」を「敵：〇〇」にすると、その敵の今の絵をそのまま使います（敵の絵を替えればスチルも変わります。大きさ・高さの調整も同じ）。<br>「背景」を選ぶと、戦闘の背景（このページの下の「戦闘の背景」で追加）の上に絵を重ねます。背景つきのスチルは横2：縦1で表示します。背景なしの画像スチルは今まで通りです。</p></div>
       <div class="win"><h2>顔グラフィック</h2>
       <div class="faces" id="faceList"></div>
@@ -2743,8 +2743,12 @@ async function stillImgSrc(f){const im=await load(await readFile(f));if(!im)retu
 let stReplId='';
 $('#stillRepl').onchange=async e=>{const f=e.target.files[0];e.target.value='';const st=(P.stills||[]).find(x=>x.id===stReplId);if(!f||!st)return;const src=await stillImgSrc(f);if(!src)return;
   if(st.asset&&!String(st.asset).startsWith('builtin:'))dropAsset(st.asset);st.asset=putAsset(src);delete st.enemy;stillsKeepScroll=true;save();renderEvents()};
-$('#stillFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const src=await stillImgSrc(f);if(!src)return;
-  {const id='st'+Date.now().toString(36);P.stills.push({id,name:f.name.replace(/\.[^.]+$/,'').slice(0,20)||'スチル',asset:putAsset(src),...(stCat&&stCat!=='未分類'?{cat:stCat}:{})});stEd=id}stillsChanged();save()};
+// 試作版345：まとめて追加。2枚以上なら名前の頭を聞いて「頭1・頭2…」と付ける（ファイル名の順）
+$('#stillFile').onchange=async e=>{const fs=[...e.target.files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));e.target.value='';if(!fs.length)return;
+  let base='';if(fs.length>1){const g=fs[0].name.replace(/\.[^.]+$/,'').replace(/[\s_\-（(]*\d+[)）]*$/,'').slice(0,16);const a=prompt(`${fs.length}枚のスチルをまとめて入れます。\n名前の頭を入れてください（「${g||'鍛冶屋'}1」「${g||'鍛冶屋'}2」…と番号が付きます）`,g||'');if(a===null)return;base=a.trim().slice(0,16)||'スチル'}
+  let first='',k=0,t0=Date.now();for(const f of fs){const src=await stillImgSrc(f);if(!src)continue;k++;const id='st'+(t0+k).toString(36)+k;
+    P.stills.push({id,name:base?base+k:(f.name.replace(/\.[^.]+$/,'').slice(0,20)||'スチル'),asset:putAsset(src),...(stCat&&stCat!=='未分類'?{cat:stCat}:{})});if(!first)first=id}
+  if(first)stEd=first;stillsChanged();save()};
 // 8コマのシートを読み込み、白い背景を透明にして 512x64 に揃える
 // 角の小さな離れた点（AIの透かしマークなど）を消す。背景を抜いたあとに使う。
 // 範囲 [rx, rx+rw) の中で、つながった不透明な塊を調べ、四隅（幅・高さの22%）に収まる小さな塊（一番大きい塊の3%未満）を透明にする。
