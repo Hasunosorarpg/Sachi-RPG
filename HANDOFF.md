@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 342）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 343）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -292,3 +292,4 @@
 - v340: お店の画面。#screen.shopv（shop の buy/sell で付け、main/bye/backToField で外す）＋背景 #shopbg。一覧は #sub.shl（左の欄、fitList が行の高さで max-height）、shl 以外の #sub（はい/いいえ）と qtyw は真ん中。fitSub0 は shopv の時は何もしない。showDesc は shopv の時に説明を切らず、持っている数を足す。ユーザー要望：FF風の別画面・少し小さい文字。仲間ごとの装備の比べは「必要になったら」。
 - v341: P.zoneOff[z]＝条件（condParse 形式）。afterStep のエンカウントで condOK なら出ない。UI は #zoneOpt に #zoneOffSel（condOpts、先頭を「なし（ずっと出る）」に）＋値 #zoneOffN。ユーザー要望：平和に戻った地域。
 - v342: bagKinds が衣装（'o'）を数えない（P.outfitCount=true で数える）。全般に data-outfitcount。ユーザー要望：衣装が毎日増えて持ち物が埋まる。
+- v343: P.player.items＝[[道具の番号,個数],…]（読み込み時に item/potions から作る。古い2つは残すが使わない）。始めるときに全部入れる。道具の削除・並べ替えの番号直し（pre==='i'）にも対応。UI は data-pit/pin/pidel/piadd。ユーザー要望。
