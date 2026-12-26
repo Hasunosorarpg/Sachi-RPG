@@ -1273,7 +1273,7 @@ $$('[data-tab]').forEach(b=>b.onclick=()=>{TU=null;$$('[data-tab]').forEach(x=>x
   if(b.dataset.tab==='data')renderDB();if(b.dataset.tab==='map')drawMap()});
 
 // ---- マップエディタ
-let layer='tile',brush=0,zoneBrush=1,undo=[],selNpc=null,nRangeA=null,nRangeOn=false;
+let layer='tile',brush=0,zoneBrush=1,undo=[],selNpc=null,nRangeA=null,nRangeB=null,nRangeOn=false;
 const mc=$('#mc'),mg=mc.getContext('2d');
 $$('[data-layer]').forEach(b=>b.onclick=()=>{layer=b.dataset.layer;$$('[data-layer]').forEach(x=>x.setAttribute('aria-pressed',x===b));
   $('#palBox').hidden=layer!=='tile'&&layer!=='roof'&&layer!=='cond'&&layer!=='obj';$('#objBox').hidden=layer!=='obj';$('#condBox').hidden=layer!=='cond';if(layer==='cond'){const v=$('#ctCond').value;$('#ctCond').innerHTML=condOpts(v)}$('#roofBox').hidden=layer!=='roof';$('#zoneBox').hidden=layer!=='zone';$('#npcBox').hidden=layer!=='npc';$('#evBox').hidden=layer!=='event';$('#warpBox').hidden=layer!=='warp';if(layer==='event')fillEvPick();selWarp=null;showWarpForm();drawMap()});
@@ -1328,7 +1328,9 @@ function drawMap(){if(!TC.length)return;const m=P.map,{W,H}=camView(),dpr=Math.m
   drawRoofs();
   {const cts=edm().ctiles||[];for(const c of cts){const x=c.x*T,y=c.y*T;if(layer==='cond'){mg.globalAlpha=.75;if(TC[c.t])mg.drawImage(TC[c.t],x,y,T,T);mg.globalAlpha=1;mg.lineWidth=3;mg.strokeStyle='#ffd257';mg.strokeRect(x+2,y+2,T-4,T-4)}else{mg.fillStyle='rgba(255,210,87,.9)';mg.beginPath();mg.arc(x+T-8,y+8,5,0,7);mg.fill()}}}
   for(const v of P.vehicles||[])if(v.map===ED){drawVeh(mg,v,(+v.x||0)*T,(+v.y||0)*T);mg.fillStyle='rgba(90,220,255,.95)';mg.font='bold 14px sans-serif';mg.fillText(String(v.name).slice(0,4),(+v.x||0)*T+3,(+v.y||0)*T+14)}
-  if(layer==='npc'&&nRangeOn&&nRangeA){mg.lineWidth=5;mg.strokeStyle='#ff5a5a';mg.setLineDash([8,6]);mg.strokeRect(nRangeA.x*T+2,nRangeA.y*T+2,T-4,T-4);mg.setLineDash([])}
+  if(layer==='npc'&&nRangeOn&&nRangeA){const B=nRangeB||nRangeA,x0=Math.min(nRangeA.x,B.x),y0=Math.min(nRangeA.y,B.y),x1=Math.max(nRangeA.x,B.x),y1=Math.max(nRangeA.y,B.y);
+    mg.fillStyle='rgba(255,60,60,.32)';mg.fillRect(x0*T,y0*T,(x1-x0+1)*T,(y1-y0+1)*T);mg.lineWidth=Math.max(6,T*.14);mg.strokeStyle='#ff2d2d';mg.strokeRect(x0*T+mg.lineWidth/2,y0*T+mg.lineWidth/2,(x1-x0+1)*T-mg.lineWidth,(y1-y0+1)*T-mg.lineWidth);
+    mg.fillStyle='#fff';mg.strokeStyle='#000';mg.lineWidth=Math.max(3,T*.06);mg.font=`bold ${Math.round(T*.6)}px sans-serif`;mg.textAlign='center';mg.textBaseline='middle';mg.strokeText('1',nRangeA.x*T+T/2,nRangeA.y*T+T/2);mg.fillText('1',nRangeA.x*T+T/2,nRangeA.y*T+T/2);if(nRangeB){mg.strokeText('2',B.x*T+T/2,B.y*T+T/2);mg.fillText('2',B.x*T+T/2,B.y*T+T/2)}mg.textAlign='start';mg.textBaseline='alphabetic'}
   if(layer==='warp'||pickWarp)for(const w of P.warps){const d=mapById(w.to.map);mg.fillStyle='rgba(90,220,255,.35)';mg.fillRect(w.x*T,w.y*T,T,T);mg.lineWidth=4;mg.strokeStyle=w===selWarp?'#ffd257':'#5adcff';mg.strokeRect(w.x*T+2,w.y*T+2,T-4,T-4);
     mg.fillStyle='#000';mg.font='bold 14px sans-serif';mg.fillText('→'+(d?String(d.name).slice(0,3):'？'),w.x*T+4,w.y*T+38)}
   if(pickWarp){mg.strokeStyle='rgba(255,210,87,.8)';mg.lineWidth=2;for(let x=0;x<=m.w;x++)mg.strokeRect(x*T,0,0,m.h*T);for(let y=0;y<=m.h;y++)mg.strokeRect(0,y*T,m.w*T,0)}
@@ -1367,14 +1369,14 @@ let npcStamp=null;
 function npcClone(src,x,y){const o=JSON.parse(JSON.stringify(src));o.id=Date.now()+Math.floor(Math.random()*1e6);o.x=x;o.y=y;return o}
 function setStamp(v){npcStamp=v;const b=$('#nStamp');if(b){b.setAttribute('aria-pressed',!!v);b.textContent=v?'📋 置いている途中（押すと終わり）':'📋 このNPCと同じものを置いていく'}const nt=$('#nStampNote');if(nt)nt.hidden=!v}
 // 試作版360：範囲でまとめて消す。角を2回タップ → 中のNPC（置物・大きなNPCは足元のマスで判断）を数えて確かめてから消す
-function setNRange(on){nRangeOn=on;nRangeA=null;$('#nRange').setAttribute('aria-pressed',on);$('#nRange').textContent=on?'▦ 範囲を選んでいる途中（押すとやめる）':'▦ 範囲でまとめて消す';$('#nRangeN').hidden=!on;$('#nRangeN').textContent='消したい範囲の角を2か所タップしてください（1か所目：まだ）。もう一度ボタンを押すとやめます。';drawMap()}
+function setNRange(on){nRangeOn=on;nRangeA=null;nRangeB=null;$('#nRange').setAttribute('aria-pressed',on);$('#nRange').textContent=on?'▦ 範囲を選んでいる途中（押すとやめる）':'▦ 範囲でまとめて消す';$('#nRangeN').hidden=!on;$('#nRangeN').textContent='消したい範囲の角を2か所タップしてください（1か所目：まだ）。もう一度ボタンを押すとやめます。';drawMap()}
 $('#nRange').onclick=()=>{setStamp(null);setNRange(!nRangeOn)};
 function npcTap(ev){const c=cell(ev);if(!c)return;
   if(nRangeOn){if(!nRangeA){nRangeA=c;$('#nRangeN').textContent=`1か所目：（${c.x}, ${c.y}）。もう1か所の角をタップしてください。`;drawMap();return}
     const x0=Math.min(nRangeA.x,c.x),x1=Math.max(nRangeA.x,c.x),y0=Math.min(nRangeA.y,c.y),y1=Math.max(nRangeA.y,c.y),L=P.npcs.filter(n=>n.x>=x0&&n.x<=x1&&n.y>=y0&&n.y<=y1);
-    if(!L.length){alert('その範囲にNPCはいません。');setNRange(false);return}
-    if(confirm(`（${x0}, ${y0}）から（${x1}, ${y1}）の範囲にいるNPC ${L.length}体を消します。\n「戻す」で元に戻せます。`)){snap();const S2=new Set(L);P.npcs=P.npcs.filter(n=>!S2.has(n));if(selNpc&&S2.has(selNpc))selNpc=null;save();showNpcForm()}
-    setNRange(false);return}
+    nRangeB=c;drawMap();const ask=f=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(f,40)));ask(()=>{if(!L.length){alert('その範囲にNPCはいません。');setNRange(false);return}
+    if(confirm(`赤くした範囲（${x0}, ${y0}）〜（${x1}, ${y1}）にいるNPC ${L.length}体を消します。\n「戻す」で元に戻せます。`)){snap();const S2=new Set(L);P.npcs=P.npcs.filter(n=>!S2.has(n));if(selNpc&&S2.has(selNpc))selNpc=null;save();showNpcForm()}
+    setNRange(false)});return}
   if(npcStamp){const at=P.npcs.find(n=>n.x===c.x&&n.y===c.y);if(!at){snap();const o=npcClone(npcStamp,c.x,c.y);P.npcs.push(o);save();drawMap();return}if(at!==npcStamp)setStamp(null)}
   let n=P.npcs.find(n=>n.x===c.x&&n.y===c.y)||P.npcs.find(n=>npcCovers(n,c.x,c.y));if(n)npcDrag={n,moved:false};
   if(!n){snap();n={id:Date.now(),x:c.x,y:c.y,name:'村人',sprite:'villager',dir:0,move:'fixed',text:'村人：こんにちは。'};P.npcs.push(n);save()}
