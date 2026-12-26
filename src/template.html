@@ -470,7 +470,8 @@ td input[type=color]{min-width:48px;padding:2px}
 #screen.shopv #sub.qtyw{top:26%!important;left:50%!important;right:auto!important;transform:translateX(-50%)}
 #screen.shopv #desc{top:26%!important;left:auto!important;right:2%!important;width:38%!important;bottom:21%!important;height:auto!important;max-height:none!important;font-size:.78em;line-height:1.55}
 #screen.shopv.nomsg #sub.shl,#screen.shopv.nomsg #desc{top:3%!important}#screen.shopv #desc{overflow:auto}
-#screen.shopv #hud{top:auto;bottom:3%;left:auto;right:2%;width:38%;box-sizing:border-box;display:flex;justify-content:space-between}
+#screen.shopv #hud{top:auto;bottom:3%;left:auto;right:2%;width:38%;box-sizing:border-box;display:grid;grid-template-columns:1fr auto;column-gap:.6em}
+#screen.shopv.stor #desc{bottom:35%!important}
 #sub.mtop{top:4%!important;left:50%!important;right:auto!important;transform:translateX(-50%)}#sub.qtyw{min-width:0;max-width:none!important;width:max-content}#sub.qtyw.gpk{top:3%;left:auto;right:2%}#sub.qtyw.gpk .qty{gap:.15em}.qty .gn{font-size:1.5em;letter-spacing:.05em}.qty .gn small{font-size:.6em}.qty .gd{display:inline-block;padding:0 .08em;border-bottom:3px solid transparent;cursor:pointer}.qty .gd.on{border-bottom-color:var(--acc);color:var(--acc)}.qty{display:grid;gap:.25em;justify-items:center}.qty .qr{display:flex;gap:.35em;align-items:center;white-space:nowrap}.qty .qb{display:inline-block;width:auto;min-width:2.6em;padding:.05em .35em;text-align:center;border:1px solid var(--edge,#6c63ff);border-radius:4px;line-height:1.5}.qty .qn{min-width:3.4em;white-space:nowrap;text-align:center;font-size:1.3em;color:var(--acc)}.qty .qt{font-size:.9em}.qty .qok{width:100%;text-align:center;padding:.05em .3em;border:1px solid var(--acc);border-radius:4px}.lst{overflow:auto;position:relative;scrollbar-width:none}.lst::-webkit-scrollbar{display:none}
 #msg{left:2%;right:2%;bottom:3%;min-height:30%}
 #msgName{padding:.15em .9em;line-height:1.4;z-index:2;white-space:nowrap;max-width:60%;overflow:hidden;text-overflow:ellipsis}#msg[hidden]+#msgName{display:none!important}
@@ -3406,7 +3407,7 @@ function fieldMenu(){restoreHero();G.mode='menu';const FIELD=KO()?FIELD_KO:FIELD
   menu($('#menu'),FL.map(t=>({t})),i=>{if(i===9){craftMenu('',()=>fieldMenu());return}
     if(i===0){closeAll();talk()}else if(i===1)pickActor(a=>{G.S=a;status()});else if(i===2)items(false);else if(i===3)pickActor(a=>{G.S=a;skillsField()},null,{alive:true});else if(i===4)pickActor(a=>{G.S=a;equip()});else if(i===5){closeAll();search()}else if(i===6)diaryMenu();else if(i===7)titleMenu();else if(i===8)orderMenu()},
     ()=>{pop();G.mode='walk'})}
-function backToField(){restoreHero();$('#screen').classList.remove('shopv','nomsg');closeAll();hud();G.spkN=null}
+function backToField(){restoreHero();$('#screen').classList.remove('shopv','nomsg','stor');closeAll();hud();G.spkN=null}
 const RT_A={U:'↑',D:'↓',L:'←',R:'→',W:'休',u:'⇧',d:'⇩',l:'⇦',r:'⇨'};
 function npcTrigUI(n){$('#nChaseRow').hidden=!['chase','flee','route'].includes(n.move);$('#nSeeL').hidden=n.move==='route';$('#nRouteRow').hidden=n.move!=='route';if(n.move==='route'){$('#nRouteTxt').textContent=[...(n.route||'')].map(c=>RT_A[c]||'').join('')||'（まだありません）';$('#nRouteLoop').checked=n.rloop!==false}$('#nRangeL').hidden=(n.trig||'talk')!=='near';$('#nTrigNote').hidden=(n.trig||'talk')==='talk'}
 function npcTalkAt(x,y){const ok=n=>!n.prop&&(npcCovers(n,x,y)||(n.mv&&n.mv.tx===x&&n.mv.ty===y));return G.npcs.find(n=>!n.floor&&ok(n))||G.npcs.find(n=>n.floor&&ok(n))}
@@ -3526,7 +3527,8 @@ function showDesc(k){const el=$('#desc'),o=keyObj(k);if(!o){el.hidden=true;retur
   if(isGear(k)&&k[0]!=='w'){const g=GEAR[k[0]];ex.push(`${g.statName} ${k[0]==='c'?'+':''}${+o[g.stat]||0}`)}
   if(k[0]==='w'){const cat=o.cat||(k==='w0'?(P.wcats||[])[0]:'');ex.push(J(`${cat?cat+'　':''}攻撃力 ${+o.pow||0}`,`${cat?cat+'　':''}공격력 ${+o.pow||0}`));
     const fit=cat?P.skills.filter(s=>(s.cats||[]).includes(cat)).map(s=>s.name):[];if(fit.length)ex.push(J('合う特技：','맞는 특기: ')+fit.join('・'))}
-  if(sv){const S=G.S,c=isGear(k)?allGear().filter(x=>x===k).length:(+(S.bag||{})[k]||0);ex.push(J(`持っている数　${c}`,`가진 수　${c}`))}
+  if(sv){const S=G.S,c=isGear(k)?allGear().filter(x=>x===k).length:(+(S.bag||{})[k]||0);ex.push(J(`持っている数　${c}`,`가진 수　${c}`));
+    if($('#screen').classList.contains('stor')){const st=S.store||{},c2=isGear(k)?(st.gear||[]).filter(x=>x===k).length:(+(st.bag||{})[k]||0);ex.push(J(`預けている数　${c2}`,`맡긴 수　${c2}`))}}
   if(!d&&!ex.length){el.hidden=true;return}el.innerHTML=esc(d)+ex.map(x=>`<span class="dp">${esc(x)}</span>`).join('');el.hidden=false;el.classList.toggle('bt',!!G.E);el.style.top=$('#menu').hidden?'3%':'';el.style.left='';el.style.right='';el.style.width='';
   // 戦闘中は、敵の絵の左の列（ステータスの下）に出す
   // 戦闘中は、メッセージ窓の場所に出す（敵の絵と一覧に重ねない）
@@ -3794,18 +3796,20 @@ function storage(n,pages){const S=G.S,st=S.store=S.store||{bag:{},gear:[]};if(!A
   // 試作版220：お金も預けられる（st.gold）。全滅するとお金は半分になるが、預けたお金は減らない
   const hudS=()=>{$('#hud').innerHTML=J(`<span>お金</span><span>${S.gold}</span><span>預けたお金</span><span>${+st.gold||0}</span><span>持ち物</span><span>${bagKinds()}/${bagMax()}</span>`,`<span>돈</span><span>${S.gold}</span><span>맡긴 돈</span><span>${+st.gold||0}</span><span>소지품</span><span>${bagKinds()}/${bagMax()}</span>`)};
   const fresh=()=>{closeAll();hudS();G.mode='menu'};let di=0,wi2=0;
+  // 試作版354：預ける・引き出すの一覧はお店と同じ専用の画面（stor＝お金の欄が3行）
+  const SV=on=>{$('#screen').classList.toggle('shopv',!!on);$('#screen').classList.toggle('stor',!!on)},SL=()=>{$('#sub').classList.add('shl');fitList($('#sub'))};
   const goldAsk=(max,done,back,okL)=>{if(max<=1){done(1);return}note(J('いくらにしますか？','얼마로 하시겠습니까?'));goldPick($('#sub'),max,done,back,okL)};
-  const bye=()=>{fresh();say([sysText(n,'bye')],backToField)};
-  const main=()=>{fresh();note(sysText(n,'menu'));menu($('#sub'),[{t:J('預ける','맡긴다')},{t:J('引き出す','찾는다')},{t:J('やめる','그만둔다')}],i=>[dep,wd,bye][i](),bye)};
+  const bye=()=>{SV(0);fresh();say([sysText(n,'bye')],backToField)};
+  const main=()=>{SV(0);fresh();note(sysText(n,'menu'));menu($('#sub'),[{t:J('預ける','맡긴다')},{t:J('引き出す','찾는다')},{t:J('やめる','그만둔다')}],i=>[dep,wd,bye][i](),bye)};
   const ask=(k,max,textKey,done,back)=>{if(max<=1){done(1);return}note(sysText(n,textKey,{item:keyName(k)}));qtyPick($('#sub'),max,null,done,back,textKey==='depNum'?J('これを預ける','이만큼 맡긴다'):J('これを引き出す','이만큼 찾는다'))};
-  const dep=()=>{fresh();const list=[...(S.gold>0?[{key:'gold',name:J('お金','돈'),n:S.gold}]:[]),...bagList(),...allGear().filter(k=>!isEq(k)).map(k=>({key:k,name:keyName(k),n:1}))];
+  const dep=()=>{SV(1);fresh();const list=[...(S.gold>0?[{key:'gold',name:J('お金','돈'),n:S.gold}]:[]),...bagList(),...allGear().filter(k=>!isEq(k)).map(k=>({key:k,name:keyName(k),n:1}))];
     if(!list.length){say([sysText(n,'depNone')],main);return}
     note(sysText(n,'depList'));
     menu($('#sub'),list.map(x=>({t:x.key==='gold'?`${x.name}　${x.n}`:isGear(x.key)?x.name:`${x.name}　×${x.n}`,key:x.key==='gold'?'':x.key})),j=>{di=j;const x=list[j];fresh();
       if(x.key==='gold'){goldAsk(S.gold,v=>{S.gold-=v;st.gold=(+st.gold||0)+v;fresh();say([sysText(n,'deposited',{item:J(`お金${v}`,`돈 ${v}`)})],dep)},dep,J('これを預ける','이만큼 맡긴다'));return}
       ask(x.key,x.n,'depNum',v=>{take(x.key,v);if(isGear(x.key))st.gear.push(x.key);else st.bag[x.key]=(st.bag[x.key]||0)+v;
-        fresh();say([sysText(n,'deposited',{item:keyName(x.key)})],dep)},dep)},main,Math.min(di,list.length-1))};
-  const wd=()=>{fresh();const list=[...(+st.gold>0?[{key:'gold',name:J('お金','돈'),n:+st.gold}]:[]),...P.items.map((it,i)=>({key:'i'+i,name:it.name,n:st.bag['i'+i]||0})).filter(x=>x.n>0),...st.gear.filter(k=>keyObj(k)).map(k=>({key:k,name:keyName(k),n:1}))];
+        fresh();say([sysText(n,'deposited',{item:keyName(x.key)})],dep)},dep)},main,Math.min(di,list.length-1));SL()};
+  const wd=()=>{SV(1);fresh();const list=[...(+st.gold>0?[{key:'gold',name:J('お金','돈'),n:+st.gold}]:[]),...P.items.map((it,i)=>({key:'i'+i,name:it.name,n:st.bag['i'+i]||0})).filter(x=>x.n>0),...st.gear.filter(k=>keyObj(k)).map(k=>({key:k,name:keyName(k),n:1}))];
     if(!list.length){say([sysText(n,'wdNone')],main);return}
     note(sysText(n,'wdList'));
     menu($('#sub'),list.map(x=>({t:x.key==='gold'?`${x.name}　${x.n}`:isGear(x.key)?x.name:`${x.name}　×${x.n}`,key:x.key==='gold'?'':x.key})),j=>{wi2=j;const x=list[j];fresh();
@@ -3813,7 +3817,7 @@ function storage(n,pages){const S=G.S,st=S.store=S.store||{bag:{},gear:[]};if(!A
       const why=canGet(x.key);if(why){say([sysText(n,why==='bagfull'?'full':why)],wd);return}
       const room=isGear(x.key)?1:Math.min(x.n,99-(S.bag[x.key]||0));
       ask(x.key,room,'wdNum',v=>{give(x.key,v);if(isGear(x.key))st.gear.splice(st.gear.indexOf(x.key),1);else{st.bag[x.key]-=v;if(st.bag[x.key]<=0)delete st.bag[x.key]}
-        fresh();say([sysText(n,'returned',{item:keyName(x.key)})],wd)},wd)},main,Math.min(wi2,list.length-1))};
+        fresh();say([sysText(n,'returned',{item:keyName(x.key)})],wd)},wd)},main,Math.min(wi2,list.length-1));SL()};
   hudS();if(pages.some(hasAny))say(pages,main);else main()}
 // 宿屋：あいさつ → 値段と「はい／いいえ」 → 暗転して全快
 function clinic(n,pages){const S=G.S,el=$('#hud');const gold=()=>{el.innerHTML=J(`<span>お金</span><span>${S.gold}</span>`,`<span>돈</span><span>${S.gold}</span>`)};const many=partyActors().length>1;
