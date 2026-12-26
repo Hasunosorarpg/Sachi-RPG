@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 362）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 363）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -314,3 +314,4 @@
 - v360: 重要な不具合：npcClone は bimg の asset id を共有するのに、nBimgDel などが dropAsset していて全コピーの絵が消えた（ユーザーの大きな木のNPCが全部村人に）。dropAsset は setTimeout 後に assetInUse(id)（P を assets 抜きで JSON にして id を探す）なら消さない。即時に消すのは dropAssetNow。NPC の範囲消し：#nRange、nRangeOn/nRangeA（selNpc と同じ行で宣言、drawMap が読むため）、confirm→snap→消す。
 - v361: 範囲消しの見た目（赤い半透明の塗り＋太い枠＋1/2の数字、nRangeB を描いてから setTimeout で confirm）。ユーザー報告：点線が見えにくい。
 - v362: 見た目 sprite='none'（spriteOpts の先頭）。drawNpc は imgN でなければ描かない。エディター drawMap では水色の「?」。ぶつかる・話せるは今までどおり（通したければ「置物」＋通れる設定…ではなく、ふつうのNPCなのでぶつかる）。
+- v363: goods の追加 select に data-multi（tpk の複数選び＝tpkMulti を物の窓でも使う。tpkMark を item でも呼ぶ、'' の選択肢は複数選びの時は出さない）。input で d.mv をカンマで分けて足す。
