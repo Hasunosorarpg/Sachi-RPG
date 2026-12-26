@@ -130,6 +130,7 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
         <p class="note">敵ごとに出現エリアを指定します。0は敵が出ない場所です。</p></div>
       <div id="npcBox" hidden>
         <h2>NPC</h2>
+        <div class="row" style="gap:6px"><button type="button" id="nRange" aria-pressed="false" data-delok="1">▦ 範囲でまとめて消す</button></div><p class="note" id="nRangeN" hidden style="margin:0;color:var(--acc)">消したい範囲の角を2か所タップしてください（1か所目：まだ）。もう一度ボタンを押すとやめます。</p>
         <p class="note" id="npcHint">マップの空いているマスをタップすると、NPCを置きます。置いたNPCをタップすると編集できます。NPCを押したまま指を動かすと、別のマスへ運べます。</p>
         <div class="npcform" id="npcForm" hidden>
           <div style="display:grid;gap:4px"><button type="button" id="nStamp" aria-pressed="false">📋 このNPCと同じものを置いていく</button><p class="note" id="nStampNote" hidden style="margin:0">マップのあいているマスをタップするたびに、同じ設定のNPCを置きます（大きなNPCは足元のマス）。もう一度押すか、ほかのNPCを押すと終わります。</p></div>
@@ -643,7 +644,11 @@ async function assetsLoad(){if(PLAYER){Object.assign(ASSETS,window.GAME_DATA.ass
   Object.assign(ASSETS,P.assets||{});if(IDB&&P.assets){for(const[k,v]of Object.entries(P.assets))await idbReq('readwrite',s=>s.put(v,k));delete P.assets}}
 function storeAsset(id,url){ASSETS[id]=url;if(PLAYER)return;if(IDB)idbReq('readwrite',s=>s.put(url,id));else{P.assets=P.assets||{};P.assets[id]=url}}
 function putAsset(url){const id='as'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);storeAsset(id,url);return id}
-function dropAsset(id){if(!id||(!ASSETS[id]&&!LAZY.has(id)))return;delete ASSETS[id];LAZY.delete(id);if(IDB)idbReq('readwrite',s=>s.delete(id));else if(P.assets)delete P.assets[id]}
+// 試作版360：まだどこかで使っている絵は消さない（コピーしたNPCが同じ絵を共有していて、1体の「絵を外す」で全部の絵が消えていた）。
+// 呼んだ側が参照を外すのを待ってから（setTimeout）、データの中に同じ id が残っていないか確かめる
+function assetInUse(id){try{return JSON.stringify(P,(k,v)=>k==='assets'?undefined:v).includes('"'+id+'"')}catch(e){return true}}
+function dropAsset(id){if(!id||(!ASSETS[id]&&!LAZY.has(id)))return;setTimeout(()=>{if(assetInUse(id))return;dropAssetNow(id)},0)}
+function dropAssetNow(id){if(!id||(!ASSETS[id]&&!LAZY.has(id)))return;delete ASSETS[id];LAZY.delete(id);if(IDB)idbReq('readwrite',s=>s.delete(id));else if(P.assets)delete P.assets[id]}
 const asset=ref=>!ref?null:BUILTIN_ASSETS[ref]||ASSETS[ref]||null;
 // 旧形式（画像を直接持つ）を画像置き場に移す
 function migrateAssets(){let ch=false;for(const f of P.faces||[])if(f.src){f.asset=putAsset(f.src);delete f.src;ch=true}for(const s of P.sprites||[])if(s.src){s.asset=putAsset(s.src);delete s.src;ch=true}return ch}
@@ -1268,7 +1273,7 @@ $$('[data-tab]').forEach(b=>b.onclick=()=>{TU=null;$$('[data-tab]').forEach(x=>x
   if(b.dataset.tab==='data')renderDB();if(b.dataset.tab==='map')drawMap()});
 
 // ---- マップエディタ
-let layer='tile',brush=0,zoneBrush=1,undo=[],selNpc=null;
+let layer='tile',brush=0,zoneBrush=1,undo=[],selNpc=null,nRangeA=null,nRangeOn=false;
 const mc=$('#mc'),mg=mc.getContext('2d');
 $$('[data-layer]').forEach(b=>b.onclick=()=>{layer=b.dataset.layer;$$('[data-layer]').forEach(x=>x.setAttribute('aria-pressed',x===b));
   $('#palBox').hidden=layer!=='tile'&&layer!=='roof'&&layer!=='cond'&&layer!=='obj';$('#objBox').hidden=layer!=='obj';$('#condBox').hidden=layer!=='cond';if(layer==='cond'){const v=$('#ctCond').value;$('#ctCond').innerHTML=condOpts(v)}$('#roofBox').hidden=layer!=='roof';$('#zoneBox').hidden=layer!=='zone';$('#npcBox').hidden=layer!=='npc';$('#evBox').hidden=layer!=='event';$('#warpBox').hidden=layer!=='warp';if(layer==='event')fillEvPick();selWarp=null;showWarpForm();drawMap()});
@@ -1323,6 +1328,7 @@ function drawMap(){if(!TC.length)return;const m=P.map,{W,H}=camView(),dpr=Math.m
   drawRoofs();
   {const cts=edm().ctiles||[];for(const c of cts){const x=c.x*T,y=c.y*T;if(layer==='cond'){mg.globalAlpha=.75;if(TC[c.t])mg.drawImage(TC[c.t],x,y,T,T);mg.globalAlpha=1;mg.lineWidth=3;mg.strokeStyle='#ffd257';mg.strokeRect(x+2,y+2,T-4,T-4)}else{mg.fillStyle='rgba(255,210,87,.9)';mg.beginPath();mg.arc(x+T-8,y+8,5,0,7);mg.fill()}}}
   for(const v of P.vehicles||[])if(v.map===ED){drawVeh(mg,v,(+v.x||0)*T,(+v.y||0)*T);mg.fillStyle='rgba(90,220,255,.95)';mg.font='bold 14px sans-serif';mg.fillText(String(v.name).slice(0,4),(+v.x||0)*T+3,(+v.y||0)*T+14)}
+  if(layer==='npc'&&nRangeOn&&nRangeA){mg.lineWidth=5;mg.strokeStyle='#ff5a5a';mg.setLineDash([8,6]);mg.strokeRect(nRangeA.x*T+2,nRangeA.y*T+2,T-4,T-4);mg.setLineDash([])}
   if(layer==='warp'||pickWarp)for(const w of P.warps){const d=mapById(w.to.map);mg.fillStyle='rgba(90,220,255,.35)';mg.fillRect(w.x*T,w.y*T,T,T);mg.lineWidth=4;mg.strokeStyle=w===selWarp?'#ffd257':'#5adcff';mg.strokeRect(w.x*T+2,w.y*T+2,T-4,T-4);
     mg.fillStyle='#000';mg.font='bold 14px sans-serif';mg.fillText('→'+(d?String(d.name).slice(0,3):'？'),w.x*T+4,w.y*T+38)}
   if(pickWarp){mg.strokeStyle='rgba(255,210,87,.8)';mg.lineWidth=2;for(let x=0;x<=m.w;x++)mg.strokeRect(x*T,0,0,m.h*T);for(let y=0;y<=m.h;y++)mg.strokeRect(0,y*T,m.w*T,0)}
@@ -1360,7 +1366,15 @@ function npcDragMove(ev){if(!npcDrag)return;const c=cell(ev);if(!c)return;const 
 let npcStamp=null;
 function npcClone(src,x,y){const o=JSON.parse(JSON.stringify(src));o.id=Date.now()+Math.floor(Math.random()*1e6);o.x=x;o.y=y;return o}
 function setStamp(v){npcStamp=v;const b=$('#nStamp');if(b){b.setAttribute('aria-pressed',!!v);b.textContent=v?'📋 置いている途中（押すと終わり）':'📋 このNPCと同じものを置いていく'}const nt=$('#nStampNote');if(nt)nt.hidden=!v}
+// 試作版360：範囲でまとめて消す。角を2回タップ → 中のNPC（置物・大きなNPCは足元のマスで判断）を数えて確かめてから消す
+function setNRange(on){nRangeOn=on;nRangeA=null;$('#nRange').setAttribute('aria-pressed',on);$('#nRange').textContent=on?'▦ 範囲を選んでいる途中（押すとやめる）':'▦ 範囲でまとめて消す';$('#nRangeN').hidden=!on;$('#nRangeN').textContent='消したい範囲の角を2か所タップしてください（1か所目：まだ）。もう一度ボタンを押すとやめます。';drawMap()}
+$('#nRange').onclick=()=>{setStamp(null);setNRange(!nRangeOn)};
 function npcTap(ev){const c=cell(ev);if(!c)return;
+  if(nRangeOn){if(!nRangeA){nRangeA=c;$('#nRangeN').textContent=`1か所目：（${c.x}, ${c.y}）。もう1か所の角をタップしてください。`;drawMap();return}
+    const x0=Math.min(nRangeA.x,c.x),x1=Math.max(nRangeA.x,c.x),y0=Math.min(nRangeA.y,c.y),y1=Math.max(nRangeA.y,c.y),L=P.npcs.filter(n=>n.x>=x0&&n.x<=x1&&n.y>=y0&&n.y<=y1);
+    if(!L.length){alert('その範囲にNPCはいません。');setNRange(false);return}
+    if(confirm(`（${x0}, ${y0}）から（${x1}, ${y1}）の範囲にいるNPC ${L.length}体を消します。\n「戻す」で元に戻せます。`)){snap();const S2=new Set(L);P.npcs=P.npcs.filter(n=>!S2.has(n));if(selNpc&&S2.has(selNpc))selNpc=null;save();showNpcForm()}
+    setNRange(false);return}
   if(npcStamp){const at=P.npcs.find(n=>n.x===c.x&&n.y===c.y);if(!at){snap();const o=npcClone(npcStamp,c.x,c.y);P.npcs.push(o);save();drawMap();return}if(at!==npcStamp)setStamp(null)}
   let n=P.npcs.find(n=>n.x===c.x&&n.y===c.y)||P.npcs.find(n=>npcCovers(n,c.x,c.y));if(n)npcDrag={n,moved:false};
   if(!n){snap();n={id:Date.now(),x:c.x,y:c.y,name:'村人',sprite:'villager',dir:0,move:'fixed',text:'村人：こんにちは。'};P.npcs.push(n);save()}
