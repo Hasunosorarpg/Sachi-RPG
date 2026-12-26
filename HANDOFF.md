@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 356）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 357）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -308,3 +308,4 @@
 - v355: NPC goods フィールドを「選んだ物の行（↑↓×）＋ data-goodadd の select（isItemSel で物を選ぶ窓になる）」に。古い data-good のチェックの処理も残してある。
 - v356: showDesc の置き方を descPlace(el) に切り出し（maxHeight/fontSize を毎回消してから付け直す）。titleMenu も descPlace を使う。ユーザー報告：称号の説明が切れる。調合は専用画面なので別。
   - 同 v356: titleMenu も shopv＋nomsg＋shl（取消で外す）。
+- v357: m.bgmAlt=[{cond,bgm}]。sceneBgm が先頭から condOK の曲を使う。UI は #mapBgmAlt（fillBgmAlt、fillMapUI から）。backToField で playBgm(sceneBgm())（同じ曲なら playBgm は何もしない）。ユーザー要望：村を救うと曲が変わる。
