@@ -147,7 +147,7 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
             <div class="row" id="nRoarT"><label style="flex:1">何秒おき<input type="number" id="nREvery" min="0.3" max="60" step="0.1" inputmode="decimal"></label><label style="flex:1">出す長さ（秒）<input type="number" id="nRLen" min="0.05" max="10" step="0.05" inputmode="decimal"></label></div>
             <p class="note" style="margin:0" id="nRoarTNote">「ときどき」の時の速さです。長さを0.15秒くらいにすると瞬きに見えます。</p>
             <p class="note" style="margin:0">大きなNPCは動きません。置いた場所が足元（いちばん下の段の真ん中）になり、体のマスにぶつかり（下の「通れるマス」で通り道を作れます）、どこから話しかけても反応します。絵がない時は「見た目」のキャラを大きく描きます。<span id="nBimgSt"></span></p>
-            <span class="note" style="margin:0">通れるマス（タップで切り替え。緑＝通れる、赤＝ぶつかる）</span><div id="nPass" class="npass"></div>
+            <span class="note" style="margin:0">通れるマス（タップで切り替え。緑＝通れる、赤＝ぶつかる。「床に敷く」のときは最初は全部通れて、柱などの所だけ赤にできる）</span><div id="nPass" class="npass"></div>
             <p class="note" style="margin:0">門や鳥居なら、柱だけ赤にして通り道と屋根を緑にします。足元の段より奥を歩くと、絵が主人公の上にかぶさって、くぐって見えます。</p>
             <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="nProp">置物（話しかけても反応しない。建物・門など）</label>
             <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="nFloor">床に敷く（キャラより下に描いて、上を歩ける。大きなカーペット・魔法陣など）</label></div>
@@ -875,7 +875,8 @@ const imgN=n=>!!n&&(bigN(n)>1||!!n.one);
 function npcCovers(n,x,y){const b=bigN(n);if(b<2)return n.x===x&&n.y===y;const l=n.x-((b-1)>>1);return x>=l&&x<l+b&&y<=n.y&&y>n.y-b}
 // 試作版195：大きなNPCの通れるマス。pass＝通れるマスの番号（上の段から 段×大きさ＋列）
 // 試作版257：n.floor＝床に敷くNPC（キャラより先に描く・どのマスも通れる）
-function npcSolid(n,x,y){if(n.floor||!npcCovers(n,x,y))return false;const b=bigN(n);if(b<2||!n.pass||!n.pass.length)return true;const l=n.x-((b-1)>>1);return !n.pass.includes((y-(n.y-b+1))*b+(x-l))}
+// 試作版359：床に敷くNPCでも n.fblock（ぶつかるマスの番号）は通れない（野外の舞台の柱など）
+function npcSolid(n,x,y){if(!npcCovers(n,x,y))return false;const b=bigN(n);if(n.floor){if(b<2||!n.fblock||!n.fblock.length)return false;const l=n.x-((b-1)>>1);return n.fblock.includes((y-(n.y-b+1))*b+(x-l))}if(b<2||!n.pass||!n.pass.length)return true;const l=n.x-((b-1)>>1);return !n.pass.includes((y-(n.y-b+1))*b+(x-l))}
 function npcDist(n,x,y){const b=bigN(n);if(b<2)return Math.abs(x-n.x)+Math.abs(y-n.y);const l=n.x-((b-1)>>1),dx=x<l?l-x:x>l+b-1?x-(l+b-1):0,dy=y>n.y?y-n.y:y<n.y-b+1?n.y-b+1-y:0;return dx+dy}
 const BIGIM={};function bigImg(ref){if(!ref)return null;let im=BIGIM[ref];if(!im){im=BIGIM[ref]=new Image();im.onload=()=>{try{if(!PLAYER)drawMap()}catch(e){}};im.src=asset(ref)||''}return im.complete&&im.naturalWidth?im:null}
 // 試作版146：2枚目の絵（咆哮など）。roar＝'idle'（ときどき）／'talk'（話しかけた時）。bb＝元の絵の中での切り抜き位置（割合）で、2枚の位置を合わせる
@@ -1571,16 +1572,16 @@ function shiftRefs(pre,i){const mv=k=>{if(typeof k!=='string'||k[0]!==pre)return
 function ensureFields(n){for(const f of (NPC_TYPES[n.type]||NPC_TYPES.talk).fields)if(n[f]==null){const v=NPC_FIELDS[f].init;n[f]=Array.isArray(v)?[]:(v&&typeof v==='object')?{}:v}}
 function renderTypePanel(){const n=selNpc;if(!n)return;const t=NPC_TYPES[n.type]||NPC_TYPES.talk;ensureFields(n);
   $('#nTypePanel').innerHTML=t.fields.map(f=>NPC_FIELDS[f].html(n)).join('');$('#nTypePanel').hidden=!t.fields.length;$('#nTextLabel').textContent=t.msgLabel;$('#nTextLabel2').textContent=t.msgLabel;$('#nMsgsAdd').innerHTML=boxAddRow('msgs');renderVariants();renderBoxes()}
-function renderPassGrid(n){const el=$('#nPass');if(!el||!n)return;const b=bigN(n);if(b<2){el.innerHTML='';return}const P2=n.pass||[];el.style.gridTemplateColumns=`repeat(${b},1fr)`;el.style.backgroundImage=n.bimg&&asset(n.bimg)?`url("${asset(n.bimg)}")`:'none';
+function renderPassGrid(n){const el=$('#nPass');if(!el||!n)return;const b=bigN(n);if(b<2){el.innerHTML='';return}const P2=n.floor?Array.from({length:b*b},(_,i)=>i).filter(i=>!(n.fblock||[]).includes(i)):(n.pass||[]);el.style.gridTemplateColumns=`repeat(${b},1fr)`;el.style.backgroundImage=n.bimg&&asset(n.bimg)?`url("${asset(n.bimg)}")`:'none';
   el.innerHTML=Array.from({length:b*b},(_,i)=>`<button type="button" data-pc="${i}" class="${P2.includes(i)?'ok':''}" aria-label="${Math.floor(i/b)+1}段目${i%b+1}列目">${P2.includes(i)?'◯':''}</button>`).join('')}
-$('#nPass')&&$('#nPass').addEventListener('click',e=>{const t=e.target.closest('[data-pc]'),n=selNpc;if(!t||!n)return;const i=+t.dataset.pc;n.pass=(n.pass||[]).filter(v=>v!==i);if(!t.classList.contains('ok'))n.pass.push(i);if(!n.pass.length)delete n.pass;renderPassGrid(n);save();drawMap()});
+$('#nPass')&&$('#nPass').addEventListener('click',e=>{const t=e.target.closest('[data-pc]'),n=selNpc;if(!t||!n)return;const i=+t.dataset.pc;if(n.floor){n.fblock=(n.fblock||[]).filter(v=>v!==i);if(t.classList.contains('ok'))n.fblock.push(i);if(!n.fblock.length)delete n.fblock}else{n.pass=(n.pass||[]).filter(v=>v!==i);if(!t.classList.contains('ok'))n.pass.push(i);if(!n.pass.length)delete n.pass}renderPassGrid(n);save();drawMap()});
 $('#nRouteRow').addEventListener('click',e=>{const b=e.target.closest('[data-rt]'),n=selNpc;if(!b||!n)return;const k=b.dataset.rt;let r=n.route||'';if(k==='-')r=r.slice(0,-1);else if(k==='x')r='';else if(r.length<200)r+=k;if(r)n.route=r;else delete n.route;save();npcTrigUI(n)});
 $('#nRouteLoop').addEventListener('change',e=>{const n=selNpc;if(!n)return;if(e.target.checked)delete n.rloop;else n.rloop=false;save()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lookimg]');if(!b)return;let p=null,rr=null;
   if(b.dataset.cf!=null&&selNpc){p=boxArr(selNpc,b.dataset.cf)[+b.dataset.ci];rr=()=>renderBoxes()}else if(b.dataset.ef){const[ei,lp,pi]=b.dataset.ef.split('|');p=evList(ei,lp)[+pi];rr=()=>{try{evRerender(ei);save()}catch(e){}}}
   if(!p)return;pendingPortrait=r=>{if(p.portrait&&asset(p.portrait))dropAsset(p.portrait);p.portrait=r;setTimeout(rr,0)};$('#portraitFile').click()});
 $('#nStamp').onclick=()=>{setStamp(npcStamp?null:selNpc)};
-$('#nFloor')&&$('#nFloor').addEventListener('change',e=>{const n=selNpc;if(!n)return;if(e.target.checked)n.floor=true;else delete n.floor;save();drawMap()});
+$('#nFloor')&&$('#nFloor').addEventListener('change',e=>{const n=selNpc;if(!n)return;if(e.target.checked)n.floor=true;else delete n.floor;renderPassGrid(n);save();drawMap()});
 $('#nFixDir').addEventListener('change',e=>{const n=selNpc;if(!n)return;if(e.target.checked)n.fixDir=true;else delete n.fixDir;save()});
 $('#nProp')&&$('#nProp').addEventListener('change',e=>{const n=selNpc;if(!n)return;if(e.target.checked)n.prop=true;else delete n.prop;save()});
 function showNpcForm(){const n=selNpc;$('#npcForm').hidden=!n;if(!n)return;renderPassGrid(n);$('#nProp').checked=!!n.prop;$('#nFixDir').checked=!!n.fixDir;$('#nFloor').checked=!!n.floor;
