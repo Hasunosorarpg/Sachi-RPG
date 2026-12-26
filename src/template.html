@@ -2686,7 +2686,7 @@ function renderEvents(){const L=$('#evList');if(!L)return;
     <label class="u">出し方<select data-stfull="${esc(s.id)}"><option value=""${s.full?'':' selected'}>枠の中（スチル）</option><option value="1"${s.full?' selected':''}>画面いっぱい（会話の窓は半透明）</option></select></label>${s.full?'<span class="u">カットインで出しても画面いっぱい（大きさ・位置は無視）</span>':''}
     <label class="u">枠（会話・宿）<select data-stframe="${esc(s.id)}">${[['','ふだんの枠のまま'],['ornate','金の額縁'],['img','読み込んだ枠の絵'],['none','枠なし']].map(([v,l])=>`<option value="${v}"${(s.frame||'')===v?' selected':''}>${l}</option>`).join('')}</select></label>
     <label class="u">カットインの大きさ<select data-stcsz="${esc(s.id)}">${[['s','小'],['m','中（標準）'],['l','大']].map(([v,l])=>`<option value="${v}"${(s.csz||'m')===v?' selected':''}>${l}</option>`).join('')}</select></label>
-    </div>${stAltHTML(s)}<div class="row"><button data-strepl="${esc(s.id)}" style="min-height:36px">画像を入れ替える</button><button data-stdel="${esc(s.id)}" style="min-height:36px">このスチルを消す</button></div></figure>`).join('');
+    </div>${stAltHTML(s)}<div class="row" style="align-items:center"><span class="note" style="margin:0">並び順</span><button data-stmv="-1" style="min-height:36px">◀ 前へ</button><button data-stmv="1" style="min-height:36px">後ろへ ▶</button></div><div class="row"><button data-strepl="${esc(s.id)}" style="min-height:36px">画像を入れ替える</button><button data-stdel="${esc(s.id)}" style="min-height:36px">このスチルを消す</button></div></figure>`).join('');
   for(const s of P.stills||[])if(s.enemy!=null||bbgById(s.bg||''))stillSrc(s).then(u=>{for(const i of document.querySelectorAll(`[data-stpv="${s.id}"]`))if(u)i.src=u});
   {const g=$('#stillList'),b=g.querySelector('[aria-pressed=true]');if(b&&!stillsKeepScroll){const t=b.offsetTop-g.offsetTop;if(t<g.scrollTop||t+b.offsetHeight>g.scrollTop+g.clientHeight)g.scrollTop=Math.max(0,t-8)}}stillsKeepScroll=false}
 let stEd='',stillsKeepScroll=false;
@@ -2730,6 +2730,8 @@ $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else if(d.flagdel){const id=d.flagdel;P.flags=P.flags.filter(f=>f.id!==id);for(const e of P.events){if(e.cond&&e.cond.flag===id)e.cond=null;e.pages=mapEntries(e.pages,p=>p.kind==='flag'&&p.flag===id?null:p)}for(const n of P.maps.flatMap(m=>m.npcs)){if(n.cond&&n.cond.flag===id)n.cond=null;if(n.winFlag===id)n.winFlag='';if(n.variants)n.variants=n.variants.filter(v=>!(v.cond&&v.cond.flag===id))}}
   else if(d.evdel){const id=P.events[+d.evdel].id;evSel=(P.events[+d.evdel+1]||P.events[+d.evdel-1]||{}).id||null;P.events.splice(+d.evdel,1);for(const m of P.maps)m.evspots=m.evspots.filter(p=>p.ev!==id);for(const n of P.maps.flatMap(m=>m.npcs))if(n.event===id)n.event=''}
   else if(d.strepl){stReplId=d.strepl;$('#stillRepl').click()}
+  // 試作版351：同じカテゴリーの中で、前後のスチルと入れ替える（P.stills の並び＝一覧の並び）
+  else if(d.stmv){const L=P.stills,i=L.findIndex(x=>x.id===stEd);if(i<0)return;const c=stillCatOf(L[i]),dir=+d.stmv;let j=i+dir;while(j>=0&&j<L.length&&stillCatOf(L[j])!==c)j+=dir;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];stillsKeepScroll=true;stillsChanged();save()}
   else if(d.stdel){const st=P.stills.find(x=>x.id===d.stdel);if(st&&!String(st.asset).startsWith('builtin:'))dropAsset(st.asset);P.stills=P.stills.filter(x=>x.id!==d.stdel);
     for(const ev of P.events)for(const p of allEntries(ev.pages))if(p.still===d.stdel)p.still='';
     for(const x of P.stills||[])if(x.lookAlt)for(const r in x.lookAlt)if(x.lookAlt[r]===d.stdel)delete x.lookAlt[r];
