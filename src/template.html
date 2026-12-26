@@ -848,6 +848,7 @@ function chibi(g,d,k,o){const st=k?1:-1,skin='#f4cfa6',ln='#2a1a14';g.lineWidth=
 const SHEETS={};// id -> {img|canvas, name}
 function sheetOf(id){return SHEETS[id]||SHEETS.girl}
 function drawChar(g,id,dir,frame,x,y){let s=sheetOf(id);if(!s||!s.img||!(s.img.width||s.img.naturalWidth)){s=sheetOf('villager')||Object.values(SHEETS).find(q=>q&&q.img&&q.img.width);if(!s||!s.img)return}const im=s.img,fw=im.width/8,fh=im.height,h=T*fh/fw;
+  if(fw>T*1.2){const o=g.imageSmoothingEnabled;g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(im,(dir*2+frame)*fw,0,fw,fh,x,y+T-h,T,h);g.imageSmoothingEnabled=o;return}
   g.drawImage(im,(dir*2+frame)*fw,0,fw,fh,x,y+T-h,T,h)}
 // 試作版333：フキダシ（感情アイコン）。G.emo=[{ent,k,img,t0,dur}]。k＝組み込み（!?♪怒…♥汗zz）か、img＝スチルの id（自分の絵）
 const EMO_K=[['!','！ びっくり'],['?','？ はてな'],['note','♪ 音符（ごきげん）'],['angry','怒りマーク'],['dots','… 沈黙'],['heart','♥ ハート'],['sweat','汗（あせり）'],['zz','Zz 眠り'],['idea','電球（ひらめき）']];
@@ -893,7 +894,7 @@ function drawNpc(g,n,id,dir,frame,x,y){const b=bigN(n);if(!imgN(n)&&id==='none')
     if(r2){const a=n.bb1,c=n.bb2;if(a&&c){const Cw=W/(a[2]-a[0]),Ch=Cw/a[4],L=x0-a[0]*Cw,Tp=by-a[3]*Ch;g.drawImage(r2,Math.round(L+c[0]*Cw),Math.round(Tp+c[1]*Ch),Math.round((c[2]-c[0])*Cw),Math.round((c[3]-c[1])*Ch))}
       else{const h2=W*r2.naturalHeight/r2.naturalWidth;g.drawImage(r2,Math.round(x0),Math.round(by-h2),W,Math.round(h2))}return}
     g.drawImage(im,Math.round(x0),Math.round(by-h),W,Math.round(h));return}
-  const s=sheetOf(id);if(!s)return;const si=s.img,fw=si.width/8,fh=si.height,h=W*fh/fw;g.drawImage(si,(dir*2+frame)*fw,0,fw,fh,Math.round(x0),Math.round(y+T-h),W,Math.round(h))}
+  const s=sheetOf(id);if(!s)return;const si=s.img,fw=si.width/8,fh=si.height,h=W*fh/fw,o=g.imageSmoothingEnabled;if(fw>W*1.2){g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high'}g.drawImage(si,(dir*2+frame)*fw,0,fw,fh,Math.round(x0),Math.round(y+T-h),W,Math.round(h));g.imageSmoothingEnabled=o}
 
 // ---- プロジェクト
 function sample(){
@@ -2876,14 +2877,14 @@ let spReplace=null,spRepId=null;
 $('#spriteRep').onchange=e=>{spReplace=spRepId;spriteIn(e)};
 $('#spriteFile').onchange=e=>{spReplace=null;spriteIn(e)};
 async function spriteIn(e){const f=e.target.files[0];if(!f)return;const url=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
-  const im=await load(url);if(!im)return;const fw=im.width/8,h=Math.round(64*im.height/fw);
-  const c=document.createElement('canvas');c.width=512;c.height=h;const g=c.getContext('2d');g.drawImage(im,0,0,512,h);
-  const d=g.getImageData(0,0,512,h),p=d.data,bg=[p[0],p[1],p[2]];
-  if(p[3]>250&&bg[0]>230&&bg[1]>230&&bg[2]>230){const seen=new Uint8Array(512*h),q=[];
-    for(let fi=0;fi<8;fi++)for(let x=fi*64;x<fi*64+64;x++)q.push(x,(h-1)*512+x);for(let y=0;y<h;y++)for(let fi=0;fi<8;fi++)q.push(y*512+fi*64,y*512+fi*64+63);
+  const im=await load(url);if(!im)return;/* 試作版367：1コマの幅は元の絵に合わせて64〜192（大きくしても細かく見えるように。今までは64に縮めていた） */const fw=im.width/8,FW=Math.max(64,Math.min(192,Math.round(fw/8)*8||64)),SW=FW*8,h=Math.round(FW*im.height/fw);
+  const c=document.createElement('canvas');c.width=SW;c.height=h;const g=c.getContext('2d');g.drawImage(im,0,0,SW,h);
+  const d=g.getImageData(0,0,SW,h),p=d.data,bg=[p[0],p[1],p[2]];
+  if(p[3]>250&&bg[0]>230&&bg[1]>230&&bg[2]>230){const seen=new Uint8Array(SW*h),q=[];
+    for(let fi=0;fi<8;fi++)for(let x=fi*FW;x<fi*FW+FW;x++)q.push(x,(h-1)*SW+x);for(let y=0;y<h;y++)for(let fi=0;fi<8;fi++)q.push(y*SW+fi*FW,y*SW+fi*FW+FW-1);
     while(q.length){const i=q.pop();if(seen[i])continue;seen[i]=1;const r=p[i*4],gg=p[i*4+1],b=p[i*4+2];if(Math.abs(r-bg[0])+Math.abs(gg-bg[1])+Math.abs(b-bg[2])>70)continue;p[i*4+3]=0;
-      const x=i%512,y=i/512|0;if(x%64)q.push(i-1);if(x%64<63)q.push(i+1);if(y)q.push(i-512);if(y<h-1)q.push(i+512)}g.putImageData(d,0,0)}
-  {let cut=0;for(let fi=0;fi<8;fi++)cut+=dropCornerMarks(p,512,h,fi*64,64);if(cut)g.putImageData(d,0,0)}
+      const x=i%SW,y=i/SW|0;if(x%FW)q.push(i-1);if(x%FW<FW-1)q.push(i+1);if(y)q.push(i-SW);if(y<h-1)q.push(i+SW)}g.putImageData(d,0,0)}
+  {let cut=0;for(let fi=0;fi<8;fi++)cut+=dropCornerMarks(p,SW,h,fi*FW,FW);if(cut)g.putImageData(d,0,0)}
   const src=c.toDataURL('image/png');e.target.value='';
   if(spReplace){const rid=spReplace;spReplace=null;const sp=spEntry(rid);if(sp){dropAsset(sp.asset);sp.asset=putAsset(src);SHEETS[rid].img=await load(src)}else if(SHEET0[rid]){const o=spOver(rid);if(o.asset)dropAsset(o.asset);o.asset=putAsset(src);await applySpriteOver()}renderDB();drawMap();save();return}
   const id='sp'+Date.now(),name=f.name.replace(/\.[^.]+$/,'').slice(0,20)||'キャラ';
