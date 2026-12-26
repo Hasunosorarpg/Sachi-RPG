@@ -191,6 +191,7 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
           <label>町の入口として使う<select id="wTown"></select></label>
           <label>行き先のマップ<select id="wTo"></select></label>
           <div class="row"><span class="note" style="margin:0" id="wPos"></span><button id="wPick">行き先のマスを選ぶ</button></div>
+          <div class="row"><button id="wStamp" aria-pressed="false">📋 この出入口と同じものを置く</button></div><p class="note" style="margin:0" id="wStampN" hidden>空いたマスをタップするたびに、行き先が同じ出入口を置きます（横に長い入口などに）。もう一度押すと終わります。</p>
           <div class="row"><button id="wDel">この出入口を消す</button><button id="wDone">選択を外す</button></div></div></div>
       <div id="condBox" hidden><h2>条件で変わるマス</h2>
         <label style="display:grid;gap:2px;font-size:14px;color:var(--dim)">この条件のとき<select id="ctCond"></select></label>
@@ -1635,11 +1636,15 @@ function evTap(ev){const c=cell(ev);if(!c)return;P.evspots=P.evspots||[];const i
 let selWarp=null,pickWarp=null,roofErase=false,objErase=false;
 $('#roofErase').onclick=()=>{roofErase=!roofErase;$('#roofErase').setAttribute('aria-pressed',String(roofErase))};
 $('#objErase').onclick=()=>{objErase=!objErase;$('#objErase').setAttribute('aria-pressed',String(objErase))};$('#objOnly').onchange=()=>drawMap();
-function showWarpForm(){const f=$('#warpForm');f.hidden=!selWarp||!!pickWarp;$('#warpHint').textContent=pickWarp?`「${edm().name}」で、行き先のマスをタップしてください。`:'マスをタップすると出入口を置きます。主人公がそのマスに入ると、行き先のマップへ移動します。置いた出入口をタップすると、行き先を変えられます。';
+function showWarpForm(){if(wStamp&&(!selWarp||selWarp!==wStamp))setWStamp(null);const f=$('#warpForm');f.hidden=!selWarp||!!pickWarp;$('#warpHint').textContent=pickWarp?`「${edm().name}」で、行き先のマスをタップしてください。`:'マスをタップすると出入口を置きます。主人公がそのマスに入ると、行き先のマップへ移動します。置いた出入口をタップすると、行き先を変えられます。';
   if(!selWarp)return;$('#wTown').innerHTML=`<option value="">使わない（下の行き先へ）</option>`+(P.towns||[]).map(t=>`<option value="${esc(t.id)}"${selWarp.town===t.id?' selected':''}>${esc(t.name)}（今の段階のマップへ）</option>`).join('');$('#wTo').innerHTML=P.maps.map(m=>`<option value="${esc(m.id)}"${m.id===selWarp.to.map?' selected':''}>${esc(m.name)}</option>`).join('');
   const d=mapById(selWarp.to.map);$('#wPos').textContent=d?`行き先：${d.name}（${selWarp.to.x}, ${selWarp.to.y}）`:'行き先のマップがありません'}
 $('#wTown').onchange=()=>{if(!selWarp)return;if($('#wTown').value)selWarp.town=$('#wTown').value;else delete selWarp.town;save()};
+// 試作版358：出入口のコピー。wStamp＝写す元。空いたマスをタップするたびに同じ行き先の出入口を置く
+let wStamp=null;function setWStamp(w){wStamp=w;const b=$('#wStamp');if(b){b.setAttribute('aria-pressed',!!w);b.textContent=w?'📋 置いている途中（押すと終わり）':'📋 この出入口と同じものを置く'}$('#wStampN').hidden=!w}
+$('#wStamp').onclick=()=>setWStamp(wStamp?null:selWarp);
 function warpTap(ev){const c=cell(ev);if(!c)return;
+  if(wStamp&&!pickWarp){const at=P.warps.find(p=>p.x===c.x&&p.y===c.y);if(!at){snap();const o=JSON.parse(JSON.stringify(wStamp));o.x=c.x;o.y=c.y;P.warps.push(o);save();drawMap();return}if(at!==wStamp)setWStamp(null)}
   if(pickWarp){const w=pickWarp.w;w.to={map:ED,x:c.x,y:c.y};const back=pickWarp.from;pickWarp=null;setED(back);selWarp=w;layer='warp';showWarpForm();drawMap();save();return}
   let w=P.warps.find(p=>p.x===c.x&&p.y===c.y);
   if(!w){snap();const other=P.maps.find(m=>m.id!==ED)||edm();w={x:c.x,y:c.y,to:{map:other.id,x:Math.min(1,other.map.w-1),y:Math.min(1,other.map.h-1)}};P.warps.push(w);save()}
