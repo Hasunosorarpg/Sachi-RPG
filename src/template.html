@@ -154,8 +154,10 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
           <label>出てくる条件<select id="nCond"></select></label><label id="nCondNL" hidden><span id="nCondNT"></span>値<input type="number" id="nCondN" style="width:7em"></label>
           <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="nHide0">最初は出さない（命令「NPCを出す」で登場）</label>
           <label>動き<select id="nMove"><option value="fixed">その場に立つ</option><option value="wander">うろうろ歩く</option><option value="chase">主人公を追いかける</option><option value="flee">主人公から逃げる</option><option value="route">決めた道順で動く</option></select></label>
-          <div id="nRouteRow" hidden style="display:grid;gap:6px"><span class="note" style="margin:0">道順（押した順に歩きます。「休」は1秒止まる）</span><div id="nRouteTxt" style="min-height:1.6em;padding:4px 8px;border:1px solid var(--edge);border-radius:3px;word-break:break-all;letter-spacing:.1em"></div>
-            <div class="row" style="gap:4px;flex-wrap:wrap"><button type="button" data-rt="U">↑</button><button type="button" data-rt="D">↓</button><button type="button" data-rt="L">←</button><button type="button" data-rt="R">→</button><button type="button" data-rt="W">休</button><button type="button" data-rt="-">1つ消す</button><button type="button" data-rt="x">全部消す</button></div>
+          <div id="nRouteRow" hidden style="display:grid;gap:6px"><span class="note" style="margin:0">道順（押した順に歩きます。「休」は1秒止まる。⇧⇩⇦⇨は歩かずに向きだけ変える）</span><div id="nRouteTxt" style="min-height:1.6em;padding:4px 8px;border:1px solid var(--edge);border-radius:3px;word-break:break-all;letter-spacing:.1em"></div>
+            <div class="row" style="gap:4px;flex-wrap:wrap"><button type="button" data-rt="U">↑</button><button type="button" data-rt="D">↓</button><button type="button" data-rt="L">←</button><button type="button" data-rt="R">→</button><button type="button" data-rt="W">休</button></div>
+            <div class="row" style="gap:4px;flex-wrap:wrap"><span class="note" style="margin:0;align-self:center">向きだけ</span><button type="button" data-rt="u">⇧</button><button type="button" data-rt="d">⇩</button><button type="button" data-rt="l">⇦</button><button type="button" data-rt="r">⇨</button></div>
+            <div class="row" style="gap:4px;flex-wrap:wrap"><button type="button" data-rt="-" data-delok="1">1つ消す</button><button type="button" data-rt="x" data-delok="1">全部消す</button></div>
             <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="nRouteLoop">最後まで行ったら最初からくり返す</label>
             <p class="note" style="margin:0">道がふさがれていると、空くまで待ちます。元の場所に戻る道順にすると、ずっと同じ所を回ります。</p></div>
           <div class="row" id="nChaseRow" hidden><label id="nSeeL">見つける距離<input type="number" id="nSee" min="1" max="30" style="width:5em">マス</label><label>速さ<select id="nSpd"><option value="0.45">遅い</option><option value="0.6">ふつう</option><option value="0.85">速い</option><option value="1.1">とても速い</option></select></label></div>
@@ -3405,7 +3407,7 @@ function fieldMenu(){restoreHero();G.mode='menu';const FIELD=KO()?FIELD_KO:FIELD
     if(i===0){closeAll();talk()}else if(i===1)pickActor(a=>{G.S=a;status()});else if(i===2)items(false);else if(i===3)pickActor(a=>{G.S=a;skillsField()},null,{alive:true});else if(i===4)pickActor(a=>{G.S=a;equip()});else if(i===5){closeAll();search()}else if(i===6)diaryMenu();else if(i===7)titleMenu();else if(i===8)orderMenu()},
     ()=>{pop();G.mode='walk'})}
 function backToField(){restoreHero();$('#screen').classList.remove('shopv','nomsg');closeAll();hud();G.spkN=null}
-const RT_A={U:'↑',D:'↓',L:'←',R:'→',W:'休'};
+const RT_A={U:'↑',D:'↓',L:'←',R:'→',W:'休',u:'⇧',d:'⇩',l:'⇦',r:'⇨'};
 function npcTrigUI(n){$('#nChaseRow').hidden=!['chase','flee','route'].includes(n.move);$('#nSeeL').hidden=n.move==='route';$('#nRouteRow').hidden=n.move!=='route';if(n.move==='route'){$('#nRouteTxt').textContent=[...(n.route||'')].map(c=>RT_A[c]||'').join('')||'（まだありません）';$('#nRouteLoop').checked=n.rloop!==false}$('#nRangeL').hidden=(n.trig||'talk')!=='near';$('#nTrigNote').hidden=(n.trig||'talk')==='talk'}
 function npcTalkAt(x,y){const ok=n=>!n.prop&&(npcCovers(n,x,y)||(n.mv&&n.mv.tx===x&&n.mv.ty===y));return G.npcs.find(n=>!n.floor&&ok(n))||G.npcs.find(n=>n.floor&&ok(n))}
 function npcFront(x,y,d){const[dx,dy]=DIRS[d];let n=npcTalkAt(x+dx,y+dy);if(!n&&(TILES[tileAt(x+dx,y+dy)]||{}).ctr)n=npcTalkAt(x+2*dx,y+2*dy);return n}
@@ -4156,7 +4158,7 @@ function loop(ts){G.raf=requestAnimationFrame(loop);if(!G.active||!G.S)return;co
         if(d<=(+n.see||6)){n.wait=.05;const c=[0,1,2,3].map(k=>{const[a,b]=DIRS[k];return[k,Math.abs(n.x+a-S.x)+Math.abs(n.y+b-S.y)]}).filter(q=>q[1]>d).sort((p,q)=>q[1]-p[1]||Math.random()-.5);if(!c.some(q=>step(n,q[0])))n.wait=.5}
         else{n.wait=1.5+Math.random()*2.5;if(Math.random()<.5)step(n,r(4))}}}
     else if(n.move==='route'){const R=n.route||'';if(R&&(n.wait-=dt)<=0){n.ri=+n.ri||0;if(n.ri>=R.length){if(n.rloop===false){n.wait=1e9;continue}n.ri=0}const c=R[n.ri];
-        if(c==='W'){n.ri++;n.wait=1}else{const k={D:0,L:1,R:2,U:3}[c];if(k==null){n.ri++}else if(step(n,k)){n.ri++;n.wait=.02}else{n.dir=k;n.wait=.4}}}}
+        if(c==='W'){n.ri++;n.wait=1}else if('udlr'.includes(c)){n.dir={d:0,l:1,r:2,u:3}[c];n.ri++;n.wait=.5}else{const k={D:0,L:1,R:2,U:3}[c];if(k==null){n.ri++}else if(step(n,k)){n.ri++;n.wait=.02}else{n.dir=k;n.wait=.4}}}}
     else if(n.move==='wander'&&(n.wait-=dt)<=0){n.wait=1.2+Math.random()*2.2;step(n,r(4))}}
   if(G.mode==='walk'&&!top()&&!S.mv&&!G.script)npcAuto();
   draw()}
