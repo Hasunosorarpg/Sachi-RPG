@@ -886,7 +886,7 @@ function npcDist(n,x,y){const b=bigN(n);if(b<2)return Math.abs(x-n.x)+Math.abs(y
 const BIGIM={};function bigImg(ref){if(!ref)return null;let im=BIGIM[ref];if(!im){im=BIGIM[ref]=new Image();im.onload=()=>{try{if(!PLAYER)drawMap()}catch(e){}};im.src=asset(ref)||''}return im.complete&&im.naturalWidth?im:null}
 // 試作版146：2枚目の絵（咆哮など）。roar＝'idle'（ときどき）／'talk'（話しかけた時）。bb＝元の絵の中での切り抜き位置（割合）で、2枚の位置を合わせる
 function roarOn(n){if(!n||!n.bimg2||typeof G==='undefined'||!G.S)return false;if(n.roar==='talk')return G.talkN!=null&&(G.talkN===n||String(G.talkN)===String(n.id));if(n.roar==='idle'){const ev=Math.max(.3,+n.rEvery||5),ln=Math.min(ev,Math.max(.05,+n.rLen||.9)),t=(performance.now()/1000+((+n.id||0)*1.7))%ev;return t>ev-ln}return false}
-function drawNpc(g,n,id,dir,frame,x,y){const b=bigN(n);if(!imgN(n)){drawChar(g,id,dir,frame,x,y);return}const W=T*b,x0=x+T/2-W/2,im=bigImg(n.bimg);
+function drawNpc(g,n,id,dir,frame,x,y){const b=bigN(n);if(!imgN(n)&&id==='none')return;if(!imgN(n)){drawChar(g,id,dir,frame,x,y);return}const W=T*b,x0=x+T/2-W/2,im=bigImg(n.bimg);
   if(im){const h=W*im.naturalHeight/im.naturalWidth,by=y+T;const r2=roarOn(n)&&bigImg(n.bimg2);
     if(r2){const a=n.bb1,c=n.bb2;if(a&&c){const Cw=W/(a[2]-a[0]),Ch=Cw/a[4],L=x0-a[0]*Cw,Tp=by-a[3]*Ch;g.drawImage(r2,Math.round(L+c[0]*Cw),Math.round(Tp+c[1]*Ch),Math.round((c[2]-c[0])*Cw),Math.round((c[3]-c[1])*Ch))}
       else{const h2=W*r2.naturalHeight/r2.naturalWidth;g.drawImage(r2,Math.round(x0),Math.round(by-h2),W,Math.round(h2))}return}
@@ -1321,7 +1321,7 @@ function drawMap(){if(!TC.length)return;const m=P.map,{W,H}=camView(),dpr=Math.m
   for(let y=Math.max(0,y0-1);y<Math.min(m.h,y1+1);y++)for(let x=Math.max(0,x0-1);x<Math.min(m.w,x1+1);x++)for(const v of [m.t[y*m.w+x],(m.o||[])[y*m.w+x]]){const c=v>=0&&TC[v];if(c&&c.ov)mg.drawImage(c.ov.im,x*T+c.ov.dx,y*T+c.ov.dy,c.ov.w,c.ov.w)}
   const drawRoofs=()=>{const R=m.r||[];mg.globalAlpha=layer==='roof'?1:.3;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const v=R[y*m.w+x];if(v>=0)mg.drawImage(TC[v]||TC[0],x*T,y*T)}mg.globalAlpha=1;
     if(layer==='roof'){mg.strokeStyle='rgba(255,255,255,.6)';mg.lineWidth=2;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(R[y*m.w+x]>=0)mg.strokeRect(x*T+1,y*T+1,T-2,T-2)}};
-  for(const n of P.npcs){drawNpc(mg,n,n.sprite,+n.dir,0,n.x*T,n.y*T);
+  for(const n of P.npcs){drawNpc(mg,n,n.sprite,+n.dir,0,n.x*T,n.y*T);if(n.sprite==='none'&&!imgN(n)){mg.save();mg.fillStyle='rgba(180,220,255,.28)';mg.fillRect(n.x*T+3,n.y*T+3,T-6,T-6);mg.fillStyle='rgba(255,255,255,.85)';mg.font=`bold ${Math.round(T*.5)}px sans-serif`;mg.textAlign='center';mg.textBaseline='middle';mg.fillText('?',n.x*T+T/2,n.y*T+T/2);mg.restore()}
     if(layer==='npc'){mg.lineWidth=4;mg.strokeStyle=n===selNpc?'#ffd257':n.type==='battle'?'#ff5a5a':'rgba(255,255,255,.5)';mg.strokeRect(n.x*T+2,n.y*T+2,T-4,T-4)}}
   if(layer==='event')for(const sp of P.evspots||[]){const e=(P.events||[]).find(e=>e.id===sp.ev);mg.fillStyle='rgba(255,210,87,.35)';mg.fillRect(sp.x*T,sp.y*T,T,T);mg.lineWidth=4;mg.strokeStyle='#ffd257';mg.strokeRect(sp.x*T+2,sp.y*T+2,T-4,T-4);
     mg.fillStyle='#000';mg.font='bold 15px sans-serif';mg.fillText(e?String(e.name).slice(0,4):'？',sp.x*T+5,sp.y*T+38);mg.font='bold 13px sans-serif';mg.fillText(e&&e.trigger==='search'?'調査':'踏む',sp.x*T+5,sp.y*T+58)}
@@ -1905,7 +1905,7 @@ const spEntry=id=>(P.sprites||[]).find(x=>x.id===id);
 const spCatOf=id=>{const s=SHEETS[id];if(!s||!s.custom){const c=((P.spriteOver||{})[id]||{}).cat;return c&&(P.spriteCats||[]).includes(c)?c:'標準'}const c=(spEntry(id)||{}).cat;return c&&(P.spriteCats||[]).includes(c)?c:'未分類'};
 const spCatList=()=>{const ids=Object.keys(SHEETS).filter(i=>!spHidden(i)),L=[];if(ids.some(i=>spCatOf(i)==='標準'))L.push('標準');(P.spriteCats||[]).forEach(c=>L.push(c));if(ids.some(i=>spCatOf(i)==='未分類'))L.push('未分類');return L};
 // 歩く絵の選択肢：カテゴリーごとにまとめる
-function spriteOpts(sel){return spCatList().map(c=>{const ids=Object.keys(SHEETS).filter(i=>spCatOf(i)===c&&(!spHidden(i)||i===sel));return ids.length?`<optgroup label="${esc(c)}">${ids.map(id=>`<option value="${esc(id)}"${id===sel?' selected':''}>${esc(SHEETS[id].name)}</option>`).join('')}</optgroup>`:''}).join('')}
+function spriteOpts(sel){return `<option value="none"${sel==='none'?' selected':''}>（透明・見えない）</option>`+spCatList().map(c=>{const ids=Object.keys(SHEETS).filter(i=>spCatOf(i)===c&&(!spHidden(i)||i===sel));return ids.length?`<optgroup label="${esc(c)}">${ids.map(id=>`<option value="${esc(id)}"${id===sel?' selected':''}>${esc(SHEETS[id].name)}</option>`).join('')}</optgroup>`:''}).join('')}
 function renderSprites(){if(spCat&&!spCatList().includes(spCat))spCat='';
   $('#spCats').innerHTML=[['','すべて'],...spCatList().map(c=>[c,c])].map(([v,l])=>`<button type="button" data-spc="${esc(v)}" aria-pressed="${spCat===v}">${esc(l)}</button>`).join('');catFit($('#spCats'));
   if(document.activeElement!==$('#spCatNames'))$('#spCatNames').value=(P.spriteCats||[]).join('、');
