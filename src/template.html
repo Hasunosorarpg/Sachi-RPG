@@ -3400,10 +3400,10 @@ function diaryMenu(){const S=G.S,el=$('#stat');
   const w={el,key(k){if(k==='right'||k==='down'){if(pg<pages.length-1){pg++;show()}}else if(k==='left'||k==='up'){if(pg>0){pg--;show()}}else if(k==='ok'||k==='cancel')close()}};
   el.onclick=()=>{if(top()===w)w.key('ok')};ui.stack.push(w);show()}
 function titleMenu(){const S=G.S,own=(P.titles||[]).filter(t=>(S.titles||[]).includes(t.id));if(!own.length){say([J('称号をまだ持っていない。','아직 칭호가 없다.')],backToField);return}
-  $('#menu').hidden=true;const items=[{t:J('（付けない）','(달지 않음)')},...own.map(t=>({t:(t.id===S.title?'＊':'　')+t.name}))],d=$('#desc');
-  const showD=i=>{const t=own[i-1];if(!t||!t.desc){d.hidden=true;return}d.textContent=t.desc;d.hidden=false;d.classList.remove('bt');d.style.left='';d.style.right='';d.style.top='';d.style.bottom='3%'};
-  const w=menu($('#sub'),items,i=>{S.title=i===0?'':own[i-1].id;w.items.forEach((it,q)=>{if(q>0)it.t=(own[q-1].id===S.title?'＊':'　')+own[q-1].name});w.render();hud()},()=>{d.hidden=true;closeAll();hud();fieldMenu()},Math.max(0,own.findIndex(t=>t.id===S.title)+1));
-  const r0=w.render.bind(w);w.render=()=>{r0();showD(w.cur)};w.render();$('#hud').innerHTML=J(`<span>称号</span><span>${own.length}/${(P.titles||[]).length}</span>`,`<span>칭호</span><span>${own.length}/${(P.titles||[]).length}</span>`)}
+  $('#menu').hidden=true;$('#screen').classList.add('shopv','nomsg');const items=[{t:J('（付けない）','(달지 않음)')},...own.map(t=>({t:(t.id===S.title?'＊':'　')+t.name}))],d=$('#desc');
+  const showD=i=>{const t=own[i-1];if(!t||!t.desc){d.hidden=true;return}d.textContent=t.desc;descPlace(d)};
+  const w=menu($('#sub'),items,i=>{S.title=i===0?'':own[i-1].id;w.items.forEach((it,q)=>{if(q>0)it.t=(own[q-1].id===S.title?'＊':'　')+own[q-1].name});hud();w.render()},()=>{d.hidden=true;$('#screen').classList.remove('shopv','nomsg');closeAll();hud();fieldMenu()},Math.max(0,own.findIndex(t=>t.id===S.title)+1));
+  const r0=w.render.bind(w);w.render=()=>{$('#sub').classList.add('shl');r0();showD(w.cur);$('#hud').classList.remove('pty');$('#hud').innerHTML=J(`<span>称号</span><span>${own.length}/${(P.titles||[]).length}</span>`,`<span>칭호</span><span>${own.length}/${(P.titles||[]).length}</span>`)};w.render()}
 function orderMenu(){const L=()=>partyActors();if(L().length<=1){say([J('ひとり旅だ。','혼자 하는 여행이다.')],backToField);return}$('#menu').hidden=true;
   const first=()=>menu($('#sub'),L().map(a=>({t:a.name})),i=>{const A=L(),a=A[i];menu($('#sub'),A.map((b,j)=>({t:(j===i?'＊':'　')+b.name})),j=>{const H=heroS(),o=H.order;[o[i],o[j]]=[o[j],o[i]];pop();pop();hud();first()},()=>{pop()})},()=>{pop();closeAll();hud();fieldMenu()});first()}
 function fieldMenu(){restoreHero();G.mode='menu';const FIELD=KO()?FIELD_KO:FIELD_JA,FL=recipesAt('').length?[...FIELD,craftLabel()]:FIELD;
@@ -3532,7 +3532,9 @@ function showDesc(k){const el=$('#desc'),o=keyObj(k);if(!o){el.hidden=true;retur
     const fit=cat?P.skills.filter(s=>(s.cats||[]).includes(cat)).map(s=>s.name):[];if(fit.length)ex.push(J('合う特技：','맞는 특기: ')+fit.join('・'))}
   if(sv){const S=G.S,c=isGear(k)?allGear().filter(x=>x===k).length:(+(S.bag||{})[k]||0);ex.push(J(`持っている数　${c}`,`가진 수　${c}`));
     if($('#screen').classList.contains('stor')){const st=S.store||{},c2=isGear(k)?(st.gear||[]).filter(x=>x===k).length:(+(st.bag||{})[k]||0);ex.push(J(`預けている数　${c2}`,`맡긴 수　${c2}`))}}
-  if(!d&&!ex.length){el.hidden=true;return}el.innerHTML=esc(d)+ex.map(x=>`<span class="dp">${esc(x)}</span>`).join('');el.hidden=false;el.classList.toggle('bt',!!G.E);el.style.top=$('#menu').hidden?'3%':'';el.style.left='';el.style.right='';el.style.width='';
+  if(!d&&!ex.length){el.hidden=true;return}el.innerHTML=esc(d)+ex.map(x=>`<span class="dp">${esc(x)}</span>`).join('');descPlace(el)}
+// 試作版356：説明の窓の置き場所と大きさ（道具の説明・称号の説明などで共通。前に出した説明の大きさが残って文字が切れていたので毎回つけ直す）
+function descPlace(el){el.hidden=false;el.classList.toggle('bt',!!G.E);el.style.maxHeight='';el.style.fontSize='';el.style.top=$('#menu').hidden?'3%':'';el.style.left='';el.style.right='';el.style.width='';
   // 戦闘中は、敵の絵の左の列（ステータスの下）に出す
   // 戦闘中は、メッセージ窓の場所に出す（敵の絵と一覧に重ねない）
   if(G.E){const sb=$('#sub');el.style.left=Math.max(sb.hidden?0:sb.offsetLeft+sb.offsetWidth+4,$('#screen').clientWidth*.26)+'px';el.style.right='2%';el.style.width='auto';el.style.top='auto';el.style.bottom='3%';el.style.minHeight='30%'}else{el.style.bottom='';el.style.minHeight=''}// 右上が空いていれば上から使う
