@@ -877,6 +877,8 @@ function drawEmotes(g,cx,cy){if(!G.emo||!G.emo.length)return;const now=performan
 const bigN=n=>Math.max(1,Math.min(8,+(n&&n.big)||1));
 // 試作版336：絵1枚で描くNPC（大きなNPC、または n.one＝1マスの「もの」）
 const imgN=n=>!!n&&(bigN(n)>1||!!n.one);
+// 試作版366：大きな絵を読み込まずに、歩くキャラの絵のまま大きくしたNPCは、足踏みして歩ける（大きな魔物など）
+const walkBig=n=>!!n&&bigN(n)>1&&!n.bimg&&!n.one;
 function npcCovers(n,x,y){const b=bigN(n);if(b<2)return n.x===x&&n.y===y;const l=n.x-((b-1)>>1);return x>=l&&x<l+b&&y<=n.y&&y>n.y-b}
 // 試作版195：大きなNPCの通れるマス。pass＝通れるマスの番号（上の段から 段×大きさ＋列）
 // 試作版257：n.floor＝床に敷くNPC（キャラより先に描く・どのマスも通れる）
@@ -3222,7 +3224,7 @@ function free(x,y,self){const t=tileAt(x,y);const S0=G.S;
     if(t>=0&&vehAt(x,y)){const n=npcAt(x,y);return !n}}
   if(t<0||!(TILES[t]||{}).w)return false;
   const S=G.S;if(self!==S&&((S.x===x&&S.y===y)||(S.mv&&S.mv.tx===x&&S.mv.ty===y)))return false;
-  const n=G.npcs.find(n=>npcSolid(n,x,y)||(n.mv&&n.mv.tx===x&&n.mv.ty===y));return !n||n===self}
+  const n=G.npcs.find(n=>n!==self&&(npcSolid(n,x,y)||(n.mv&&n.mv.tx===x&&n.mv.ty===y)));return !n}
 
 // ---- 窓（メニュー・メッセージ）
 // 試作版197：ゲーム中のシステム文の言語（P.lang：''＝日本語、'ko'＝韓国語）。J(日本語,韓国語)。pj＝韓国語の助詞（パッチムで選ぶ）
@@ -4187,14 +4189,15 @@ const SPEED=4;// マス／秒
 function npcInRange(n){const S=G.S,d=npcDist(n,S.x,S.y);return (n.trig==='touch'?d<=1:d<=(+n.range||3))}
 function npcAuto(){const S=G.S;for(const n of G.npcs){if(!n.trig||n.trig==='talk'||n.prop)continue;const inr=npcInRange(n);
   if(inr&&!n._in){if(n.mv)arrive(n);/* 試作版293：歩いている途中のNPCも調べる（着いた所に置いてから） */n._in=true;const dx=n.x-S.x,dy=n.y-S.y;S.dir=Math.abs(dx)>=Math.abs(dy)?(dx>0?2:1):(dy>0?0:3);G.held=-1;talkTo(n);return}n._in=inr}}
-function step(ent,dir,isPlayer){ent.dir=dir;const[dx,dy]=DIRS[dir],tx=ent.x+dx,ty=ent.y+dy;if(!free(tx,ty,ent))return false;if(ent===G.S)G.stepFrom={x:ent.x,y:ent.y};ent.mv={tx,ty,t:0};return true}
+function step(ent,dir,isPlayer){ent.dir=dir;const[dx,dy]=DIRS[dir],tx=ent.x+dx,ty=ent.y+dy;
+  {const b=ent!==G.S?bigN(ent):1;if(b>1){const l=tx-((b-1)>>1);for(let yy=ty-b+1;yy<=ty;yy++)for(let xx=l;xx<l+b;xx++)if(!free(xx,yy,ent))return false}else if(!free(tx,ty,ent))return false}if(ent===G.S)G.stepFrom={x:ent.x,y:ent.y};ent.mv={tx,ty,t:0};return true}
 function arrive(ent){ent.x=ent.mv.tx;ent.y=ent.mv.ty;ent.mv=null}
 function loop(ts){G.raf=requestAnimationFrame(loop);if(!G.active||!G.S)return;const dt=Math.min(.05,(ts-(G.last||ts))/1000);G.last=ts;const S=G.S;{const c=cntOf();c.time=(+c.time||0)+dt}
   if(S.mv){S.mv.t+=dt*SPEED;S.anim+=dt;if(S.mv.t>=1){arrive(S);if(!G.script){afterStep();/* 試作版293：着いたその場で近づくと起きるNPCを調べる（押しっぱなしで次の一歩に進む前に） */if(G.mode==='walk'&&!top()&&!S.mv)npcAuto()}}}
   if(G.script)scriptTick(dt);
   if(!S.mv&&G.mode==='walk'&&!top()&&G.held>=0){if(!step(S,G.held,true))S.dir=G.held}
   if(G.mode==='walk'&&!top()&&!G.script)G.talkN=null;
-  if(G.mode==='walk'&&!top())for(const n of G.npcs){if(imgN(n))continue;
+  if(G.mode==='walk'&&!top())for(const n of G.npcs){if(imgN(n)&&!walkBig(n))continue;
     if(n.mv){n.mv.t+=dt*SPEED*(['chase','flee','route'].includes(n.move)?(+n.spd||.6):.6);n.anim+=dt;if(n.mv.t>=1)arrive(n);continue}
     if(n.move==='chase'){if((n.wait-=dt)<=0){n.wait=.05;const dx=S.x-n.x,dy=S.y-n.y,d=Math.abs(dx)+Math.abs(dy);if(d>1&&d<=(+n.see||6)){const h=dx?(dx>0?2:1):-1,v=dy?(dy>0?0:3):-1,a=Math.abs(dx)>=Math.abs(dy)?[h,v]:[v,h];if(!a.some(k=>k>=0&&step(n,k)))n.wait=.4}}}
     else if(n.move==='flee'){if((n.wait-=dt)<=0){const dx=n.x-S.x,dy=n.y-S.y,d=Math.abs(dx)+Math.abs(dy);
@@ -4432,12 +4435,12 @@ function drawField(){if(!TC.length)return;const NOW=performance.now();const S=G.
   for(let y=y0-1;y<=y0+VH+1;y++)for(let x=x0-1;x<=x0+VW+1;x++)for(const t0 of [groundAt(x,y),objAt(x,y)]){const t=animTile(t0,NOW),c=t>=0&&TC[t];if(c&&c.ov&&!c.top){gg.imageSmoothingEnabled=false;gg.drawImage(c.ov.im,Math.round((x-cx)*T)+c.ov.dx,Math.round((y-cy)*T)+c.ov.dy,c.ov.w,c.ov.w)}}
   for(const v of P.vehicles||[]){if(v.id===S.ride||!vehShown(v))continue;const p=vehPos(v);if(p.map!==S.map)continue;drawVeh(gg,v,Math.round((p.x-cx)*T),Math.round((p.y-cy)*T),vehDir(v))}
   const rv=S.ride&&vehById(S.ride),rx=Math.round((px-cx)*T),ry=Math.round((py-cy)*T);
-  {const fl=G.npcs.filter(n=>n.floor).map(n=>({e:n,p:pos(n)})).sort((a,b)=>a.p[1]-b.p[1]);for(const o of fl)drawNpc(gg,o.e,o.e.sprite,o.e.dir,imgN(o.e)?0:frame(o.e),Math.round((o.p[0]-cx)*T),Math.round((o.p[1]-cy)*T))}
+  {const fl=G.npcs.filter(n=>n.floor).map(n=>({e:n,p:pos(n)})).sort((a,b)=>a.p[1]-b.p[1]);for(const o of fl)drawNpc(gg,o.e,o.e.sprite,o.e.dir,imgN(o.e)&&!walkBig(o.e)?0:frame(o.e),Math.round((o.p[0]-cx)*T),Math.round((o.p[1]-cy)*T))}
   const ents=[...G.npcs.filter(n=>!n.floor).map(n=>({e:n,id:n.sprite})),...(rv?[]:[{e:S,id:leaderSprite()}])].map(o=>({...o,p:pos(o.e)})).sort((a,b)=>a.p[1]-b.p[1]);
   if(rv){const sh=rv.show||'half';if(sh==='full'){drawVeh(gg,rv,rx,ry,S.dir);drawChar(gg,leaderSprite(),S.dir,0,rx,ry)}
     else if(sh==='half'){drawVeh(gg,rv,rx,ry,S.dir);const up=Math.round((Math.max(1,Math.min(3,+rv.size||1))-1)*T*.53);gg.save();gg.beginPath();gg.rect(rx-T,ry-T-up,T*3,T*1.62);gg.clip();drawChar(gg,leaderSprite(),S.dir,0,rx,ry-up-Math.round(T*.06));gg.restore();drawVeh(gg,rv,rx,ry,S.dir,1)}
     else drawVeh(gg,rv,rx,ry,S.dir)}
-  for(const o of ents)drawNpc(gg,o.e===S?null:o.e,o.id,o.e.dir,imgN(o.e===S?null:o.e)?0:frame(o.e),Math.round((o.p[0]-cx)*T),Math.round((o.p[1]-cy)*T));
+  for(const o of ents)drawNpc(gg,o.e===S?null:o.e,o.id,o.e.dir,imgN(o.e===S?null:o.e)&&!walkBig(o.e===S?null:o.e)?0:frame(o.e),Math.round((o.p[0]-cx)*T),Math.round((o.p[1]-cy)*T));
   for(let y=y0-1;y<=y0+VH+1;y++)for(let x=x0-1;x<=x0+VW+1;x++)for(const t0 of [groundAt(x,y),objAt(x,y)]){const t=animTile(t0,NOW),c=t>=0&&TC[t];if(!c||!c.top)continue;const X=Math.round((x-cx)*T),Y=Math.round((y-cy)*T);gg.imageSmoothingEnabled=false;if(c.ov)gg.drawImage(c.ov.im,X+c.ov.dx,Y+c.ov.dy,c.ov.w,c.ov.w);else gg.drawImage(c.top,X,Y)}
   // 屋根：主人公が屋根の下にいれば、そこからつながる屋根は描かない（中が見える）
   const R=m.r;if(!R){drawEmotes(gg,cx,cy);return}const open=roofOpen(m,S);
