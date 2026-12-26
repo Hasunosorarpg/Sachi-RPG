@@ -1499,7 +1499,7 @@ const NPC_TYPES={
     texts:{menu:['用件を聞く','ここは旅の仲間が集う酒場よ。\n何の用かしら？'],pickList:['連れていく仲間を聞く','誰を連れていく？'],picked:['連れていった後','{仲間}が仲間に加わった！'],
       leaveList:['預ける仲間を聞く','誰をここで待たせる？'],left:['預けた後','{仲間}はここで待っているわね。'],none:['待っている仲間がいないとき','今は誰も待っていないわ。'],
       alone:['預ける仲間がいないとき','あなたひとりじゃない。'],full:['連れていけないとき','これ以上は連れていけないわ。誰かをここで待たせてからね。'],bye:['帰るとき','また寄ってちょうだい。']}},
-  shrine:{label:'女神像・祈りの場所（祈る・記録・像どうしの移動）',msgLabel:'話しかけたときの言葉（なしでもよい）',fields:['shrName','shrGrp','shrHeal','shrLim','shrSteps','shrVar','shrSave','shrWarp','sys'],talk:(n,pages)=>shrine(n,pages),sysLabel:'女神像のことば',vars:'{名前}',
+  shrine:{label:'女神像・祈りの場所（祈る・記録・像どうしの移動）',msgLabel:'話しかけたときの言葉（なしでもよい）',fields:['shrName','shrGrp','shrHeal','shrLim','shrSteps','shrVar','shrSave','shrHome','shrWarp','sys'],talk:(n,pages)=>shrine(n,pages),sysLabel:'女神像のことば',vars:'{名前}',
     texts:{ask:['何をするか聞く','女神像が、やさしく光っている……'],pray:['祈ったとき（回復なし）','{名前}は祈りを捧げた。\n心が静かに落ち着いていく……'],heal:['祈って回復したとき','あたたかな光に包まれた。\nみんな元気になった！'],
       wait:['回復できないとき（歩数が足りない）','{名前}は祈りを捧げた。\n……女神の力は、まだ戻っていないようだ。'],once:['回復できないとき（一度きり）','{名前}は祈りを捧げた。\n……女神の力は、もう残っていないようだ。'],
       where:['行き先を聞く','どの女神像のもとへ向かいますか？'],nowarp:['ほかに祈った像がないとき','まだ、ほかの女神像に祈ったことがない。'],bye:['離れるとき','']}}};
@@ -1536,6 +1536,7 @@ const NPC_FIELDS={
   shrSteps:{init:300,html:n=>`<label>回復できるまでの歩数（歩数の制限のとき）<input type="number" min="1" data-nf="shrSteps" value="${+(n.shrSteps??300)}"></label>`},
   shrVar:{init:'',html:n=>`<label>祈った回数を足す変数<select data-nf="shrVar" data-str="1"><option value="">なし</option>${(P.vars||[]).filter(v=>!v.auto).map(v=>`<option value="${esc(v.id)}"${n.shrVar===v.id?' selected':''}>${esc(v.name)}</option>`).join('')}</select></label><p class="note" style="margin:0">祈るたびに1足します（回復しなくても）。変数で称号や会話を出し分けられます。</p>`},
   shrSave:{init:true,html:n=>`<label class="chk"><input type="checkbox" data-nf="shrSave"${n.shrSave!==false?' checked':''}>記録（セーブ）ができる</label>`},
+  shrHome:{init:false,html:n=>`<label class="chk"><input type="checkbox" data-nf="shrHome"${n.shrHome?' checked':''}>ここで記録したら「帰還」の行き先にする（ふつうは記録所だけが行き先）</label>`},
   shrWarp:{init:true,html:n=>`<label class="chk"><input type="checkbox" data-nf="shrWarp"${n.shrWarp!==false?' checked':''}>祈ったことのある、ほかの女神像へ移動できる</label><p class="note" style="margin:0">話しかけた像は、移動の行き先に加わります。移動すると、像の1マス下に着きます。</p>`},
   tvShow:{init:true,html:n=>`<label class="chk"><input type="checkbox" data-nf="tvShow"${n.tvShow!==false?' checked':''}>待っている仲間を、このマップの中で歩かせる（話しかけると連れていける）</label>`},
   noFlee:{init:false,html:n=>`<label class="chk"><input type="checkbox" data-nf="noFlee"${n.noFlee?' checked':''}>逃げられない</label>`},
@@ -3777,7 +3778,7 @@ function titleScreen(){fadeReset();G.inEv=false;G.S=null;G.E=null;G.bnpc=null;G.
     if(i===0){newGame();const ev=P.opening&&(P.events||[]).find(e=>e.id===P.opening);if(ev)setTimeout(()=>{if(G.S&&!top())runEvent(ev)},350);return}if(!any)return;
     menu(el,saves.map((s,k)=>({t:slotLabel(k,s),dis:!s})),k=>{if(saves[k])loadGame(saves[k])},()=>titleScreen())},()=>{})}
 // 記録所：次のレベルまでの経験値を教え、記録帳に保存する
-function record(n,pages,noInfo){const S=G.S;S.lastRecord={map:S.map,x:S.x,y:S.y};
+function record(n,pages,noInfo,noHome){const S=G.S;if(!noHome)S.lastRecord={map:S.map,x:S.x,y:S.y};
   const fresh=()=>{closeAll();G.mode='menu'};
   const bye=()=>{fresh();say([sysText(n,'bye')],backToField)};
   const need=list(P.growth.exp),next=S.lv-1<need.length?need[S.lv-1]:null;
@@ -3805,7 +3806,7 @@ function shrine(n,pages){const S=G.S,key=S.map+':'+n.id;S.shr=S.shr||[];if(!S.sh
     if(!L.length){say([sysText(n,'nowarp',nm)],main);return}note(sysText(n,'where',nm));
     menu($('#sub'),[...L.map(o=>({t:o.x.shrName||o.m.name})),{t:J('やめる','그만둔다')}],i=>{if(i>=L.length){main();return}const o=L[i];fresh();
       const ty=Math.min(o.m.map.h-1,o.x.y+1);sfx('heal');warpTo({map:o.m.id,x:o.x.x,y:ty,white:true},()=>{G.S.dir=3;backToField()})},main);$('#sub').classList.add('mtop')};
-  const main=()=>{fresh();note(sysText(n,'ask',nm));const L=[{t:J('祈る','기도한다'),f:pray}];if(n.shrSave!==false)L.push({t:J('記録する','기록한다'),f:()=>{fresh();record({type:'record',name:n.name,sys:{}},[],true)}});
+  const main=()=>{fresh();note(sysText(n,'ask',nm));const L=[{t:J('祈る','기도한다'),f:pray}];if(n.shrSave!==false)L.push({t:J('記録する','기록한다'),f:()=>{fresh();record({type:'record',name:n.name,sys:{}},[],true,!n.shrHome)}});
     if(n.shrWarp!==false)L.push({t:J('ほかの女神像へ','다른 여신상으로'),f:warp});L.push({t:J('やめる','그만둔다'),f:bye});menu($('#sub'),L.map(x=>({t:x.t})),i=>L[i].f(),bye);$('#sub').classList.add('mtop')};
   const pg=pages.filter(hasAny);if(pg.length)say(pg,main);else main()}
 // 倉庫：持ち物を預ける／引き出す。預けた物は全部の倉庫番で共通、数の上限なし
