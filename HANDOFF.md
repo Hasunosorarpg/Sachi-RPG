@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 369）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 370）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -323,3 +323,4 @@
 - 保留（2026-12-26 ユーザーと合意）：キャラの絵の1コマ上限を192→384に上げる案。5×5級の最終ボスで少しぼやけるが「今で十分な迫力、本当に必要になったら」。上げるなら spriteIn の FW の上限を変えるだけ（1体 約1〜1.6MB／保存ファイル）。
 - v368: イベントの選び窓。isEvSel（値が P.events の id で8個以上）→ data-epk。tpk の item モードを流用（IPK_RE に ^ev… を足し、ipkCat が evCatOf を返す）。evCatOf＝e.cat か、置いてある（evspots／NPC.event／パターン.event）最初のマップ名、なければ「置いていない」。イベントに e.cat（data-evcat、＋新しいカテゴリー…は prompt）。ユーザー要望：イベントが増えて一覧が長い。
 - v369: bgmEnhance（MutationObserver で自動）。isBgmSel＝選択肢に全部の曲の id があり、ほかは ''/map/battle/boss/none だけの select。select を span で包んで ▶ を足す。bgmPv で1つだけ鳴らす、30秒で止める。ユーザー要望。
+- v370: 休んだあとの時間をプレイヤーが選べる。WAKE_CH と wakeAsk(go,cancel) を宿屋と野営で共通に使う。宿屋の n.wake は ''/day/evening/night/ask。野営の it.tmorn は wakesel（''/morning/day/evening/night/ask）で、古い true/1 は campWake で morning とみなす。野営で ask のときは、道具を減らす前に選ばせる（やめたら減らない）。ユーザー要望。
