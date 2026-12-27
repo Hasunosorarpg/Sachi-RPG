@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 377）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 378）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -331,3 +331,4 @@
 - v375: イベントの move（route）に ⇧⇩⇦⇨（ROUTE 10〜13＝向きだけ）と 休（20＝1秒、mover.wt で数える）を追加。ボタンは2段目に並べた。ユーザー要望。
 - v376: #evPick は最初は空の select なので tpkEnhance の対象にならず、そのあと innerHTML で中身を入れても MutationObserver は select の追加しか見ていないため、窓にならなかった。fillEvPick の最後で tpkEnhance を呼び直す。
 - v377: NPC_FIELDS.useAfter（ページの並び。あいさつと同じ編集部品）を USE_AFTER_T の種類に追加。talkTo で G.useAfter に入れ、backToField が呼ばれたとき（＝店などを出てフィールドに戻るとき）に一度だけ say(useAfter, backToField) で流す。条件つきの会話（variant）のときは variant 側の useAfter を使う。ユーザー要望。
+- v378: runEvent の finish は backToField() を呼んでから after() を呼ぶ。あいさつにスチルなどがあると say→runEvent になり、店などに入る前のこの backToField で useAfter が先に使われて消えていた。after があるときは backToField(true) にして useAfter を残す。

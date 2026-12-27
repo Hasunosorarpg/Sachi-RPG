@@ -3473,9 +3473,9 @@ function fieldMenu(){restoreHero();G.mode='menu';const FIELD=KO()?FIELD_KO:FIELD
   menu($('#menu'),FL.map(t=>({t})),i=>{if(i===9){craftMenu('',()=>fieldMenu());return}
     if(i===0){closeAll();talk()}else if(i===1)pickActor(a=>{G.S=a;status()});else if(i===2)items(false);else if(i===3)pickActor(a=>{G.S=a;skillsField()},null,{alive:true});else if(i===4)pickActor(a=>{G.S=a;equip()});else if(i===5){closeAll();search()}else if(i===6)diaryMenu();else if(i===7)titleMenu();else if(i===8)orderMenu()},
     ()=>{pop();G.mode='walk'})}
-function backToField(){restoreHero();if(G.S&&!G.E)playBgm(sceneBgm());$('#screen').classList.remove('shopv','nomsg','stor');closeAll();hud();G.spkN=null;
+function backToField(keepUA){restoreHero();if(G.S&&!G.E)playBgm(sceneBgm());$('#screen').classList.remove('shopv','nomsg','stor');closeAll();hud();G.spkN=null;
   // 試作版377：店などを使い終わったあとの会話・命令（useAfter）。いちど流したら消す
-  const ua=G.useAfter;G.useAfter=null;if(ua&&G.S&&!G.E)say(ua,backToField)}
+  if(keepUA===true)return;/* 試作版378：イベント（スチルつきのあいさつ等）が終わった途中の戻りでは流さない */const ua=G.useAfter;G.useAfter=null;if(ua&&G.S&&!G.E)say(ua,backToField)}
 const RT_A={U:'↑',D:'↓',L:'←',R:'→',W:'休',u:'⇧',d:'⇩',l:'⇦',r:'⇨'};
 function npcTrigUI(n){$('#nChaseRow').hidden=!['chase','flee','route'].includes(n.move);$('#nSeeL').hidden=n.move==='route';$('#nRouteRow').hidden=n.move!=='route';if(n.move==='route'){$('#nRouteTxt').textContent=[...(n.route||'')].map(c=>RT_A[c]||'').join('')||'（まだありません）';$('#nRouteLoop').checked=n.rloop!==false}$('#nRangeL').hidden=(n.trig||'talk')!=='near';$('#nTrigNote').hidden=(n.trig||'talk')==='talk'}
 function npcTalkAt(x,y){const ok=n=>!n.prop&&(npcCovers(n,x,y)||(n.mv&&n.mv.tx===x&&n.mv.ty===y));return G.npcs.find(n=>!n.floor&&ok(n))||G.npcs.find(n=>n.floor&&ok(n))}
@@ -4359,7 +4359,7 @@ const hasAny=p=>hasText(p)||isCmd(p);
 // イベント：会話のページは続けて表示し、命令はその間で実行する
 function runEvent(ev,after){const S=G.S;let stopped=false;G.inEv=true;closeAll();cutTok++;$('#evcut').hidden=true;G.mode='menu';G.held=-1;$('#evimg').hidden=true;$('#evbg').classList.remove('black');
   const showBg=()=>{closeAll();G.mode='menu';$('#hud').hidden=true;$('#evbg').hidden=false};
-  const finish=count=>{if(stopped)return;stopped=true;G.inEv=false;camReset(false);cutTok++;$('#evcut').hidden=true;if(count&&ev.once&&!S.done.includes(ev.id))S.done.push(ev.id);$('#dark').classList.remove('on');G.script=null;backToField();if(after)after()};
+  const finish=count=>{if(stopped)return;stopped=true;G.inEv=false;camReset(false);cutTok++;$('#evcut').hidden=true;if(count&&ev.once&&!S.done.includes(ev.id))S.done.push(ev.id);$('#dark').classList.remove('on');G.script=null;backToField(!!after);if(after)after()};
   // 一覧を順に実行し、終わったら done。選択肢は選んだ方の一覧を実行してから続きへ
   const runList=(list,done,top)=>{let i=0;
     const next=()=>{if(stopped)return;if(i>=list.length){done();return}const p=list[i];
