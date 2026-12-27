@@ -1393,7 +1393,7 @@ const npcTarget=(n,el)=>{const w=el.closest('[data-vi]');return w?n.variants[+w.
 // 条件つきの会話の枠
 function renderVariants(){const n=selNpc,el=$('#nVariants');if(!n||!el)return;n.variants=n.variants||[];
   el.innerHTML=n.variants.map((v,i)=>{v.id=v.id||('v'+Date.now().toString(36)+i);v.type=v.type||'talk';ensureFields(v);const t=NPC_TYPES[v.type]||NPC_TYPES.talk;
-    const fields=t.fields.map(f=>NPC_FIELDS[f].html(v).replace(/data-(field|addbox|addcmd)="(afterMsgs|beatMsgs)"/g,(m,a,b)=>`data-${a}="v:${i}:${b}"`)).join('');
+    const fields=t.fields.map(f=>NPC_FIELDS[f].html(v).replace(/data-(field|addbox|addcmd)="(afterMsgs|beatMsgs|useAfter)"/g,(m,a,b)=>`data-${a}="v:${i}:${b}"`)).join('');
     return`<div class="var" data-vi="${i}"><div class="vh"><span>パターン ${i+1}</span>
     <button type="button" data-vmv="${i},-1" aria-label="上へ"${i?'':' disabled'}>↑</button><button type="button" data-vmv="${i},1" aria-label="下へ"${i<n.variants.length-1?'':' disabled'}>↓</button><button type="button" data-vdel="${i}" aria-label="このパターンを消す">✕</button></div>
     <label class="vl">条件<select data-vcond="${i}">${condOpts(condVal(v.cond)).replace('<option value="">いつでも</option>','<option value="">（条件を選ぶ）</option>')}</select></label>${needN(v.cond)?`<label class="vl">値<input type="number" data-vcondn="${i}" value="${+v.cond.n||0}" style="width:7em"></label>`:''}
