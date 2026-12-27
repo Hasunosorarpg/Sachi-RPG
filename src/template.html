@@ -1126,8 +1126,8 @@ function mig15(){if(P.mig15)return;P.mig15=1;const has=n=>P.tiles.findIndex(t=>t
     cave.evspots.push({x:12,y:2,ev:'ev_chest1'})}
   TILES=P.tiles}
 // イベントの中身は入れ子になりうる（選択肢の「はい」「いいえ」の中）。全部をたどる／作り変える
-function allEntries(list){const out=[];for(const p of list||[]){out.push(p);if(p.kind==='choice'||p.kind==='branch'){out.push(...allEntries(p.yes),...allEntries(p.no),...allEntries(p.c3),...allEntries(p.c4))}}return out}
-function mapEntries(list,fn){return (list||[]).map(p=>{const q=fn(p);if(q&&(q.kind==='choice'||q.kind==='branch')){q.yes=mapEntries(q.yes,fn);q.no=mapEntries(q.no,fn);if(q.c3)q.c3=mapEntries(q.c3,fn);if(q.c4)q.c4=mapEntries(q.c4,fn)}return q}).filter(Boolean)}
+function allEntries(list){const out=[];for(const p of list||[]){out.push(p);if(p.kind==='choice'||p.kind==='branch'){out.push(...allEntries(p.yes),...allEntries(p.no),...['c3','c4','c5','c6','c7','c8'].flatMap(k=>allEntries(p[k])))}}return out}
+function mapEntries(list,fn){return (list||[]).map(p=>{const q=fn(p);if(q&&(q.kind==='choice'||q.kind==='branch')){q.yes=mapEntries(q.yes,fn);q.no=mapEntries(q.no,fn);for(const k of ['c3','c4','c5','c6','c7','c8'])if(q[k])q[k]=mapEntries(q[k],fn)}return q}).filter(Boolean)}
 // 屋根の層（試作版42）：サンプルの店の建物に屋根をかける
 function mig16(){if(P.mig16)return;P.mig16=1;const m=P.maps[0].map,w=m.w,at=(x,y)=>m.t[y*w+x];
   if(w>10&&m.h>7&&[4,5,6,7,8,9].every(x=>at(x,3)===9)&&at(3,4)===7&&at(10,4)===7&&m.r.every(v=>v<0)){
@@ -2557,6 +2557,7 @@ const bgmFields=(a,p)=>`<select ${a('track')} aria-label="曲"><option value=""$
 const stateFields=(a,p)=>`<div class="row"><select ${a('state')} aria-label="状態異常" style="flex:1"><option value="">（治すとき：すべて）</option>${(P.states||[]).map(x=>`<option value="${esc(x.id)}"${p.state===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select><select ${a('on')} aria-label="する/治す"><option value="1"${p.on?' selected':''}>にする</option><option value="0"${p.on?'':' selected'}>を治す</option></select></div>`;
 // 入れ子の一覧：lp は一覧の道筋（''＝一番上、'3.yes'＝3番目の選択肢の「はい」）
 // 試作版210：NPCの会話もイベントと同じ編集画面で作る。ei が 'n~欄名' なら選んでいるNPCの会話（boxArr）
+const CH_K=['yes','no','c3','c4','c5','c6','c7','c8'],CH_L=['yesL','noL','c3L','c4L','c5L','c6L','c7L','c8L'];
 function evList(ei,lp){let L=String(ei)[0]==='n'?boxArr(selNpc,String(ei).slice(2)):P.events[+ei].pages;if(!lp)return L;const t=lp.split('.');for(let k=0;k<t.length;k+=2){const e=L[+t[k]];L=e[t[k+1]]=e[t[k+1]]||[]}return L}
 const EVCMD_OPTS=`<option value="">命令を追加…</option><option value="choice">選択肢（はい／いいえ）</option><option value="branch">条件で分ける（フラグなどで別の流れへ）</option><option value="move">動かす（NPC・主人公）</option><option value="fx">画面の効果（暗く・光る・揺れる・待つ）</option><option value="cam">視点を動かす（カメラ）</option><option value="emo">フキダシ（！や？を頭の上に）</option><option value="cutin">カットイン（スチルの上にもう1枚）</option><option value="bgm">BGMを変える／止める</option><option value="battle">戦闘</option><option value="give">渡す（道具・装備・お金）</option><option value="take">受け取る（持ち物を減らす）</option><option value="skill">特技を覚える</option><option value="state">状態異常にする／治す</option><option value="flag">フラグをON/OFF</option><option value="fame">名声を増やす／減らす</option><option value="vset">変数を増やす／減らす</option><option value="diary">日記に書く</option><option value="party">仲間に加える／外す</option><option value="look">見た目を変える（立ち絵・歩く姿・顔）</option><option value="stat">能力を上げる／下げる（秘伝の書など）</option><option value="title">称号を与える／取り上げる</option><option value="warp">場所移動</option><option value="se">効果音を鳴らす</option><option value="tint">画面の色調</option><option value="tod">時間帯を変える</option><option value="npc">NPCを消す／出す</option><option value="read">手紙・本を読む</option><option value="town">町の発展</option><option value="craft">調合の窓を開く</option><option value="end">イベントを終える</option>`;
 function evListHTML(ei,lp){const L=evList(ei,lp);return L.map((p,i)=>evEntryHTML(ei,lp,p,i,L.length)).join('')+
@@ -2569,15 +2570,19 @@ function evEntryHTML(ei,lp,p,pi,len){const k=p.kind||'msg',ref=`${ei}|${lp}|${pi
       <div class="br yes"><span class="blabel">条件に合うとき</span>${evListHTML(ei,sub('yes'))}</div>
       <div class="br no"><span class="blabel">合わないとき</span>${evListHTML(ei,sub('no'))}</div>
       <p class="note" style="margin:0">どちらかを終えたら、この下の続きに進みます。例：温泉フラグがONなら「出る」、OFFなら「入る」。</p>`}
-  else if(k==='choice'){const sub=x=>lp?`${lp}.${pi}.${x}`:`${pi}.${x}`;body=`<input ${a('who')} list="evWho" placeholder="話者（空なら名前の列なし）" value="${esc(p.who||'')}" aria-label="話者">
+  else if(k==='choice'){const sub=x=>lp?`${lp}.${pi}.${x}`:`${pi}.${x}`,n=Math.max(2,Math.min(8,+p.n||2));
+    // 試作版384：選択肢は8つまで。項目ごとの「選べる条件」、選んだあと戻る（loop）、専用の画面（bg＝スチル）
+    const stO=`<option value="">（なし：いつもの選択肢）</option>`+(P.stills||[]).map(x=>`<option value="${esc(x.id)}"${p.bg===x.id?' selected':''}>${esc(x.name)}</option>`).join('');
+    body=`<input ${a('who')} list="evWho" placeholder="話者（空なら名前の列なし）" value="${esc(p.who||'')}" aria-label="話者">
       <textarea ${a('text')} placeholder="問いかけ（例：古びた銭を渡しますか？）" aria-label="問いかけ">${esc(p.text||'')}</textarea>
-      <label class="chk">選択肢の数<select ${a('n')}>${[2,3,4].map(v=>`<option value="${v}"${(+p.n||2)===v?' selected':''}>${v}つ</option>`).join('')}</select></label>
-      <div class="row"><label class="chk">選択肢1<input ${a('yesL')} value="${esc(p.yesL||'はい')}" style="width:7em"></label><label class="chk">選択肢2<input ${a('noL')} value="${esc(p.noL||'いいえ')}" style="width:7em"></label>${(+p.n||2)>=3?`<label class="chk">選択肢3<input ${a('c3L')} value="${esc(p.c3L||'')}" style="width:7em"></label>`:''}${(+p.n||2)>=4?`<label class="chk">選択肢4<input ${a('c4L')} value="${esc(p.c4L||'')}" style="width:7em"></label>`:''}</div>
-      <div class="br yes"><span class="blabel">「${esc(p.yesL||'はい')}」を選んだとき</span>${evListHTML(ei,sub('yes'))}</div>
-      <div class="br no"><span class="blabel">「${esc(p.noL||'いいえ')}」を選んだとき</span>${evListHTML(ei,sub('no'))}</div>
-      ${(+p.n||2)>=3?`<div class="br no"><span class="blabel">「${esc(p.c3L||'選択肢3')}」を選んだとき</span>${evListHTML(ei,sub('c3'))}</div>`:''}
-      ${(+p.n||2)>=4?`<div class="br no"><span class="blabel">「${esc(p.c4L||'選択肢4')}」を選んだとき</span>${evListHTML(ei,sub('c4'))}</div>`:''}
-      <p class="note" style="margin:0">どれも終わったら、この選択肢の下の続きに進みます。キャンセルしたときは、いちばん下の選択肢を選んだことになります。</p>`}
+      <label class="chk">選択肢の数<select ${a('n')}>${[2,3,4,5,6,7,8].map(v=>`<option value="${v}"${n===v?' selected':''}>${v}つ</option>`).join('')}</select></label>
+      ${CH_K.slice(0,n).map((key,o)=>{const lk=CH_L[o],c=p['oc'+o];return`<div class="br ${o?'no':'yes'}"><div class="row" style="gap:6px;align-items:center"><label class="chk">選択肢${o+1}<input ${a(lk)} value="${esc(p[lk]||(o===0?'はい':o===1?'いいえ':''))}" style="width:8em"></label></div>
+        <label style="display:grid;gap:2px;min-width:0">選べる条件<select ${a('oc'+o)} style="width:100%;min-width:0">${condOpts(condVal(c))}</select></label>${needN(c)?`<label>数<input type="number" ${a('ocn'+o)} value="${+(c||{}).n||0}" style="width:7em"></label>`:''}
+        <span class="blabel">「${esc(p[lk]||(o===0?'はい':o===1?'いいえ':'選択肢'+(o+1)))}」を選んだとき</span>${evListHTML(ei,sub(key))}</div>`}).join('')}
+      <label class="chk"><input type="checkbox" ${a('hide')}${p.hide?' checked':''}>条件に合わない選択肢は出さない（オフなら暗く出して選べない）</label>
+      <label class="chk"><input type="checkbox" ${a('loop')}${p.loop?' checked':''}>選んだあと、またこの選択肢に戻る（いちばん下の選択肢で終わる）</label>
+      <label style="display:grid;gap:2px;min-width:0">専用の画面の背景（スチル）<select ${a('bg')} style="width:100%;min-width:0">${stO}</select></label>
+      <p class="note" style="margin:0">背景を選ぶと、店と同じ専用の画面（上に問いかけ、下に選択肢）で出します。どれも終わったら、この選択肢の下の続きに進みます。キャンセルしたときは、いちばん下の選択肢を選んだことになります。</p>`}
   else if(k==='move'){/* 試作版289：今のマップのNPCだけ並べる。「この人」＝話しかけたNPC自身。前に選んだほかのマップのNPCは残す */const cm=edm(),op=n=>`<option value="${esc(String(n.id))}"${String(p.who)===String(n.id)?' selected':''}>${esc(n.name)}（${n.x}, ${n.y}）</option>`;
     const other=p.who&&p.who!=='player'&&p.who!=='self'&&!cm.npcs.some(n=>String(n.id)===String(p.who))?P.maps.flatMap(m=>m.npcs.filter(n=>String(n.id)===String(p.who)).map(n=>`<optgroup label="${esc(m.name)}（ほかのマップ）">${op(n)}</optgroup>`)).join(''):'';
     const mv=cm.npcs.filter(n=>!n.prop||String(n.id)===String(p.who));/* 試作版299：置物は並べない */const npcOpts=(mv.length?`<optgroup label="${esc(cm.name)}のNPC">${mv.map(op).join('')}</optgroup>`:'')+other;
@@ -2841,9 +2846,10 @@ $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
     for(const k of P.skills){if(k.cut===d.stdel)k.cut='';if(k.lookCut)for(const r in k.lookCut)if(k.lookCut[r]===d.stdel)delete k.lookCut[r]}for(const k of P.items)if(k.cut===d.stdel){delete k.cut;delete k.cside;delete k.csz}for(const en of P.enemies)for(const k of en.skills||[])if(k.cut===d.stdel)k.cut=''}
   else return;stillsChanged();save()});
 function evInput(t){const d=t.dataset;
-  if(d.ef&&(d.ek==='cond'||d.ek==='condn')){const[ei,lp,pi]=d.ef.split('|'),p=evList(ei,lp)[+pi];if(d.ek==='cond'){const was=needN(p.cond);p.cond=condParse(t.value,p.cond);if(was!==needN(p.cond))evRerender(ei)}else if(p.cond)p.cond.n=+t.value||0;save()}
+  if(d.ef&&/^ocn?\d$/.test(d.ek)){const[ei,lp,pi]=d.ef.split('|'),p=evList(ei,lp)[+pi],o=d.ek.slice(-1);if(d.ek.startsWith('ocn')){if(p['oc'+o])p['oc'+o].n=+t.value||0}else{const was=needN(p['oc'+o]);p['oc'+o]=condParse(t.value,p['oc'+o]);if(was!==needN(p['oc'+o]))evRerender(ei)}save()}
+  else if(d.ef&&(d.ek==='cond'||d.ek==='condn')){const[ei,lp,pi]=d.ef.split('|'),p=evList(ei,lp)[+pi];if(d.ek==='cond'){const was=needN(p.cond);p.cond=condParse(t.value,p.cond);if(was!==needN(p.cond))evRerender(ei)}else if(p.cond)p.cond.n=+t.value||0;save()}
   else if(d.ef){const[ei,lp,pi]=d.ef.split('|'),p=evList(ei,lp)[+pi],k=d.ek;p[k]=t.type==='checkbox'?t.checked:k==='on'?t.value==='1':['enemy','skill','n','x','y','sec','dx','dy'].includes(k)?+t.value:t.value;if(p.kind==='emo'&&k==='k'&&t.value==='img'&&!p.img)p.img=((P.stills||[])[0]||{}).id||'';
-    if((p.kind==='stat'&&k==='dur')||(p.kind==='move'&&(k==='mode'||k==='who'||k==='nowait'))||(p.kind==='fx'&&k==='fx')||(p.kind==='cam'&&k==='mode')||(p.kind==='emo'&&k==='k')||(p.kind==='se'&&k==='se')||(p.kind==='read'&&k==='doc')||(p.kind==='tint'&&k==='k')||(p.kind==='choice'&&k==='n'))evRerender(ei);
+    if((p.kind==='stat'&&k==='dur')||(p.kind==='move'&&(k==='mode'||k==='who'||k==='nowait'))||(p.kind==='fx'&&k==='fx')||(p.kind==='cam'&&k==='mode')||(p.kind==='emo'&&k==='k')||(p.kind==='se'&&k==='se')||(p.kind==='read'&&k==='doc')||(p.kind==='tint'&&k==='k')||(p.kind==='choice'&&(k==='n'||/L$/.test(k)&&t.type!=='text')))evRerender(ei);
     if(p.kind==='warp'&&k==='map'){const dd=mapById(p.map);if(dd){p.x=Math.min(+p.x||0,dd.map.w-1);p.y=Math.min(+p.y||0,dd.map.h-1)}evRerender(ei)}save()}
   else if(d.ecmd){const k=t.value;if(!k)return;const[ei,lp]=d.ecmd.split('|');const def={stat:{who:'hero',stat:'str',n:5,dur:'perm',steps:200},branch:{cond:null,yes:[],no:[]},look:{who:'hero',sprite:'',face:'',portrait:''},craft:{place:''},se:{se:'thunder',wait:false},bgm:{track:''},move:{who:'player',mode:'route',route:'',dir:'player'},fx:{fx:'dark',sec:1},cam:{mode:'rel',dx:0,dy:2,who:'self',spd:'1'},emo:{who:'self',k:'!',sec:1.2,wait:true},fame:{n:10},diary:{text:''},party:{ally:((P.allies||[])[0]||{}).id||'',on:true},vset:{var:((P.vars||[]).find(v=>!v.auto)||{}).id||'',op:'add',n:1},title:{title:((P.titles||[])[0]||{}).id||'',on:true},cutin:{mode:'show',still:(P.stills[0]||{}).id||'',size:'m',pos:'r',anim:'slide'},choice:{who:'',text:'',yesL:'はい',noL:'いいえ',yes:[],no:[]},end:{again:false},battle:{enemy:0,loseOk:false},give:{key:'i0',n:1},take:{key:'i0',n:1},skill:{skill:0},state:{state:'poison',on:false},flag:{flag:(P.flags[0]||{}).id||'',on:true},warp:{map:P.maps[0].id,x:1,y:1}}[k];
     const d2=def||{read:{style:'book',title:'',text:''},tint:{k:'night'},tod:{tod:'night',sec:2},town:{town:((P.towns||[])[0]||{}).id||''}}[k]||{};// 試作版173：既定値のない命令でも追加できるように
@@ -4407,9 +4413,14 @@ function runEvent(ev,after){const S=G.S;let stopped=false;G.inEv=true;closeAll()
         showBg();if(pg.length)say(pg,next);else next();return}
       i++;
       if(p.kind==='branch'){runList(p.cond&&condOK(p.cond)?p.yes||[]:p.no||[],next);return}
-      if(p.kind==='choice'){showBg();const m=$('#msg');{const q={who:p.who||'',text:p.text||''},f=faceFor(q),B=msgBody(q,f);m.innerHTML=B.h;m.classList.toggle('hasf',!!f);m.hidden=!hasText(p);showName(m,B.name)}
-        {const n=Math.max(2,Math.min(4,+p.n||2)),L=[[p.yesL||J('はい','예'),p.yes],[p.noL||J('いいえ','아니요'),p.no],[p.c3L||'…',p.c3],[p.c4L||'…',p.c4]].slice(0,n);
-        menu($('#sub'),L.map(x=>({t:x[0]})),k=>{showBg();runList(L[k][1]||[],next)},()=>{showBg();runList(L[n-1][1]||[],next)})}return}
+      if(p.kind==='choice'){const n=Math.max(2,Math.min(8,+p.n||2)),L=CH_K.slice(0,n).map((k,o)=>({t:p[CH_L[o]]||(o===0?J('はい','예'):o===1?J('いいえ','아니요'):'…'),list:p[k]||[],c:p['oc'+o]}));
+        const st=p.bg&&(P.stills||[]).find(x=>x.id===p.bg),bu=st&&asset(st.asset);
+        const bgOn=()=>{if(!bu)return;$('#screen').classList.add('shopv');$('#shopbg').style.background=`#000 url("${bu}") center/contain no-repeat`},bgOff=()=>{if(!bu)return;$('#screen').classList.remove('shopv');$('#shopbg').style.background=''};
+        const show=(cur)=>{showBg();bgOn();const m=$('#msg');{const q={who:p.who||'',text:p.text||''},f=faceFor(q),B=msgBody(q,f);m.innerHTML=B.h;m.classList.toggle('hasf',!!f);m.hidden=!hasText(p);showName(m,B.name)}
+          const vis=L.map((x,o)=>({o,ok:!x.c||condOK(x.c)})).filter(x=>x.ok||!p.hide);
+          const go=o=>{const last=o===n-1;showBg();runList(L[o].list,()=>{if(p.loop&&!last)show(Math.max(0,vis.findIndex(v=>v.o===o)));else{bgOff();next()}})};
+          menu($('#sub'),vis.map(v=>({t:L[v.o].t,dis:!v.ok})),j=>{if(!vis[j].ok){sfx('buzzer');return}go(vis[j].o)},()=>go(n-1),cur||0)};
+        show(0);return}
       if(p.kind==='end'){G.evEndCmd=true;finish(!p.again);return}
       if(p.kind==='bgm'){execCmd(p,next);return}
       if(p.kind==='move'){closeAll();G.mode='menu';$('#hud').hidden=true;$('#evbg').hidden=false;moveCmd(p,next);return}
