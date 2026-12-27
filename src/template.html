@@ -2562,9 +2562,9 @@ function evEntryHTML(ei,lp,p,pi,len){const k=p.kind||'msg',ref=`${ei}|${lp}|${pi
       <select ${a('mode')} aria-label="動き方"><option value="route"${p.mode==='route'?' selected':''}>道順どおり歩く</option><option value="approach"${p.mode==='approach'?' selected':''}>主人公に近づく</option><option value="face"${p.mode==='face'?' selected':''}>向きを変える</option></select></div>
       ${p.mode!=='face'?`<label class="chk"><input type="checkbox" ${a('nowait')}${p.nowait?' checked':''}>待たずに次の命令へ（続けて置いた「動かす」と一緒に動く）</label>${p.mode==='route'?`<label class="chk"><input type="checkbox" ${a('keepDir')}${p.keepDir?' checked':''}>向きを変えずに歩く（後ずさり・横歩き）</label>`:''}`:''}
       ${p.mode!=='face'&&p.who!=='player'?`<label class="chk">速さ<select ${a('spd')}>${[['0.45','遅い'],['0.8','ふつう'],['1.2','速い（走る）'],['1.7','とても速い']].map(([v,l])=>`<option value="${v}"${String(p.spd||'0.8')===v?' selected':''}>${l}</option>`).join('')}</select></label>`:''}
-      ${p.mode==='route'?`<div class="row"><input ${a('route')} value="${esc(p.route||'')}" aria-label="道順" placeholder="下のボタンで道順を入れる" style="flex:1;min-width:6em;letter-spacing:.15em">${['↑','↓','←','→'].map(c=>`<button type="button" data-eroute="${ref}|${c}" aria-label="${c}">${c}</button>`).join('')}<button type="button" data-eroute="${ref}|⌫" aria-label="1つ消す">⌫</button></div>`:''}
+      ${p.mode==='route'?`<div class="row"><input ${a('route')} value="${esc(p.route||'')}" aria-label="道順" placeholder="下のボタンで道順を入れる" style="flex:1 1 100%;min-width:6em;letter-spacing:.15em"><div class="row" style="gap:4px;flex-wrap:wrap">${['↑','↓','←','→'].map(c=>`<button type="button" data-eroute="${ref}|${c}" aria-label="${c}">${c}</button>`).join('')}<button type="button" data-eroute="${ref}|⌫" aria-label="1つ消す">⌫</button></div><div class="row" style="gap:4px;flex-wrap:wrap">${[['⇧','上を向く'],['⇩','下を向く'],['⇦','左を向く'],['⇨','右を向く'],['休','1秒止まる']].map(([c,l])=>`<button type="button" data-eroute="${ref}|${c}" aria-label="${l}">${c}</button>`).join('')}</div></div>`:''}
       ${p.mode==='face'?`<select ${a('dir')} aria-label="向き"><option value="player"${p.dir==='player'?' selected':''}>主人公の方</option>${['下（正面）','左','右','上（後ろ）'].map((l,j)=>`<option value="${j}"${String(p.dir)===String(j)?' selected':''}>${l}</option>`).join('')}</select>`:''}
-      <p class="note" style="margin:0">${p.mode==='approach'?'主人公のとなりまで歩いて、主人公の方を向きます。':p.mode==='route'?'壁などで進めない一歩は、向きだけ変えて飛ばします。':''}${p.nowait?'歩かせたまま、すぐ次の命令へ進みます。2人を同時に動かすときは、1人目にこれを付け、2人目は付けずに置くと、2人とも歩き終わってから次へ進みます。':'歩き終わってから次へ進みます。'}</p>`}
+      <p class="note" style="margin:0">${p.mode==='approach'?'主人公のとなりまで歩いて、主人公の方を向きます。':p.mode==='route'?'壁などで進めない一歩は、向きだけ変えて飛ばします。⇧⇩⇦⇨は歩かずに向きだけ変え、「休」は1秒止まります。':''}${p.nowait?'歩かせたまま、すぐ次の命令へ進みます。2人を同時に動かすときは、1人目にこれを付け、2人目は付けずに置くと、2人とも歩き終わってから次へ進みます。':'歩き終わってから次へ進みます。'}</p>`}
   else if(k==='emo'){/* 試作版333 */const cm=edm(),op=n=>`<option value="${esc(String(n.id))}"${String(p.who)===String(n.id)?' selected':''}>${esc(n.name)}（${n.x}, ${n.y}）</option>`;
     const other=p.who&&p.who!=='player'&&p.who!=='self'&&!cm.npcs.some(n=>String(n.id)===String(p.who))?P.maps.flatMap(m=>m.npcs.filter(n=>String(n.id)===String(p.who)).map(n=>`<optgroup label="${esc(m.name)}（ほかのマップ）">${op(n)}</optgroup>`)).join(''):'';
     body=`<div class="row"><select ${a('who')} aria-label="だれの頭の上" style="flex:1"><option value="player"${p.who==='player'?' selected':''}>主人公</option><option value="self"${p.who==='self'?' selected':''}>この人（話しかけたNPC）</option>${cm.npcs.length?`<optgroup label="${esc(cm.name)}のNPC">${cm.npcs.map(op).join('')}</optgroup>`:''}${other}</select>
@@ -2813,7 +2813,7 @@ function evInput(t){const d=t.dataset;
   else return false;return true}
 function evClick(b){const d=b.dataset;
   if(d.epick){const[ei,lp,pi]=d.epick.split('|'),p=evList(ei,lp)[+pi];openCellPicker(p.map,p.x,p.y,(x,y)=>{p.x=x;p.y=y;evRerender(ei);save()});return}
-  else if(d.eroute){const[ei,lp,pi,c]=d.eroute.split('|'),p=evList(ei,lp)[+pi];p.route=c==='⌫'?[...(p.route||'')].slice(0,-1).join(''):(p.route||'')+c;const inp=b.parentElement.querySelector('input');if(inp)inp.value=p.route;save();return}
+  else if(d.eroute){const[ei,lp,pi,c]=d.eroute.split('|'),p=evList(ei,lp)[+pi];p.route=c==='⌫'?[...(p.route||'')].slice(0,-1).join(''):(p.route||'')+c;const inp=b.parentElement.querySelector('input')||b.parentElement.parentElement.querySelector('input');if(inp)inp.value=p.route;save();return}
   else if(d.eadd){const[ei,lp]=d.eadd.split('|');evList(ei,lp).push({kind:'msg',still:'',who:'',text:''});evRerender(ei);save()}
   else if(d.edel){const[ei,lp,pi]=d.edel.split('|');evList(ei,lp).splice(+pi,1);evRerender(ei);save()}
   else if(d.emv){const[ei,lp,pi,m]=d.emv.split('|'),a=evList(ei,lp),i=+pi,j=i+ +m;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];evRerender(ei);save()}
@@ -4241,9 +4241,10 @@ function scriptTick(dt){const sc=G.script,S=G.S;let busy=false;
     if(m.mode==='approach'){const dx=S.x-e.x,dy=S.y-e.y;if(Math.abs(dx)+Math.abs(dy)<=1||m.steps++>40){if(Math.abs(dx)+Math.abs(dy)<=1)e.dir=dx>0?2:dx<0?1:dy>0?0:3;continue}
       const h=dx>0?2:1,v=dy>0?0:3,first=Math.abs(dx)>=Math.abs(dy)&&dx!==0?h:dy!==0?v:h,second=first===h?(dy!==0?v:-1):(dx!==0?h:-1);
       if(step(e,first)){busy=true;continue}if(second>=0&&step(e,second)){busy=true;continue}m.steps=99;continue}
-    if(m.route.length){d=m.route.shift();const od=e.dir;if(!step(e,d))e.dir=d;if(m.keep)e.dir=od;busy=true}}
+    if(m.wt>0){m.wt-=dt;busy=true;continue}
+    if(m.route.length){d=m.route.shift();if(d>=10&&d<14){e.dir=d-10;busy=true;continue}if(d===20){m.wt=1;busy=true;continue}const od=e.dir;if(!step(e,d))e.dir=d;if(m.keep)e.dir=od;busy=true}}
   if(!busy){const cb=sc.done;G.script=null;cb()}}
-const ROUTE={'↓':0,'←':1,'→':2,'↑':3};
+const ROUTE={'↓':0,'←':1,'→':2,'↑':3,'⇩':10,'⇦':11,'⇨':12,'⇧':13,'休':20};/* 試作版375：⇧⇩⇦⇨＝向きだけ、休＝1秒止まる */
 function moveCmd(p,next){const S=G.S;const wid=p.who==='self'?G.talkN:p.who;const ent=p.who==='player'?S:(wid==null?null:G.npcs.find(n=>String(n.id)===String(wid)));if(!ent){next();return}
   if(p.mode==='face'){ent.dir=p.dir==='player'&&ent!==S?(S.x>ent.x?2:S.x<ent.x?1:S.y>ent.y?0:3):+p.dir||0;next();return}
   // 試作版292：「待たずに次へ」なら歩かせたまま次の命令へ。続けて置いた「動かす」は同じ流れに加わり、待つ「動かす」が来たら全員が歩き終わるまで待つ
