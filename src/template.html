@@ -1282,7 +1282,7 @@ let layer='tile',brush=0,zoneBrush=1,undo=[],selNpc=null,nRangeA=null,nRangeB=nu
 const mc=$('#mc'),mg=mc.getContext('2d');
 $$('[data-layer]').forEach(b=>b.onclick=()=>{layer=b.dataset.layer;$$('[data-layer]').forEach(x=>x.setAttribute('aria-pressed',x===b));
   $('#palBox').hidden=layer!=='tile'&&layer!=='roof'&&layer!=='cond'&&layer!=='obj';$('#objBox').hidden=layer!=='obj';$('#condBox').hidden=layer!=='cond';if(layer==='cond'){const v=$('#ctCond').value;$('#ctCond').innerHTML=condOpts(v)}$('#roofBox').hidden=layer!=='roof';$('#zoneBox').hidden=layer!=='zone';$('#npcBox').hidden=layer!=='npc';$('#evBox').hidden=layer!=='event';$('#warpBox').hidden=layer!=='warp';if(layer==='event')fillEvPick();selWarp=null;showWarpForm();drawMap()});
-function fillEvPick(){const v=$('#evPick').value;$('#evPick').innerHTML=(P.events||[]).length?P.events.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join(''):'<option value="">（イベントがまだありません）</option>';if(v&&P.events.some(e=>e.id===v))$('#evPick').value=v}
+function fillEvPick(){const v=$('#evPick').value;$('#evPick').innerHTML=(P.events||[]).length?P.events.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join(''):'<option value="">（イベントがまだありません）</option>';if(v&&P.events.some(e=>e.id===v))$('#evPick').value=v;/* 試作版376：中身を入れ替えたあとで「イベントを選ぶ」窓の対象か調べ直す */const ep=$('#evPick');if(!ep.dataset.tpk&&typeof tpkEnhance==='function')tpkEnhance(ep.parentElement)}
 let palCat='',tgCat='';
 const tileCatList=()=>{const L=(P.tileCats||[]).slice();if(P.tiles.some(t=>!t.cat||!L.includes(t.cat)))L.push('未分類');return L};
 const inCat=(t,c)=>!c||(c==='未分類'?!t.cat||!(P.tileCats||[]).includes(t.cat):t.cat===c);
