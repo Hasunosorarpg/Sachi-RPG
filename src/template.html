@@ -3645,7 +3645,7 @@ function items(inBattle,start=0){const S=G.S;
           if(+it.kind===11){const camp=W=>{take(k,1);closeAll();G.mode='menu';const f=$('#fade');f.classList.add('on');const pc=Math.max(1,Math.min(100,+it.tpct||100)),sp=atSpot(it)&&!(it.umaps||[]).includes(G.S.map)||atSpot(it)&&!!(it.rstill2||it.rbgm2),RL={restStill:(sp&&it.rstill2)||it.rstill||'',restBgm:(sp&&it.rbgm2)||it.rbgm||''};
             const fin=()=>{if(W&&dayOn())addDay(1);for(const a of partyActors()){if(a.hp<=0)continue;a.hp=Math.min(a.maxhp,a.hp+Math.ceil(a.maxhp*pc/100));a.mp=Math.min(a.maxmp,a.mp+Math.ceil(a.maxmp*pc/100))}hud();f.classList.remove('on');setTimeout(()=>{f.innerHTML=''},600);
               setTimeout(()=>say([{text:J(`${name}で休んだ。\n${pc>=100?'みんな元気になった！':'少し疲れがとれた。'}`,`${name}에서 쉬었다.\n${pc>=100?'모두 기운을 되찾았다!':'피로가 조금 풀렸다.'}`),se:'heal'}],backToField),450)};
-            if(W&&dayOn()){G.S.tod=Math.round((TOD_START[W]??0)*dayLen());G.tintFade=null;refreshNpcs()}if(RL.restBgm||RL.restStill)innShow(RL,f,fin);else{sfx('inn');setTimeout(()=>{playBgm(sceneBgm());fin()},1100)}};const cw=campWake(it);if(cw==='ask'&&dayOn()){closeAll();wakeAsk(camp,again);return}camp(cw==='ask'?'morning':cw);return}}
+            if(W&&dayOn()){G.S.tod=Math.round((TOD_START[W]??0)*dayLen());G.tintFade=null;refreshNpcs()}if(RL.restBgm||RL.restStill)innShow(RL,f,fin);else{sfx('inn');setTimeout(()=>{playBgm(sceneBgm());fin()},1100)}};const cw=campWake(it);if(cw==='ask'&&dayOn()&&curTod()!=='night'){closeAll();wakeAsk(camp,again);return}camp(cw==='ask'?'morning':cw);return}}
         if(!+keyObj(k).kind){say([J(`${name}を使ってみた。\nしかし、何も起こらなかった。`,`${ku(name)} 사용해 보았다.\n그러나 아무 일도 일어나지 않았다.`)],again);return}
         if(+keyObj(k).kind===6){showMapItem(keyObj(k));return}
         if(+keyObj(k).kind===9){const it=keyObj(k);if(!returnOK()){say([{text:J('ここでは使えないようだ……。','여기서는 사용할 수 없는 것 같다…….'),se:'buzzer'}],backToField);return}take(k,1);doReturn(J(`${S.name}は${it.name}を使った！`,`${ke(S.name)} ${ku(it.name)} 사용했다!`),it.cut?{cut:it.cut,cside:it.cside||'l',csz:it.csz||''}:null);return}
@@ -3919,8 +3919,8 @@ function inn(n,pages){const S=G.S,price=+n.price||0,el=$('#hud');
       const fin=()=>{addDay(1);for(const a of partyActors()){if(a.hp<=0&&(a.st||[]).includes('faint'))continue;a.hp=a.maxhp;a.mp=a.maxmp;a.st=(a.st||[]).filter(id=>(stateOf(id)||{}).innNo)}{const c=cntOf();c.inn=(+c.inn||0)+1}hud();f.classList.remove('on');
         setTimeout(()=>{f.innerHTML=''},600);setTimeout(()=>say([sysText(n,'rest'),...checkTitles([])],backToField),450)};
       if(dayOn()){G.S.tod=Math.round((TOD_START[wake]??0)*dayLen());G.tintFade=null;refreshNpcs()}if(L.restBgm||L.restStill)innShow(L,f,fin);else{sfx('inn');setTimeout(()=>{playBgm(sceneBgm());fin()},900)}};
-      if(dayOn()&&n.wake==='ask'){closeAll();gold();wakeAsk(sleep,()=>say([sysText(n,'bye')],backToField));return}
-      sleep(TOD_START[n.wake]!=null?n.wake:'morning')},
+      if(dayOn()&&n.wake==='ask'&&curTod()!=='night'){closeAll();gold();wakeAsk(sleep,()=>say([sysText(n,'bye')],backToField));return}
+      sleep(n.wake==='ask'||TOD_START[n.wake]==null?'morning':n.wake)},
       ()=>say([sysText(n,'bye')],backToField))};
   gold();if(pages.some(hasAny))say(pages,ask);else ask()}
 
@@ -4409,7 +4409,7 @@ const TOD_START={morning:0,day:.15,evening:.55,night:.7};
 // 試作版370：休むとき「いつまで休むか」をプレイヤーが選ぶ（宿屋・野営の道具で共通）
 const WAKE_CH=[['morning','朝まで','아침까지'],['day','昼まで','낮까지'],['evening','夕方まで','저녁까지'],['night','夜まで','밤까지']];
 function wakeAsk(go,cancel){G.mode='menu';const m=$('#msg');m.innerHTML=pageHTML({text:J('いつまで休みますか？','언제까지 쉬겠습니까?')});m.hidden=false;
-  menu($('#sub'),WAKE_CH.map(w=>({t:J(w[1],w[2])})),j=>go(WAKE_CH[j][0]),cancel)}
+  menu($('#sub'),WAKE_CH.map(w=>({t:J(w[1],w[2])})),j=>go(WAKE_CH[j][0]),cancel);$('#sub').classList.add('mtop')}
 function campWake(it){const v=it.tmorn;if(!v)return'';if(v===true||v===1||v==='1')return'morning';return v}
 function curTod(){const S=G.S;return S?todOf(S.tod):'day'}
 // 試作版240：m.dayKeep＝外の時間帯を引き継ぐ（色・敵・夜の背景・明かりは時間帯どおり、歩いても時間は進まない）。mapDay＝時間帯が効くか、mapDayRun＝歩くと進むか
