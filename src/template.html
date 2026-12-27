@@ -269,7 +269,7 @@ td input[type=color]{min-width:48px;padding:2px}
 </style>
 <section class="pane" id="data" hidden>
   <input type="file" id="enemyFile" accept="image/*" hidden><input type="file" id="portraitFile" accept="image/*" hidden>
-  <nav class="dbtabs" aria-label="データベースの項目"><button data-db="sys">全般</button><button data-db="hero">主人公</button><button data-db="ally">仲間</button><button data-db="enemy">敵</button><button data-db="item">道具</button><button data-db="gear">装備品</button><button data-db="skill">特技</button><button data-db="state">状態異常</button><button data-db="tile">タイル</button><button data-db="event">イベント</button><button data-db="title">称号</button><button data-db="diary">日記</button><button data-db="town">町</button><button data-db="craft">調合</button><button data-db="docs">文書</button><button data-db="art">画像</button><button data-db="sound">音</button></nav>
+  <nav class="dbtabs" aria-label="データベースの項目"><button data-db="sys">全般</button><button data-db="hero">主人公</button><button data-db="ally">仲間</button><button data-db="enemy">敵</button><button data-db="item">道具</button><button data-db="gear">装備品</button><button data-db="skill">特技</button><button data-db="state">状態異常</button><button data-db="tile">タイル</button><button data-db="event">イベント</button><button data-db="title">称号</button><button data-db="param">パラメーター</button><button data-db="diary">日記</button><button data-db="town">町</button><button data-db="craft">調合</button><button data-db="docs">文書</button><button data-db="art">画像</button><button data-db="sound">音</button></nav>
   <div class="dbgrid">
     <div class="dbg" data-g="sys" hidden>
       <div class="win"><h2>ゲームの設定</h2><div class="kv" id="kGeneral"></div></div>
@@ -353,12 +353,19 @@ td input[type=color]{min-width:48px;padding:2px}
       <div class="win"><h2>イベント</h2><div id="evList"></div>
         <p class="note">1ページが、メッセージ窓の1ページです。スチルを選ぶとマップの上に枠付きで出ます。「前と同じ」は直前のページの絵のまま、「なし」は絵を消してマップのまま、「黒い画面」は背景を黒くします。</p>
         <p class="note">起こし方は2つ。マップの「イベント」でマスに置くと、そのマスに入ったときに起きます。NPCの種類を「イベント」にすると、話しかけたときに起きます。「一度だけ」にすると、2回目からは起きません。</p></div>
-      <div class="win"><h2>変数</h2><div id="varList" style="display:grid;gap:8px"></div><label class="row" id="parTitleRow" style="gap:6px;margin-top:6px" hidden>状態の3ページ目の見出し<input id="parTitle" placeholder="パラメーター" style="flex:1;min-width:6em"></label>
+      <div class="win"><h2>変数</h2><div id="varList" style="display:grid;gap:8px"></div>
         <div class="row" style="margin-top:10px"><button id="varAdd">変数を追加</button></div>
         <p class="note">変数は数を覚えておく箱です。「手動」はイベントや会話の命令「変数を増やす／減らす」で変え、それ以外はゲームが自動で数えます。イベント・NPC・称号の条件で「〇以上／〇未満／ちょうど〇」が使えます。会話で {#変数の名前} と書くと、その数が入ります。</p></div>
       <div class="win"><h2>フラグ</h2><div id="flagList"></div>
         <div class="row" style="margin-top:10px"><button id="flagAdd">フラグを追加</button></div>
         <p class="note">フラグはON/OFFだけのしるしです（最初はすべてOFF）。ONにできるのは、イベントの命令「フラグ」と、戦闘NPCの「勝ったらONにするフラグ」だけ。フラグを見るのは、イベントの「起きる条件」と、NPCの「出てくる条件」です。どこで使われているかは各フラグの下に出ます。</p></div>
+    </div>
+    <div class="dbg" data-g="param" hidden>
+      <div class="win"><h2>パラメーター</h2>
+        <label style="display:grid;gap:2px;font-size:14px;color:var(--dim)">状態の画面での見出し（空なら「パラメーター」）<input id="parTitle" placeholder="パラメーター"></label>
+        <p class="note">主人公だけが持つ、自分で名付けた能力です（例：勇気・信頼・成長度）。状態の画面の3ページ目に並びます。戦闘の強さには影響しません。中身は変数と同じなので、命令の「変数を増やす／減らす」で増減でき、会話やイベントの条件にも使えます。</p>
+        <div id="parList" style="display:grid;gap:8px"></div>
+        <div class="row" style="margin-top:10px"><button id="parAdd">パラメーターを追加</button></div></div>
     </div>
     <div class="dbg" data-g="title" hidden>
       <div class="win"><h2>称号</h2><div id="titleList" style="display:grid;gap:12px"></div>
@@ -2618,26 +2625,29 @@ function evEntryHTML(ei,lp,p,pi,len){const k=p.kind||'msg',ref=`${ei}|${lp}|${pi
 const COND_T=[['fame','名声'],['var','変数'],['flag','フラグがON'],['lv','レベル'],['none','なし（イベントで与える）']];
 // 試作版381：主人公だけの「自分で名付けた能力」。変数に show を付けると状態の3ページ目に出る。max＝棒の最大（0なら棒なし）、stages＝[{min,img(スチルid)}] 値が min 以上の一番上の段階の絵を出す
 function parEdHTML(v,i){const a=f=>`data-vr="${i}|${f}"`,stO=id=>`<option value="">（絵なし）</option>`+(P.stills||[]).map(x=>`<option value="${esc(x.id)}"${x.id===id?' selected':''}>${esc(x.name)}</option>`).join('');
-  return`<label class="chk"><input type="checkbox" ${a('show')}${v.show?' checked':''}>主人公の能力として、状態の3ページ目に出す</label>${v.show?`<div style="display:grid;gap:6px;padding-left:.8em;border-left:2px solid var(--line)">
+  return`<label class="chk"><input type="checkbox" ${a('show')}${v.show?' checked':''}>主人公の能力（パラメーター）として、状態の3ページ目に出す</label>${v.show?`<div style="display:grid;gap:6px;padding-left:.8em;border-left:2px solid var(--line)">
     <label class="row" style="gap:6px">棒の最大値<input type="number" ${a('max')} value="${+v.max||0}" style="width:6em"><span class="note" style="margin:0">0なら棒なし</span></label>
     ${(v.stages||[]).map((g,j)=>`<div class="row" style="gap:6px"><input type="number" data-vst="${i}|${j}|min" value="${+g.min||0}" style="width:5em" aria-label="この値以上">以上<select data-vst="${i}|${j}|img" style="flex:1;min-width:8em" aria-label="出す絵">${stO(g.img)}</select><button type="button" data-vstdel="${i}|${j}" data-delok="1" aria-label="この段階を外す" style="min-height:36px">✕</button></div>`).join('')}
     <button type="button" data-vstadd="${i}" style="justify-self:start">＋ 値の段階ごとの絵を足す</button><p class="note" style="margin:0">値が「〇以上」の段階のうち、一番大きいものの絵を3ページ目に出します。絵は画像の「スチル」から選びます。</p></div>`:''}`}
 function parShown(){return (P.vars||[]).filter(v=>v.show)}
 function parPic(){for(const v of parShown()){const st=(v.stages||[]).filter(g=>g.img).sort((a,b)=>(+b.min||0)-(+a.min||0));if(!st.length)continue;const x=varVal(v.id),g=st.find(g=>x>=(+g.min||0));if(!g)continue;const s=(P.stills||[]).find(z=>z.id===g.img);if(s&&asset(s.asset))return asset(s.asset)}return null}
-function renderVars(){const el=$('#varList');if(!el)return;P.vars=P.vars||[];const ptr=$('#parTitleRow');if(ptr){ptr.hidden=!parShown().length;$('#parTitle').value=P.parTitle||''}
+function renderVars(){const el=$('#varList');if(!el)return;P.vars=P.vars||[];if($('#parTitle')&&document.activeElement!==$('#parTitle'))$('#parTitle').value=P.parTitle||'';
   const npcs=P.maps.flatMap(m=>m.npcs.map(n=>({id:n.id,name:`${n.name}（${m.name}）`}))),shopN=P.maps.flatMap(m=>m.npcs.filter(n=>n.type==='shop'||(n.variants||[]).some(v=>v.type==='shop')).map(n=>({id:n.id,name:`${n.name}（${m.name}）`})));
-  el.innerHTML=P.vars.length?P.vars.map((v,i)=>{const a=f=>`data-vr="${i}|${f}"`;return`<div class="evc" style="display:grid;gap:6px"><div class="row" style="gap:6px"><input ${a('name')} value="${esc(v.name)}" style="flex:1" aria-label="変数の名前"><button data-vrdel="${i}" style="min-height:36px">消す</button></div>
+  /* 試作版382：show の付いた変数は「パラメーター」の項目に出す */const card=(v,i)=>{const a=f=>`data-vr="${i}|${f}"`;return`<div class="evc" style="display:grid;gap:6px"><div class="row" style="gap:6px"><input ${a('name')} value="${esc(v.name)}" style="flex:1" aria-label="変数の名前"><button data-vrdel="${i}" style="min-height:36px">消す</button></div>
     <div class="row" style="gap:6px"><select ${a('auto')} aria-label="数え方">${VAR_AUTO.map(([k,l])=>`<option value="${k}"${(v.auto||'')===k?' selected':''}>${l}</option>`).join('')}</select>
-    ${v.auto==='kill'?`<select ${a('target')} aria-label="敵">${P.enemies.map((e,j)=>`<option value="${j}"${+v.target===j?' selected':''}>${esc(e.name)}</option>`).join('')}</select>`:v.auto==='craftItem'?`<select ${a('target')} aria-label="作った物">${goodsList().map(g=>`<option value="${g.key}"${v.target===g.key?' selected':''}>${esc(g.name)}</option>`).join('')}</select>`:v.auto==='shopBuy'||v.auto==='shopSell'?`<select ${a('target')} aria-label="店">${(shopN.length?shopN:npcs).map(n=>`<option value="${n.id}"${String(v.target)===String(n.id)?' selected':''}>${esc(n.name)}</option>`).join('')}</select>`:v.auto==='talk'?`<select ${a('target')} aria-label="人物">${npcs.map(n=>`<option value="${n.id}"${String(v.target)===String(n.id)?' selected':''}>${esc(n.name)}</option>`).join('')}</select>`:!v.auto?`<label>最初の値<input type="number" ${a('start')} value="${+v.start||0}" style="width:6em"></label>`:''}</div>${parEdHTML(v,i)}</div>`}).join(''):'<p class="note" style="margin:0">まだありません。</p>'}
+    ${v.auto==='kill'?`<select ${a('target')} aria-label="敵">${P.enemies.map((e,j)=>`<option value="${j}"${+v.target===j?' selected':''}>${esc(e.name)}</option>`).join('')}</select>`:v.auto==='craftItem'?`<select ${a('target')} aria-label="作った物">${goodsList().map(g=>`<option value="${g.key}"${v.target===g.key?' selected':''}>${esc(g.name)}</option>`).join('')}</select>`:v.auto==='shopBuy'||v.auto==='shopSell'?`<select ${a('target')} aria-label="店">${(shopN.length?shopN:npcs).map(n=>`<option value="${n.id}"${String(v.target)===String(n.id)?' selected':''}>${esc(n.name)}</option>`).join('')}</select>`:v.auto==='talk'?`<select ${a('target')} aria-label="人物">${npcs.map(n=>`<option value="${n.id}"${String(v.target)===String(n.id)?' selected':''}>${esc(n.name)}</option>`).join('')}</select>`:!v.auto?`<label>最初の値<input type="number" ${a('start')} value="${+v.start||0}" style="width:6em"></label>`:''}</div>${parEdHTML(v,i)}</div>`};const none='<p class="note" style="margin:0">まだありません。</p>',vl=P.vars.map((v,i)=>[v,i]);
+  el.innerHTML=vl.filter(([v])=>!v.show).map(([v,i])=>card(v,i)).join('')||none;const pl=$('#parList');if(pl)pl.innerHTML=vl.filter(([v])=>v.show).map(([v,i])=>card(v,i)).join('')||none}
+const onVL=(ev,fn)=>{$('#varList').addEventListener(ev,fn);$('#parList').addEventListener(ev,fn)};
+$('#parAdd').onclick=()=>{P.vars=P.vars||[];P.vars.push({id:'vr'+Date.now().toString(36),name:'新しいパラメーター',auto:'',start:0,show:true,max:100});save();renderVars()};
 $('#varAdd').onclick=()=>{P.vars=P.vars||[];P.vars.push({id:'vr'+Date.now().toString(36),name:'新しい変数',auto:'',start:0});save();renderVars()};
-$('#varList').addEventListener('change',e=>{const t=e.target,d=t.dataset;if(!d.vr)return;const[i,f]=d.vr.split('|'),v=P.vars[+i];
+onVL('change',e=>{const t=e.target,d=t.dataset;if(!d.vr)return;const[i,f]=d.vr.split('|'),v=P.vars[+i];
   if(f==='auto'){v.auto=t.value;v.target=v.auto==='kill'?0:v.auto==='talk'?((P.maps[0].npcs[0]||{}).id||''):v.auto==='shopBuy'||v.auto==='shopSell'?((P.maps.flatMap(m=>m.npcs).find(n=>n.type==='shop')||P.maps[0].npcs[0]||{}).id||''):v.auto==='craftItem'?(((P.recipes||[])[0]||{}).out||'i0'):'';save();renderVars();return}
   if(f==='show'){v.show=t.checked;save();renderVars();return}if(f==='max'){v.max=Math.max(0,+t.value||0);save();return}
   v[f]=f==='start'?+t.value||0:f==='target'&&v.auto==='kill'?+t.value:t.value;save();if(f==='name')renderEvents()});
 $('#parTitle').addEventListener('input',e=>{P.parTitle=e.target.value.trim();save()});
-$('#varList').addEventListener('change',e=>{const d=e.target.dataset;if(!d.vst)return;const[i,j,f]=d.vst.split('|'),g=P.vars[+i].stages[+j];g[f]=f==='min'?+e.target.value||0:e.target.value;save()});
-$('#varList').addEventListener('click',e=>{const b=e.target.closest('[data-vstadd],[data-vstdel]');if(!b)return;if(b.dataset.vstadd!=null){const v=P.vars[+b.dataset.vstadd];v.stages=v.stages||[];v.stages.push({min:(v.stages.length?Math.max(...v.stages.map(g=>+g.min||0))+10:0),img:''})}else{const[i,j]=b.dataset.vstdel.split('|');P.vars[+i].stages.splice(+j,1)}save();renderVars()});
-$('#varList').addEventListener('click',e=>{const b=e.target.closest('[data-vrdel]');if(!b)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='本当に？';return}P.vars.splice(+b.dataset.vrdel,1);save();renderVars();renderEvents()});
+onVL('change',e=>{const d=e.target.dataset;if(!d.vst)return;const[i,j,f]=d.vst.split('|'),g=P.vars[+i].stages[+j];g[f]=f==='min'?+e.target.value||0:e.target.value;save()});
+onVL('click',e=>{const b=e.target.closest('[data-vstadd],[data-vstdel]');if(!b)return;if(b.dataset.vstadd!=null){const v=P.vars[+b.dataset.vstadd];v.stages=v.stages||[];v.stages.push({min:(v.stages.length?Math.max(...v.stages.map(g=>+g.min||0))+10:0),img:''})}else{const[i,j]=b.dataset.vstdel.split('|');P.vars[+i].stages.splice(+j,1)}save();renderVars()});
+onVL('click',e=>{const b=e.target.closest('[data-vrdel]');if(!b)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='本当に？';return}P.vars.splice(+b.dataset.vrdel,1);save();renderVars();renderEvents()});
 function fxEditorHTML(k,i,x){return`${(x.fx||[]).map((f,j)=>{const d=FXN[f.t]||FXT[0],a=fld=>`data-gfx="${k}|${i}|${j}|${fld}"`;
       return`<div class="row" style="gap:6px;align-items:center"><select ${a('t')} style="flex:1;min-width:10em">${FXT.map(o=>`<option value="${o[0]}"${o[0]===f.t?' selected':''}>${o[1]}</option>`).join('')}</select>
         ${d[3]==='state'?`<select ${a('s')}>${(P.states||[]).map(st=>`<option value="${esc(st.id)}"${f.s===st.id?' selected':''}>${esc(st.name)}</option>`).join('')}</select>`:d[3]==='elem'?`<select ${a('s')}>${(P.elems||[]).map(el=>`<option${f.s===el?' selected':''}>${esc(el)}</option>`).join('')}</select>`:''}
