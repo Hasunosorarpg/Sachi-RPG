@@ -1457,30 +1457,31 @@ function renderBoxes(){const n=selNpc;if(!n)return;
   for(const c of $$('#npcForm .boxes')){const f=c.dataset.field;boxArr(n,f);c.innerHTML=evListHTML('n~'+f,'')}}
 // ---- NPCの種類（増やすときはここに1つ足す）
 // label: 種類の名前 / msgLabel: 会話欄の見出し / fields: 種類ごとの設定項目 / talk: 話しかけたときの動き
+const USE_AFTER_T=['inn','clinic','smith','exchange','teach','shop','record','store','tavern'];
 const NPC_TYPES={
   talk:{label:'会話のみ',msgLabel:'会話',fields:[],talk:(n,pages)=>say(pages.some(hasAny)?pages:['……'],backToField)},
   battle:{label:'話しかけると戦闘',msgLabel:'戦闘前の会話',fields:['enemy','enemy2','enemy3','first','noFlee','bbgm','winFlag','afterMsgs','winStay','beatMsgs'],
     talk:(n,pages)=>{if((G.S.beat||[]).includes(n.id)){const b=(n.beatMsgs||[]).filter(hasAny);say(b.length?b:['……'],backToField);return} /* 試作版291：その場に残った負けたNPC */const e=P.enemies[+n.enemy]||P.enemies[0];if(!e){say(pages,backToField);return}G.evEndCmd=false;say(pages,()=>{if(G.evEndCmd){G.evEndCmd=false;return}closeAll();startBattle(e,n)})}},
-  inn:{label:'宿屋（お金を払って全快）',msgLabel:'あいさつ（なしでもよい）',fields:['price','wake','innfx','sys'],talk:(n,pages)=>inn(n,pages),
+  inn:{label:'宿屋（お金を払って全快）',msgLabel:'あいさつ（なしでもよい）',fields:['price','wake','innfx','sys','useAfter'],talk:(n,pages)=>inn(n,pages),
     texts:{ask:['値段の案内','一晩 {値段} {単位}です。\n泊まっていかれますか？'],poor:['お金が足りないとき','おや、お代が足りないようですね。'],
       rest:['泊まった後','ゆっくりと休んだ。\nHPとMPがすっかり回復した。'],bye:['泊まらないとき','またのお越しをお待ちしております。']}},
-  clinic:{label:'治療所（お金を払って状態異常を治す）',msgLabel:'あいさつ（なしでもよい）',fields:['rate','sys'],talk:(n,pages)=>clinic(n,pages),
+  clinic:{label:'治療所（お金を払って状態異常を治す）',msgLabel:'あいさつ（なしでもよい）',fields:['rate','sys','useAfter'],talk:(n,pages)=>clinic(n,pages),
     texts:{menu:['治すものを聞く','どこを診ましょうか？'],none:['治すものがないとき','どこも悪くないようですな。\nお大事に。'],poor:['お金が足りないとき','お代が足りないようですな。'],
       done:['治した後','{状態}を治しましたぞ。\nお大事に。'],bye:['帰るとき','お大事に。']}},
-  smith:{label:'鍛冶屋（強化石とお金で装備を鍛える）',msgLabel:'あいさつ（なしでもよい）',fields:['stone','smithGold','smithCut','sys'],talk:(n,pages)=>smith(n,pages),
+  smith:{label:'鍛冶屋（強化石とお金で装備を鍛える）',msgLabel:'あいさつ（なしでもよい）',fields:['stone','smithGold','smithCut','sys','useAfter'],talk:(n,pages)=>smith(n,pages),
     texts:{menu:['鍛える物を聞く','どれを鍛えようか？'],ask:['鍛える確認','{品物}を鍛えるなら\n{値段}{単位}と{集める物}{数}個だ。いいか？'],done:['鍛えた後','よし、仕上がったぞ！'],
       max:['上限のとき','そいつはもう、これ以上は鍛えられん。'],poor:['足りないとき','{集める物}かお金が足りないな。'],none:['鍛えられる物がないとき','鍛えられる物を持っていないようだな。'],
       evolve:['別の装備に変わったとき','な、なんと……！\n{品物}が生まれ変わったぞ！'],bye:['帰るとき','また来な。']}},
-  exchange:{label:'交換所（集めた品と景品を交換）',msgLabel:'あいさつ（なしでもよい）',fields:['coin','prizes','sys'],talk:(n,pages)=>exchange(n,pages),
+  exchange:{label:'交換所（集めた品と景品を交換）',msgLabel:'あいさつ（なしでもよい）',fields:['coin','prizes','sys','useAfter'],talk:(n,pages)=>exchange(n,pages),
     texts:{menu:['景品を聞く','{集める物}を {数} 枚お持ちですね。\nどれと交換しますか？'],ask:['交換の確認','{品物}は {値段} 枚です。\n交換しますか？'],
       done:['交換した後','さあ、どうぞ！'],poor:['足りないとき','{集める物}が足りないようですね。'],none:['景品がないとき','いまは交換できる景品がありません。'],
       have:['もう持っている武器のとき','それはもうお持ちですね。'],full:['99個持っているとき','それ以上は持ちきれませんね。'],bagfull:['持ち物がいっぱいのとき','おや、持ち物がいっぱいのようですね。'],
       bye:['帰るとき','また集めてきてくださいね。']}},
-  teach:{label:'道場・師匠（お金を払って調合のレシピや特技を教わる）',msgLabel:'あいさつ（なしでもよい）',fields:['lessons','masterFlag','teachCut','sys'],talk:(n,pages)=>teach(n,pages),
+  teach:{label:'道場・師匠（お金を払って調合のレシピや特技を教わる）',msgLabel:'あいさつ（なしでもよい）',fields:['lessons','masterFlag','teachCut','sys','useAfter'],talk:(n,pages)=>teach(n,pages),
     texts:{menu:['教えるものを聞く','何を学びたい？'],ask:['教える確認','{名前}を {値段} で教えよう。\n学ぶか？'],learned:['教えた後','{名前}を身につけた！'],poor:['お金が足りないとき','金が足りないようだな。'],
       have:['もう覚えているとき','それはもう教えたはずだ。'],needLv:['調合の腕が足りないとき','まだ腕が足りないな。\n（{調合}レベル{レベル}が必要）'],notYet:['条件が足りないとき','それはまだ教えられない。'],
       empty:['教えるものがないとき','今は教えられることはないな。'],master:['全部教えたとき（免許皆伝）','もう教えることは何もない。\n免許皆伝だ！'],bye:['帰るとき','また来るといい。']}},
-  shop:{label:'店（品物の売り買い）',msgLabel:'あいさつ（なしでもよい）',fields:['goods','noSell','noBuy','sellRate','sellVar','sys'],talk:(n,pages)=>shop(n,pages),
+  shop:{label:'店（品物の売り買い）',msgLabel:'あいさつ（なしでもよい）',fields:['goods','noSell','noBuy','sellRate','sellVar','sys','useAfter'],talk:(n,pages)=>shop(n,pages),
     texts:{menu:['用件を聞く','ご用件は？'],buyList:['買う品物を聞く','どれになさいますか？'],buyAsk:['買う確認','{品物}は {値段} です。\n買いますか？'],
       bought:['買った後','毎度ありがとうございます！'],poor:['お金が足りないとき','おや、お金が足りないようですね。'],have:['もう持っている武器のとき','それはもうお持ちですね。'],
       full:['99個持っているとき','それ以上は持ちきれませんね。'],bagfull:['持ち物がいっぱいのとき','おや、持ち物がいっぱいのようですね。'],empty:['売り物がないとき','あいにく、いまは売り物がありません。'],
@@ -1489,18 +1490,18 @@ const NPC_TYPES={
   event:{label:'イベント（スチルと会話）',msgLabel:'イベントが起きないときの会話',fields:['event','afterMsgs'],
     talk:(n,pages)=>{const ev=(P.events||[]).find(e=>e.id===n.event),done=ev&&ev.once&&G.S.done.includes(ev.id);
       if(ev&&!done&&condOK(ev.cond)){runEvent(ev);return}const a=(n.afterMsgs||[]).filter(hasAny);if(done&&a.length){say(a,backToField);return}say(pages.some(hasAny)?pages:['……'],backToField)}},
-  record:{label:'記録所（経験値の案内とセーブ）',msgLabel:'あいさつ（なしでもよい）',fields:['sys'],talk:(n,pages)=>record(n,pages),sysLabel:'記録係のせりふ',vars:'{名前}・{経験値}',
+  record:{label:'記録所（経験値の案内とセーブ）',msgLabel:'あいさつ（なしでもよい）',fields:['sys','useAfter'],talk:(n,pages)=>record(n,pages),sysLabel:'記録係のせりふ',vars:'{名前}・{経験値}',
     texts:{exp:['次のレベルの案内','{名前}どのが次のレベルになるには、\nあと {経験値} の経験が要りますな。'],max:['最高レベルのとき','もはや、お教えすることはありません。'],
       ask:['記録するか聞く','旅の記録を残していかれますか？'],slot:['記録帳を選ばせる','どの記録帳に書きましょう？'],
       over:['上書きの確認','この記録帳には前の記録があります。\n書き換えてよろしいですか？'],done:['記録した後','確かに記録いたしました。'],quit:['タイトルに戻るか聞く','旅をここで中断して、\nタイトルに戻られますか？'],bye:['帰るとき','道中、お気をつけて。']}},
-  store:{label:'倉庫（持ち物を預かる）',msgLabel:'あいさつ（なしでもよい）',fields:['sys'],talk:(n,pages)=>storage(n,pages),sysLabel:'倉庫番のせりふ',vars:'{品物}・{名前}',
+  store:{label:'倉庫（持ち物を預かる）',msgLabel:'あいさつ（なしでもよい）',fields:['sys','useAfter'],talk:(n,pages)=>storage(n,pages),sysLabel:'倉庫番のせりふ',vars:'{品物}・{名前}',
     texts:{menu:['用件を聞く','預けるかね？ 引き出すかね？'],depList:['預ける物を聞く','何を預けるのじゃ？'],depNum:['預ける数を聞く','{品物}をいくつ預ける？'],
       deposited:['預かった後','{品物}、確かに預かったぞ。'],depNone:['預ける物がないとき','預けられる物は持っておらんようじゃな。'],
       wdList:['引き出す物を聞く','どれを返そうかの？'],wdNum:['引き出す数を聞く','{品物}をいくつ持っていく？'],returned:['返した後','{品物}を返したぞ。'],
       wdNone:['何も預けていないとき','まだ何も預かっておらんよ。'],have:['同じ武器を持っているとき','同じ物をもう持っておるようじゃな。'],
       full:['持ちきれないとき','それ以上は持ちきれんじゃろう。'],bye:['帰るとき','またいつでも来るがよい。']}},
   // 試作版261：酒場（ルイーダの酒場型）。一度仲間になった人を預けたり、連れ出したりする。連れて歩けるのは今まで通り主人公を入れて4人
-  tavern:{label:'酒場（仲間を預ける・連れていく）',msgLabel:'あいさつ（なしでもよい）',fields:['tvShow','sys'],talk:(n,pages)=>tavern(n,pages),sysLabel:'酒場の主人のせりふ',vars:'{名前}・{仲間}',
+  tavern:{label:'酒場（仲間を預ける・連れていく）',msgLabel:'あいさつ（なしでもよい）',fields:['tvShow','sys','useAfter'],talk:(n,pages)=>tavern(n,pages),sysLabel:'酒場の主人のせりふ',vars:'{名前}・{仲間}',
     texts:{menu:['用件を聞く','ここは旅の仲間が集う酒場よ。\n何の用かしら？'],pickList:['連れていく仲間を聞く','誰を連れていく？'],picked:['連れていった後','{仲間}が仲間に加わった！'],
       leaveList:['預ける仲間を聞く','誰をここで待たせる？'],left:['預けた後','{仲間}はここで待っているわね。'],none:['待っている仲間がいないとき','今は誰も待っていないわ。'],
       alone:['預ける仲間がいないとき','あなたひとりじゃない。'],full:['連れていけないとき','これ以上は連れていけないわ。誰かをここで待たせてからね。'],bye:['帰るとき','また寄ってちょうだい。']}},
@@ -1550,6 +1551,7 @@ const NPC_FIELDS={
   winFlag:{init:'',html:n=>`<label>勝ったらONにするフラグ<select data-nf="winFlag" data-str="1">${flagOpts(n.winFlag||'','なし')}</select></label>`},
   winStay:{init:'',html:n=>`<label>勝ったあと<select data-nf="winStay" data-str="1">${[['','すぐ消える'],['after','勝った後の会話のあとに消える'],['stay','その場に残る（もう戦わない）']].map(([v,l])=>`<option value="${v}"${(n.winStay||'')===v?' selected':''}>${l}</option>`).join('')}</select></label>`},
   beatMsgs:{init:[],html:n=>n.winStay==='stay'?`<div><span class="blabel">倒したあとに話しかけたときの会話</span><div class="boxes" data-field="beatMsgs"></div>${boxAddRow('beatMsgs')}</div>`:''},
+  useAfter:{init:[],html:n=>`<div><span class="blabel">使い終わったあとの会話・命令（なしでもよい。「やめる」で出たときも流れます）</span><div class="boxes" data-field="useAfter"></div>${boxAddRow('useAfter')}</div>`},
   afterMsgs:{init:[],html:n=>`<div><span class="blabel">${n.type==='event'?'イベントの後の会話（「一度だけ」のとき2回目から）':'勝った後の会話（なしでもよい）'}</span><div class="boxes" data-field="afterMsgs"></div>${boxAddRow('afterMsgs')}</div>`},
   event:{init:'',html:n=>`<label>起こすイベント<select data-nf="event" data-str="1"><option value="">（選ぶ）</option>${(P.events||[]).map(e=>`<option value="${esc(e.id)}"${n.event===e.id?' selected':''}>${esc(e.name)}</option>`).join('')}</select></label>`},
   rate:{init:100,html:n=>`<label>治療代の倍率（%）<input type="number" min="0" data-nf="rate" value="${n.rate==null?100:+n.rate}"></label><p class="note" style="margin:0">治療代は状態異常タブの「治療代」×この倍率です。</p>`},
@@ -3471,7 +3473,9 @@ function fieldMenu(){restoreHero();G.mode='menu';const FIELD=KO()?FIELD_KO:FIELD
   menu($('#menu'),FL.map(t=>({t})),i=>{if(i===9){craftMenu('',()=>fieldMenu());return}
     if(i===0){closeAll();talk()}else if(i===1)pickActor(a=>{G.S=a;status()});else if(i===2)items(false);else if(i===3)pickActor(a=>{G.S=a;skillsField()},null,{alive:true});else if(i===4)pickActor(a=>{G.S=a;equip()});else if(i===5){closeAll();search()}else if(i===6)diaryMenu();else if(i===7)titleMenu();else if(i===8)orderMenu()},
     ()=>{pop();G.mode='walk'})}
-function backToField(){restoreHero();if(G.S&&!G.E)playBgm(sceneBgm());$('#screen').classList.remove('shopv','nomsg','stor');closeAll();hud();G.spkN=null}
+function backToField(){restoreHero();if(G.S&&!G.E)playBgm(sceneBgm());$('#screen').classList.remove('shopv','nomsg','stor');closeAll();hud();G.spkN=null;
+  // 試作版377：店などを使い終わったあとの会話・命令（useAfter）。いちど流したら消す
+  const ua=G.useAfter;G.useAfter=null;if(ua&&G.S&&!G.E)say(ua,backToField)}
 const RT_A={U:'↑',D:'↓',L:'←',R:'→',W:'休',u:'⇧',d:'⇩',l:'⇦',r:'⇨'};
 function npcTrigUI(n){$('#nChaseRow').hidden=!['chase','flee','route'].includes(n.move);$('#nSeeL').hidden=n.move==='route';$('#nRouteRow').hidden=n.move!=='route';if(n.move==='route'){$('#nRouteTxt').textContent=[...(n.route||'')].map(c=>RT_A[c]||'').join('')||'（まだありません）';$('#nRouteLoop').checked=n.rloop!==false}$('#nRangeL').hidden=(n.trig||'talk')!=='near';$('#nTrigNote').hidden=(n.trig||'talk')==='talk'}
 function npcTalkAt(x,y){const ok=n=>!n.prop&&(npcCovers(n,x,y)||(n.mv&&n.mv.tx===x&&n.mv.ty===y));return G.npcs.find(n=>!n.floor&&ok(n))||G.npcs.find(n=>n.floor&&ok(n))}
@@ -3486,11 +3490,12 @@ function talkTo(n){const S=G.S;if(n&&n.guest){if(!n.mv&&!n.fixDir)n.dir=[3,2,1,0
   const doneKey=v=>`np:${n.id}:${v.id}`;
   cntOf().talk[n.id]=(+cntOf().talk[n.id]||0)+1;
   const v=(n.variants||[]).find(v=>v.cond&&condVal(v.cond)&&condOK(v.cond)&&!(v.once&&G.S.done.includes(doneKey(v))));
-  if(!v){(NPC_TYPES[n.type]||NPC_TYPES.talk).talk(n,n.msgs||[]);return}
+  G.useAfter=null;const ua=t=>{if(USE_AFTER_T.includes(t.type)&&(t.useAfter||[]).some(hasAny))G.useAfter=t.useAfter};
+  if(!v){ua(n);(NPC_TYPES[n.type]||NPC_TYPES.talk).talk(n,n.msgs||[]);return}
   if(v.once)G.S.done.push(doneKey(v));
   // パターンの種類と設定で、そのときだけのNPCとして動かす（名前・見た目・位置は本体のまま）
   const {id:_vid,cond:_c,once:_o,msgs:_m,...vf}=v,eff=Object.assign(Object.create(null),n,vf,{type:v.type||'talk',variant:v.id});
-  (NPC_TYPES[eff.type]||NPC_TYPES.talk).talk(eff,v.msgs||[])}
+  ua(eff);(NPC_TYPES[eff.type]||NPC_TYPES.talk).talk(eff,v.msgs||[])}
 // 窓に収まらないときは文字を少しずつ小さくする（端末の文字サイズ設定が大きい場合など）
 function fitText(el,noV){el.style.fontSize='';let fs=parseFloat(getComputedStyle(el).fontSize),n=0;
   const over=()=>el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1||(!noV&&[...el.querySelectorAll('.v')].some(v=>v.scrollWidth>v.clientWidth+1));
