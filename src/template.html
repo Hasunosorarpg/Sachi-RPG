@@ -3641,9 +3641,9 @@ function items(inBattle,start=0){const S=G.S;
         {const it=keyObj(k);if(!useOK(it)){say([J('ここでは使えない。','여기서는 쓸 수 없다.')],again);return}
           if(it.uev){const ev=(P.events||[]).find(e=>e.id===it.uev);if(ev){if(!it.ukeep)take(k,1);closeAll();say([J(`${name}を使った。`,`${ku(name)} 사용했다.`)],()=>runEvent(ev,backToField));return}}
           if(+it.kind===11){const camp=W=>{take(k,1);closeAll();G.mode='menu';const f=$('#fade');f.classList.add('on');const pc=Math.max(1,Math.min(100,+it.tpct||100)),sp=atSpot(it)&&!(it.umaps||[]).includes(G.S.map)||atSpot(it)&&!!(it.rstill2||it.rbgm2),RL={restStill:(sp&&it.rstill2)||it.rstill||'',restBgm:(sp&&it.rbgm2)||it.rbgm||''};
-            const fin=()=>{if(W&&dayOn()){G.S.tod=Math.round((TOD_START[W]??0)*dayLen());G.tintFade=null;refreshNpcs();addDay(1)}for(const a of partyActors()){if(a.hp<=0)continue;a.hp=Math.min(a.maxhp,a.hp+Math.ceil(a.maxhp*pc/100));a.mp=Math.min(a.maxmp,a.mp+Math.ceil(a.maxmp*pc/100))}hud();f.classList.remove('on');setTimeout(()=>{f.innerHTML=''},600);
+            const fin=()=>{if(W&&dayOn())addDay(1);for(const a of partyActors()){if(a.hp<=0)continue;a.hp=Math.min(a.maxhp,a.hp+Math.ceil(a.maxhp*pc/100));a.mp=Math.min(a.maxmp,a.mp+Math.ceil(a.maxmp*pc/100))}hud();f.classList.remove('on');setTimeout(()=>{f.innerHTML=''},600);
               setTimeout(()=>say([{text:J(`${name}で休んだ。\n${pc>=100?'みんな元気になった！':'少し疲れがとれた。'}`,`${name}에서 쉬었다.\n${pc>=100?'모두 기운을 되찾았다!':'피로가 조금 풀렸다.'}`),se:'heal'}],backToField),450)};
-            if(RL.restBgm||RL.restStill)innShow(RL,f,fin);else{sfx('inn');setTimeout(fin,1100)}};const cw=campWake(it);if(cw==='ask'&&dayOn()){closeAll();wakeAsk(camp,again);return}camp(cw==='ask'?'morning':cw);return}}
+            if(W&&dayOn()){G.S.tod=Math.round((TOD_START[W]??0)*dayLen());G.tintFade=null;refreshNpcs()}if(RL.restBgm||RL.restStill)innShow(RL,f,fin);else{sfx('inn');setTimeout(()=>{playBgm(sceneBgm());fin()},1100)}};const cw=campWake(it);if(cw==='ask'&&dayOn()){closeAll();wakeAsk(camp,again);return}camp(cw==='ask'?'morning':cw);return}}
         if(!+keyObj(k).kind){say([J(`${name}を使ってみた。\nしかし、何も起こらなかった。`,`${ku(name)} 사용해 보았다.\n그러나 아무 일도 일어나지 않았다.`)],again);return}
         if(+keyObj(k).kind===6){showMapItem(keyObj(k));return}
         if(+keyObj(k).kind===9){const it=keyObj(k);if(!returnOK()){say([{text:J('ここでは使えないようだ……。','여기서는 사용할 수 없는 것 같다…….'),se:'buzzer'}],backToField);return}take(k,1);doReturn(J(`${S.name}は${it.name}を使った！`,`${ke(S.name)} ${ku(it.name)} 사용했다!`),it.cut?{cut:it.cut,cside:it.cside||'l',csz:it.csz||''}:null);return}
@@ -3914,9 +3914,9 @@ function inn(n,pages){const S=G.S,price=+n.price||0,el=$('#hud');
       if(S.gold<price){say([{text:sysText(n,'poor'),se:'buzzer'}],backToField);return}
       const sleep=wake=>{S.gold-=price;gold();closeAll();gold();G.mode='menu';
       const f=$('#fade');f.classList.add('on');const L=liveNpc(n);
-      const fin=()=>{if(dayOn()){G.S.tod=Math.round((TOD_START[wake]??0)*dayLen());G.tintFade=null;refreshNpcs()}addDay(1);for(const a of partyActors()){if(a.hp<=0&&(a.st||[]).includes('faint'))continue;a.hp=a.maxhp;a.mp=a.maxmp;a.st=(a.st||[]).filter(id=>(stateOf(id)||{}).innNo)}{const c=cntOf();c.inn=(+c.inn||0)+1}hud();f.classList.remove('on');
+      const fin=()=>{addDay(1);for(const a of partyActors()){if(a.hp<=0&&(a.st||[]).includes('faint'))continue;a.hp=a.maxhp;a.mp=a.maxmp;a.st=(a.st||[]).filter(id=>(stateOf(id)||{}).innNo)}{const c=cntOf();c.inn=(+c.inn||0)+1}hud();f.classList.remove('on');
         setTimeout(()=>{f.innerHTML=''},600);setTimeout(()=>say([sysText(n,'rest'),...checkTitles([])],backToField),450)};
-      if(L.restBgm||L.restStill)innShow(L,f,fin);else{sfx('inn');setTimeout(fin,900)}};
+      if(dayOn()){G.S.tod=Math.round((TOD_START[wake]??0)*dayLen());G.tintFade=null;refreshNpcs()}if(L.restBgm||L.restStill)innShow(L,f,fin);else{sfx('inn');setTimeout(()=>{playBgm(sceneBgm());fin()},900)}};
       if(dayOn()&&n.wake==='ask'){closeAll();gold();wakeAsk(sleep,()=>say([sysText(n,'bye')],backToField));return}
       sleep(TOD_START[n.wake]!=null?n.wake:'morning')},
       ()=>say([sysText(n,'bye')],backToField))};
