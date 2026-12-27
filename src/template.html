@@ -1231,17 +1231,19 @@ function midiPlay(song,loop,vol){const c=audio();if(!c)return;midiStop();const m
 const midiSongs={};
 function midiOf(t){if(midiSongs[t.id])return midiSongs[t.id];const src=asset(t.asset);if(!src)return null;try{const bin=atob(src.split(',')[1]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return midiSongs[t.id]=parseMidi(u)}catch(e){return null}}
 // ---- BGM：P.bgms=[{id,name,asset,size}]、P.bgm={title,battle,boss,win}、マップごとは map.bgm
-const BGM_EL=new Audio();BGM_EL.loop=true;let BGM_NOW='',bgmFade=0,bgmUrls={};
+const BGM_EL=new Audio();BGM_EL.loop=true;let BGM_NOW='',bgmFade=0,bgmUrls={},BGM_EL_ID='',bgmSeq=0;
 async function bgmUrl(id){if(bgmUrls[id])return bgmUrls[id];const t=(P.bgms||[]).find(b=>b.id===id),src=t&&await assetGet(t.asset);if(!src)return null;if(!bgmUrls[id]){try{const[h,b64]=src.split(','),mt=(h.match(/data:([^;]+)/)||[])[1]||'audio/mpeg',bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);bgmUrls[id]=URL.createObjectURL(new Blob([u],{type:mt}))}catch(e){return src}}return bgmUrls[id]}
 const bgmVol=()=>seMuted?0:Math.max(0,Math.min(100,P.bgmVol??60))/100;
 // 曲を切り替える（同じ曲なら続けて流す）。once=1回だけ（勝利）
-function playBgm(id,once){if((id||'')===BGM_NOW&&!once&&(!BGM_EL.paused||MIDI.timer))return;BGM_NOW=id||'';clearInterval(bgmFade);
+function playBgm(id,once){if((id||'')===BGM_NOW&&!once&&(!BGM_EL.paused||MIDI.timer))return;BGM_NOW=id||'';clearInterval(bgmFade);const seq=++bgmSeq;
   if(MIDI.timer)midiStop();
   const trk=(P.bgms||[]).find(b=>b.id===id);
   if(trk&&trk.midi){if(!BGM_EL.paused)BGM_EL.pause();const song=midiOf(trk);if(song)midiPlay(song,!once,bgmVol());return}
-  const start=async()=>{const u=id&&await bgmUrl(id);if((id||'')!==BGM_NOW)return;if(!u){BGM_EL.pause();return}BGM_EL.src=u;BGM_EL.loop=!once;BGM_EL.currentTime=0;BGM_EL.volume=0;const p=BGM_EL.play();if(p&&p.catch)p.catch(()=>{});
-    const v=bgmVol();bgmFade=setInterval(()=>{BGM_EL.volume=Math.min(v,BGM_EL.volume+v/8+.001);if(BGM_EL.volume>=v)clearInterval(bgmFade)},40)};
-  if(!BGM_EL.paused&&BGM_EL.volume>0){const v0=BGM_EL.volume;bgmFade=setInterval(()=>{BGM_EL.volume=Math.max(0,BGM_EL.volume-v0/6);if(BGM_EL.volume<=0){clearInterval(bgmFade);start()}},40)}else start()}
+  const fadeIn=()=>{const v=bgmVol();bgmFade=setInterval(()=>{if(seq!==bgmSeq){return}BGM_EL.volume=Math.min(v,BGM_EL.volume+v/8+.001);if(BGM_EL.volume>=v)clearInterval(bgmFade)},40)};
+  // 試作版372：いま鳴らしかけの曲と同じなら、最初からやり直さずに音量だけ戻す（切り替えが重なったときに前の曲が頭から流れ直すのを防ぐ）
+  if(id&&!once&&id===BGM_EL_ID&&BGM_EL.loop){if(BGM_EL.paused){const p=BGM_EL.play();if(p&&p.catch)p.catch(()=>{})}fadeIn();return}
+  const start=async()=>{const u=id&&await bgmUrl(id);if(seq!==bgmSeq)return;if(!u){BGM_EL.pause();BGM_EL_ID='';return}BGM_EL.src=u;BGM_EL_ID=id;BGM_EL.loop=!once;BGM_EL.currentTime=0;BGM_EL.volume=0;const p=BGM_EL.play();if(p&&p.catch)p.catch(()=>{});fadeIn()};
+  if(!BGM_EL.paused&&BGM_EL.volume>0){const v0=BGM_EL.volume;bgmFade=setInterval(()=>{if(seq!==bgmSeq)return;BGM_EL.volume=Math.max(0,BGM_EL.volume-v0/6);if(BGM_EL.volume<=0){clearInterval(bgmFade);BGM_EL.pause();start()}},40)}else{if(!BGM_EL.paused)BGM_EL.pause();start()}}
 function stopBgm(){playBgm('')}
 // 今の場面に合う曲（イベントで変えた曲があればそれ）
 function sceneBgm(){if(!G.S)return (P.bgm||{}).title||'';if(G.bgmOverride!=null)return G.bgmOverride;{const rv=G.S.ride&&(P.vehicles||[]).find(v=>v.id===G.S.ride);if(rv&&rv.bgm)return rv.bgm}const m=mapById(G.S.map);if(!m)return'';const a=(m.bgmAlt||[]).find(x=>x&&x.cond&&condOK(x.cond));return a?(a.bgm||''):(m.bgm||'')}
