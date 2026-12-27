@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 379）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 380）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -333,3 +333,4 @@
 - v377: NPC_FIELDS.useAfter（ページの並び。あいさつと同じ編集部品）を USE_AFTER_T の種類に追加。talkTo で G.useAfter に入れ、backToField が呼ばれたとき（＝店などを出てフィールドに戻るとき）に一度だけ say(useAfter, backToField) で流す。条件つきの会話（variant）のときは variant 側の useAfter を使う。ユーザー要望。
 - v378: runEvent の finish は backToField() を呼んでから after() を呼ぶ。あいさつにスチルなどがあると say→runEvent になり、店などに入る前のこの backToField で useAfter が先に使われて消えていた。after があるときは backToField(true) にして useAfter を残す。
 - v379: renderVariants は、パターンの欄の data-field などを v:i:名前 に書き換える。その対象が afterMsgs|beatMsgs だけで useAfter が漏れていたため、パターンの欄で入れた内容が NPC 本体の n.useAfter に入っていた（ユーザー報告）。新しく会話の欄を足すときは、この正規表現にも足すこと。
+- v380: VAR_AUTO に shopBuy/shopSell（target＝店のNPC id）・buyAll/sellAll を追加。S.cnt.shopB/shopS[id] と buyAll/sellAll に、shopCount(n,buy,額) で足す（店の買う・売る〈個数あり・なし〉の3か所）。前からある店の sellVar（売った額を手動の変数に足す）はそのまま。町・店の発展イベント用のユーザー要望。ほかの変数の希望はこれから聞く。
