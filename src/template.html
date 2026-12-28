@@ -1929,7 +1929,7 @@ function renderRec(k,el){if(!el)return;const L=P[k];if(k==='items'&&iCat&&!itemC
     ${k==='items'&&+x.kind===8?`<fieldset style="grid-template-columns:1fr"><legend>料理の効果</legend>${fxEditorHTML(k,i,x)}<p class="note" style="margin:0">食べた人に、「効き目の歩数」だけ歩くあいだ効果が続きます（戦闘やメニューでは減りません）。満腹のルール：料理の効果は1人に1つだけで、別の料理を食べると前の効果は消えます。「数値」を入れると、食べたときにHPもその分回復します。</p></fieldset>`:''}
     ${['weapons','armors','accs','outfits'].includes(k)&&!fixed?`<fieldset style="grid-template-columns:1fr"><legend>特殊効果</legend>${(x.fx||[]).map((f,j)=>{const d=FXN[f.t]||FXT[0],a=fld=>`data-gfx="${k}|${i}|${j}|${fld}"`;
       return`<div class="row" style="gap:6px;align-items:center"><select ${a('t')} style="flex:1;min-width:10em">${FXT.map(o=>`<option value="${o[0]}"${o[0]===f.t?' selected':''}>${o[1]}</option>`).join('')}</select>
-        ${d[3]==='state'?`<select ${a('s')}>${(P.states||[]).map(st=>`<option value="${esc(st.id)}"${f.s===st.id?' selected':''}>${esc(st.name)}</option>`).join('')}</select>`:d[3]==='elem'?`<select ${a('s')}>${(P.elems||[]).map(el=>`<option${f.s===el?' selected':''}>${esc(el)}</option>`).join('')}</select>`:''}
+        ${d[3]==='state'||d[3]==='stateall'?`<select ${a('s')}>${d[3]==='stateall'?`<option value="*"${f.s==='*'?' selected':''}>すべての状態異常</option>`:''}${(P.states||[]).map(st=>`<option value="${esc(st.id)}"${f.s===st.id?' selected':''}>${esc(st.name)}</option>`).join('')}</select>`:d[3]==='elem'?`<select ${a('s')}>${(P.elems||[]).map(el=>`<option${f.s===el?' selected':''}>${esc(el)}</option>`).join('')}</select>`:''}
         ${d[2]===0?'':`<input type="number" ${a('v')} value="${+f.v||0}" style="width:5.5em" aria-label="数値">`}<button data-gfxdel="${k}|${i}|${j}" aria-label="この効果を消す" style="min-height:36px">×</button></div>`}).join('')}
       <div class="row"><button data-gfxadd="${k}|${i}">効果を追加</button></div>
       <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-gcurse="${k}|${i}"${x.cursed?' checked':''}>呪われている（装備すると外せない。道具の「呪いを解く」で外れる）</label>
@@ -1942,7 +1942,7 @@ $('#data').addEventListener('change',e=>{const t=e.target;if(t.dataset.recsel){R
     const pv=t.closest('.enf')&&t.closest('.enf').querySelector('.recpv');if(pv&&['name','price','mp','desc'].includes(t.dataset.f)){const x=P[k][+t.dataset.i];pv.innerHTML=`<div class="r"><span>${esc(x.name)}</span><b>${k==='skills'?'MP '+(+x.mp||0):(+x.price||0)+esc(curU())}</b></div>${x.desc?`<div class="d">${esc(x.desc)}</div>`:''}`}}});
 $('#data').addEventListener('change',e=>{const t=e.target,d=t.dataset;
   if(d.gfx){const[k,i,j,f]=d.gfx.split('|'),x=P[k][+i],e2=x&&(x.fx||[])[+j];if(!e2)return;
-    if(f==='t'){e2.t=t.value;const df=FXN[t.value];delete e2.s;if(df[3]==='state')e2.s=((P.states||[])[0]||{}).id||'';if(df[3]==='elem')e2.s=(P.elems||[])[0]||'';if(df[2]===0)delete e2.v;else if(e2.v==null)e2.v=10;save();if(k==='titles')renderTitles();else renderRec(k,$(REC_EL[k]));return}
+    if(f==='t'){e2.t=t.value;const df=FXN[t.value];delete e2.s;if(df[3]==='state')e2.s=((P.states||[])[0]||{}).id||'';else if(FXN[e2.t]&&FXN[e2.t][3]==='stateall')e2.s='*';if(df[3]==='elem')e2.s=(P.elems||[])[0]||'';if(df[2]===0)delete e2.v;else if(e2.v==null)e2.v=10;save();if(k==='titles')renderTitles();else renderRec(k,$(REC_EL[k]));return}
     if(f==='s')e2.s=t.value;else e2.v=+t.value||0;save()}
   else if(d.gcurse){const[k,i]=d.gcurse.split('|');P[k][+i].cursed=t.checked;save()}});
 $('#data').addEventListener('click',e=>{const b=e.target.closest('[data-gfxadd],[data-gfxdel]');if(!b)return;
@@ -2697,7 +2697,7 @@ onVL('click',e=>{const b=e.target.closest('[data-vstadd],[data-vstdel]');if(!b)r
 onVL('click',e=>{const b=e.target.closest('[data-vrdel]');if(!b)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='本当に？';return}P.vars.splice(+b.dataset.vrdel,1);save();renderVars();renderEvents()});
 function fxEditorHTML(k,i,x){return`${(x.fx||[]).map((f,j)=>{const d=FXN[f.t]||FXT[0],a=fld=>`data-gfx="${k}|${i}|${j}|${fld}"`;
       return`<div class="row" style="gap:6px;align-items:center"><select ${a('t')} style="flex:1;min-width:10em">${FXT.map(o=>`<option value="${o[0]}"${o[0]===f.t?' selected':''}>${o[1]}</option>`).join('')}</select>
-        ${d[3]==='state'?`<select ${a('s')}>${(P.states||[]).map(st=>`<option value="${esc(st.id)}"${f.s===st.id?' selected':''}>${esc(st.name)}</option>`).join('')}</select>`:d[3]==='elem'?`<select ${a('s')}>${(P.elems||[]).map(el=>`<option${f.s===el?' selected':''}>${esc(el)}</option>`).join('')}</select>`:''}
+        ${d[3]==='state'||d[3]==='stateall'?`<select ${a('s')}>${d[3]==='stateall'?`<option value="*"${f.s==='*'?' selected':''}>すべての状態異常</option>`:''}${(P.states||[]).map(st=>`<option value="${esc(st.id)}"${f.s===st.id?' selected':''}>${esc(st.name)}</option>`).join('')}</select>`:d[3]==='elem'?`<select ${a('s')}>${(P.elems||[]).map(el=>`<option${f.s===el?' selected':''}>${esc(el)}</option>`).join('')}</select>`:''}
         ${d[2]===0?'':`<input type="number" ${a('v')} value="${+f.v||0}" style="width:5.5em" aria-label="数値">`}<button data-gfxdel="${k}|${i}|${j}" aria-label="この効果を消す" style="min-height:36px">×</button></div>`}).join('')}<div class="row"><button data-gfxadd="${k}|${i}">効果を追加</button></div>`}
 // 試作版258：仲間タブは上の名前ボタンで1人だけを出す（alSel）
 let alSel=0;
@@ -3338,16 +3338,16 @@ function pj(w,a,b){const c=String(w==null?'':w).trim().slice(-1),k=c.charCodeAt(
   if(k>=0xAC00&&k<=0xD7A3){const t=(k-0xAC00)%28;f=ro?(t!==0&&t!==8):t!==0}else if(/[0-9]/.test(c))f=ro?'036'.includes(c):'013678'.includes(c);
   return f==null?(ro?'(으)로':a+'('+b+')'):f?a:b}
 const ke=w=>w+pj(w,'은','는'),ki=w=>w+pj(w,'이','가'),ku=w=>w+pj(w,'을','를'),kr=w=>w+pj(w,'으로','로');
-const FXT_KO={pre:'선제공격 확률',noamb:'기습당하지 않음',flee:'도주 성공률',rare:'희귀 몬스터 출현율',enc:'적 조우율',crit:'회심의 일격 확률',double:'연속 공격 확률',drain:'피해 흡수',astate:'상태 이상 부여',elemup:'속성 위력',mpsave:'특기 MP 소비',desperate:'빈사 시 공격력',evade:'회피율',reflect:'피해 반사',guts:'근성',str:'힘',vit:'내구',spd:'민첩',mag:'마력',maxhp:'최대HP',maxmp:'최대MP',regen:'매 턴 HP 회복',regenmp:'매 턴 MP 회복',walk:'걸을 때마다 HP 회복',stat:'능력치',gold:'돈 획득',exp:'경험치 획득',drop:'드롭 확률',craft:'조합 성공률'};
+const FXT_KO={stres:'상태 이상 내성',pre:'선제공격 확률',noamb:'기습당하지 않음',flee:'도주 성공률',rare:'희귀 몬스터 출현율',enc:'적 조우율',crit:'회심의 일격 확률',double:'연속 공격 확률',drain:'피해 흡수',astate:'상태 이상 부여',elemup:'속성 위력',mpsave:'특기 MP 소비',desperate:'빈사 시 공격력',evade:'회피율',reflect:'피해 반사',guts:'근성',str:'힘',vit:'내구',spd:'민첩',mag:'마력',maxhp:'최대HP',maxmp:'최대MP',regen:'매 턴 HP 회복',regenmp:'매 턴 MP 회복',walk:'걸을 때마다 HP 회복',stat:'능력치',gold:'돈 획득',exp:'경험치 획득',drop:'드롭 확률',craft:'조합 성공률'};
 const FXT=[['pre','先制攻撃の確率 +%'],['noamb','奇襲されない',0],['flee','逃走の成功率 +%（100で必ず）'],['rare','レアモンスターの出現率 +%（100で2倍）'],['enc','敵と出会う確率 ±%（−50で半分、＋100で2倍）'],
   ['crit','会心の一撃の確率 +%'],['double','連続攻撃の確率 %'],['drain','与えた傷を吸収 %'],['astate','攻撃に状態異常をのせる 確率%',1,'state'],['elemup','属性の威力 +%',1,'elem'],
-  ['mpsave','特技のMP消費 −%'],['desperate','瀕死のとき攻撃力 +%'],['evade','敵の攻撃をかわす確率 %'],['reflect','受けた傷を跳ね返す %'],['guts','根性（戦闘ごとに1回、HP1で耐える）',0],
+  ['mpsave','特技のMP消費 −%'],['desperate','瀕死のとき攻撃力 +%'],['evade','敵の攻撃をかわす確率 %'],['reflect','受けた傷を跳ね返す %'],['guts','根性（戦闘ごとに1回、HP1で耐える）',0],['stres','状態異常の耐性 %（100でかからない）',1,'stateall'],
   ['str','力 ＋'],['vit','耐久 ＋'],['spd','速さ ＋'],['mag','魔力 ＋'],['maxhp','最大HP ＋'],['maxmp','最大MP ＋'],['regen','毎ターンHP回復'],['regenmp','毎ターンMP回復'],['walk','歩くたびにHP回復'],['stat','能力値 ±%'],['gold','お金の獲得 ±%'],['exp','経験値の獲得 ±%'],['drop','落とし物の確率 +%'],['craft','調合の成功率 +%']];
 const FXN=Object.fromEntries(FXT.map(x=>[x[0],x]));
 function applyBonus(){const S=G.S;if(!S)return;S.bonus=S.bonus||{};for(const k of ['str','vit','spd','mag','maxhp','maxmp']){const want=fxSum(k),had=+S.bonus[k]||0;if(want===had)continue;const d=want-had;S[k]=(+S[k]||0)+d;S.bonus[k]=want;
   if(k==='maxhp'){S.hp=Math.max(d>0?1:0,Math.min(S.maxhp,S.hp+(d>0?d:0)));if(S.hp<1&&S.maxhp>0)S.hp=1}if(k==='maxmp')S.mp=Math.max(0,Math.min(S.maxmp,S.mp+(d>0?d:0)))}}
 function gearOn(){return G.S?[W(),AR(),AC(),+G.S.outfit&&!G.S.__view?OU():null,SubW(),curTitle(),G.S.meal&&G.S.meal.steps>0?G.S.meal:null,...(G.S.buffs||[]).filter(b=>b&&b.steps>0)].filter(Boolean):[]}
-function fxText(f){const d=FXN[f.t];if(!d)return'';let b=KO()&&FXT_KO[f.t]?FXT_KO[f.t]:d[1].split(/[ （]/)[0];if(f.s)b=(f.t==='astate'?((stateOf(f.s)||{}).name||''):f.s)+'：'+b;if(d[2]===0)return b;const v=+f.v||0;return`${b}${v>=0?'+':''}${v}${/%/.test(d[1])?'%':''}`}
+function fxText(f){const d=FXN[f.t];if(!d)return'';let b=KO()&&FXT_KO[f.t]?FXT_KO[f.t]:d[1].split(/[ （]/)[0];if(f.s||f.t==='stres')b=(f.t==='astate'||f.t==='stres'?(!f.s||f.s==='*'?J('すべての状態異常','모든 상태 이상'):(stateOf(f.s)||{}).name||''):f.s)+'：'+b;if(d[2]===0)return b;const v=+f.v||0;return`${b}${v>=0?'+':''}${v}${/%/.test(d[1])?'%':''}`}
 function mealText(m){return (m.fx||[]).map(fxText).filter(Boolean).join('・')}
 function fxList(t){const o=[];for(const g of gearOn())for(const f of g.fx||[])if(f.t===t)o.push(f);return o}
 function fxSum(t,sub){return fxList(t).filter(f=>sub==null||f.s===sub).reduce((a,f)=>a+(+f.v||0),0)}
@@ -3388,7 +3388,9 @@ function hud(){const S=heroS();if(!S)return;const L=partyActors();if(L.length>1&
   $('#hud').classList.remove('pty');withActor(S,()=>{applyBonus();const ps=(S.st||[]).length,dg=dying();$('#hud').hidden=false;$('#hud').innerHTML=`<span>HP</span><span${dg?' class="dng"':ps?' class="psn"':''}>${S.hp}</span><span>MP</span><span>${S.mp}</span>`})}
 // 状態異常をつける・治す
 function immuneBy(id){return [AC(),AR()].find(g=>(g.immune||[]).includes(id))}
-function blockState(id,cb){const g=immuneBy(id);if(!g||!stateOf(id))return false;cb(J(`\n${g.name}が${stateOf(id).name}を防いだ！`,`\n${ki(g.name)} ${ku(stateOf(id).name)} 막아냈다!`));return true}
+// 試作版389：特殊効果「状態異常の耐性 %」（その状態異常／すべて）。合計が100以上ならかからない
+function stRes(id){return Math.min(100,fxList('stres').filter(f=>!f.s||f.s==='*'||f.s===id).reduce((a,f)=>a+(+f.v||0),0))}
+function blockState(id,cb){const g=immuneBy(id);if(!stateOf(id))return false;if(!g){const rs=stRes(id);if(rs>0&&(rs>=100||Math.random()*100<rs)){cb(J(`\n${G.S.name}は${stateOf(id).name}を防いだ！`,`\n${ke(G.S.name)} ${ku(stateOf(id).name)} 막아냈다!`));return true}return false}cb(J(`\n${g.name}が${stateOf(id).name}を防いだ！`,`\n${ki(g.name)} ${ku(stateOf(id).name)} 막아냈다!`));return true}
 function addState(id){const S=G.S;if(!stateOf(id)||S.st.includes(id))return false;S.st.push(id);hud();return true}
 function cureState(id,msgs){const S=G.S;const b=S.st.length,had=S.st.some(x=>(stateOf(x)||{}).noequip),wasF=S.st.includes('faint');S.st=id?S.st.filter(x=>x!==id):S.st.filter(x=>x==='faint');if(wasF&&!S.st.includes('faint')&&S.hp<=0)S.hp=S.maxhp;const out=[];
   if(had&&!S.st.some(x=>(stateOf(x)||{}).noequip))for(const t of Object.keys(GEAR)){const g=GEAR[t],x=P[g.list][S[g.eq]];if(S[g.eq]&&x&&x.cursed){S[g.eq]=0;out.push(J(`${x.name}が外れた。`,`${ki(x.name)} 풀렸다.`))}}
