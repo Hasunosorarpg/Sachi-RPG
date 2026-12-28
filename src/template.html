@@ -431,7 +431,7 @@ td input[type=color]{min-width:48px;padding:2px}
       <div class="win"><h2>顔グラフィック</h2>
       <div class="faces" id="faceList"></div>
       <div class="row" style="margin-top:10px">
-        <label class="row" style="gap:6px"><span class="note" style="margin:0">顔の画像を追加</span><input type="file" id="faceFile" accept="image/*"></label>
+        <label class="row" style="gap:6px"><span class="note" style="margin:0">顔の画像を追加</span><input type="file" id="faceFile" accept="image/*"></label><input type="file" id="faceRepl" accept="image/*" hidden>
       </div>
       <p class="note">名前を、会話枠の「話者」と同じにすると、その会話に顔が付きます。正方形に切りそろえて192×192にし、白い背景は透明にします。</p>
     </div>
@@ -1950,7 +1950,7 @@ const bOver=n=>(P.faces||[]).some(f=>f.builtin===n||f.name===n);
 function faceNames(){return [...new Set([...Object.keys(BUILTIN_FACES).filter(n=>!bOver(n)),...(P.faces||[]).map(f=>f.name)])]}
 function faceRename(old,nw){if(!old||!nw||old===nw)return;if(P.player.face===old)P.player.face=nw;for(const a of P.allies||[])if(a.face===old)a.face=nw}
 function renderFaces(){const b=Object.entries(BUILTIN_FACES).filter(([n])=>!bOver(n)).map(([n,src])=>`<figure><img alt="" src="${src}"><input data-bfn="${esc(n)}" value="${esc(n)}" aria-label="顔の名前"><figcaption class="note" style="margin:0">標準の顔</figcaption></figure>`);
-  const u=(P.faces||[]).map(f=>`<figure><img alt="" src="${f.builtin?BUILTIN_FACES[f.builtin]||'':asset(f.asset)||f.src||''}"><input data-fn="${esc(f.id)}" value="${esc(f.name)}" aria-label="顔の名前">${f.builtin?`<button data-delface="${esc(f.id)}" style="min-height:36px">元の名前に戻す</button>`:`<button data-delface="${esc(f.id)}" style="min-height:36px">削除</button>`}</figure>`);
+  const u=(P.faces||[]).map(f=>`<figure><img alt="" src="${f.builtin?BUILTIN_FACES[f.builtin]||'':asset(f.asset)||f.src||''}"><input data-fn="${esc(f.id)}" value="${esc(f.name)}" aria-label="顔の名前"><button data-facerepl="${esc(f.id)}" style="min-height:36px">画像を入れ替える</button>${f.builtin?`<button data-delface="${esc(f.id)}" style="min-height:36px">元の名前に戻す</button>`:`<button data-delface="${esc(f.id)}" style="min-height:36px">削除</button>`}</figure>`);
   $('#faceList').innerHTML=b.concat(u).join('')}
 function renderSE(){if(!$('#seList'))return;P.se=P.se||{};$('#seVol').value=P.seVol??70;
   P.seEx=P.seEx||[];const xl=$('#seExList');if(xl)xl.innerHTML=P.seEx.length?P.seEx.map((x,i)=>`<div class="ser"><input value="${esc(x.n)}" data-sexn="${i}" aria-label="名前" maxlength="20" style="flex:1;min-width:6em"><button data-seplay="${x.id}" aria-label="${esc(x.n)}を鳴らす">▶</button><button data-sexdel="${i}">消す</button></div>`).join(''):'<p class="note" style="margin:0">まだありません</p>';
@@ -2269,6 +2269,7 @@ $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   if(b.dataset.pimgdel){const r=P.player.portrait;if(r&&!String(r).startsWith('builtin:'))dropAsset(r);P.player.portrait='';renderDB();save();return}
   if(b.dataset.eimg){pendingEnemy=+b.dataset.eimg;$('#enemyFile').click();return}
   if(b.dataset.eimgdel){const e=P.enemies[+b.dataset.eimgdel];if(e.img&&!String(e.img).startsWith('builtin:'))dropAsset(e.img);e.img='';renderDB();save();return}
+  if(b.dataset.facerepl){faceReplId=b.dataset.facerepl;$('#faceRepl').click();return}
   if(b.dataset.delface){const f=P.faces.find(f=>f.id===b.dataset.delface);if(f&&f.builtin)faceRename(f.name,f.builtin);else if(f)dropAsset(f.asset);P.faces=P.faces.filter(f=>f.id!==b.dataset.delface);renderDB();save()}
   if(b.dataset.sprep){spRepId=b.dataset.sprep;$('#spriteRep').click();return}
   if(b.dataset.sporig){const o=spOver(b.dataset.sporig);if(o.asset)dropAsset(o.asset);delete o.asset;applySpriteOver().then(()=>{renderDB();drawMap()});save();return}
@@ -2889,16 +2890,21 @@ function dropCornerMarks(p,W,H,rx=0,rw=W){const lab=new Int32Array(rw*H),comps=[
   const cw=rw*.22,ch=H*.22,kill=new Set();let cut=0;
   comps.forEach((c,i)=>{if(c.n>=big*.03||c.n===big)return;const L=c.x1<cw,R=c.x0>=rw-cw,T=c.y1<ch,B=c.y0>=H-ch;if((L||R)&&(T||B)){kill.add(i+1);cut++}});
   if(cut)for(let k=0;k<lab.length;k++)if(kill.has(lab[k]))p[((k/rw|0)*W+rx+k%rw)*4+3]=0;return cut}
-$('#faceFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const url=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
-  const im=await load(url);if(!im)return;const S=192,sq=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');
+// 試作版385：顔の画像を作る処理を共通に（追加・入れ替え）。大きさは最大384（前は192に固定）。元が小さければそのまま
+async function faceSrcFrom(f){const url=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
+  const im=await load(url);if(!im)return null;const sq=Math.min(im.width,im.height),S=Math.max(64,Math.min(384,sq)),c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');
   g.drawImage(im,(im.width-sq)/2,(im.height-sq)/2,sq,sq,0,0,S,S);
   const d=g.getImageData(0,0,S,S),p=d.data;
   if(p[3]>250&&p[0]>230&&p[1]>230&&p[2]>230){const seen=new Uint8Array(S*S),q=[];for(let k=0;k<S;k++)q.push(k,(S-1)*S+k,k*S,k*S+S-1);
     while(q.length){const i=q.pop();if(seen[i])continue;seen[i]=1;if(p[i*4]<215||p[i*4+1]<215||p[i*4+2]<215||p[i*4+3]<250)continue;p[i*4+3]=0;
       const x=i%S,y=i/S|0;if(x)q.push(i-1);if(x<S-1)q.push(i+1);if(y)q.push(i-S);if(y<S-1)q.push(i+S)}g.putImageData(d,0,0)}
   if(dropCornerMarks(p,S,S))g.putImageData(d,0,0);
-  let src=c.toDataURL('image/webp',0.9);if(!src.startsWith('data:image/webp'))src=c.toDataURL('image/png');
-  const name=f.name.replace(/\.[^.]+$/,'').slice(0,20)||'顔';P.faces=P.faces||[];P.faces.push({id:'fc'+Date.now(),name,asset:putAsset(src)});e.target.value='';renderDB();save()};
+  let src=c.toDataURL('image/webp',0.9);if(!src.startsWith('data:image/webp'))src=c.toDataURL('image/png');return src}
+$('#faceFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const src=await faceSrcFrom(f);e.target.value='';if(!src)return;
+  const name=f.name.replace(/\.[^.]+$/,'').slice(0,20)||'顔';P.faces=P.faces||[];P.faces.push({id:'fc'+Date.now(),name,asset:putAsset(src)});renderDB();save()};
+let faceReplId=null;
+$('#faceRepl').onchange=async e=>{const f=e.target.files[0];e.target.value='';const fc=(P.faces||[]).find(x=>x.id===faceReplId);if(!f||!fc)return;const src=await faceSrcFrom(f);if(!src)return;
+  const old=fc.asset;fc.asset=putAsset(src);delete fc.builtin;delete fc.src;if(old)dropAsset(old);renderDB();save()};
 // 大きなNPCの絵：角の小さなマークを消し、余白を切り詰め、長い辺を最大512にそろえる
 async function bigImport(f,k2){const n=selNpc;if(!f||!n)return;const im=await load(await readFile(f));if(!im)return;
   const k=Math.min(1,1024/Math.max(im.width,im.height)),W=Math.round(im.width*k),H=Math.round(im.height*k),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(im,0,0,W,H);
