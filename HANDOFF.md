@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 408）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 409）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -362,3 +362,4 @@
 - v406: 連泊の fin で addDay(1) を泊数だけ回し、毎日 watchPeek()（wstop!==false の watch イベントで、条件がそろっていて、前は外れていたもの）を見る。見つかったらそこで止め、残りのお代を返す（n.innNoRefund なら返さない）。S.evw はここでは書き換えないので、休んだ後の backToField→watchCheck でそのイベントが起きる。ユーザー例：身籠って3日後に出産なのに99泊できてしまう。
 - v407: 別の表 P.boards＝[{id,name,vars:[変数id],pics,def,frame}]。絵の編集は parPicHTML(K)（K＝'main' か 'b'+番号、data-ppk で見分ける。ボタンは id でなく data-ppact）、boardObj(K) で中身を取る。picFor(O) で絵を選ぶ。状態の行は parRows(変数の並び) に切り出した。status(bd,done)：bd があればその表だけの1ページ、閉じたら done。イベントの命令 board（p.bd）。開いた表は bdOpen で覚える。ユーザー案：執務室の机を調べると国の状況や子の成長記録。
 - v408: 変数の v.tkc＝時間で変わる条件（varTick で condOK でなければ飛ばす）、v.shc＝状態の画面・別の表に出す条件（parRows で絞る。parVisible が空なら3ページ目を作らない）。保存は data-vr の tkc/shc（condParse）・tkcn/shcn（数）。ユーザー例：条件なしだと身籠っていないのに子どもが育ってしまう。
+- v409: 命令 mark（p.name、p.mode here/set、set なら map/x/y）→ S.marks[name]={map,x,y}。命令 goto（p.name）→ warpTo。execCmd と runEvent の両方。名前の候補は markNames()（イベント・NPCの会話を全部たどる）。マップの m.enterEv：warpTo で別のマップに入ると G.enterQ、done がなければ直後に enterCheck、イベント中なら backToField の50ms後（watchCheck より先）。ユーザー例：村で急に出産になったら宿のベッドへ／ダンジョンのパズル。
