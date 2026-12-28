@@ -98,8 +98,8 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
 <section class="pane" id="map">
   <div class="mapgrid">
     <div class="tools win">
-      <div><h2>マップ</h2>
-        <div class="row" style="margin-top:8px"><select id="mapSel" aria-label="編集するマップ" style="flex:1;min-width:8em"></select><button id="mapAdd">マップを追加</button></div>
+      <div class="fsec" data-fold="map"><h2 class="fh" role="button" tabindex="0" aria-expanded="true">マップ</h2>
+        <div class="row fkeep" style="margin-top:8px"><select id="mapSel" aria-label="編集するマップ" style="flex:1;min-width:8em"></select><button id="mapAdd">マップを追加</button></div>
         <div class="row" style="margin-top:6px"><label style="flex:1;display:grid;gap:2px;font-size:14px;color:var(--dim)">マップの名前<input id="mapName"></label><button id="mapDel" style="align-self:end">このマップを消す</button></div>
         <details id="imgMap" style="margin-top:6px"><summary>画像からマップを作る</summary><div style="display:grid;gap:6px;margin-top:6px">
           <p class="note" style="margin:0">地図の画像を読み込むと、色ごとにタイルを割り当てて新しいマップを作ります（1ピクセル＝1マス）。色数が少ない、くっきりした画像ほどきれいにできます。</p>
@@ -114,8 +114,8 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
         <div id="mapDayBox" style="margin-top:6px;display:grid;gap:4px;font-size:14px;color:var(--dim)"></div>
         <div id="mapBgBox" style="margin-top:6px;display:grid;gap:4px;font-size:14px;color:var(--dim)"></div>
         <div id="mapCloudBox" style="margin-top:6px;display:grid;gap:4px;font-size:14px;color:var(--dim)"></div></div>
-      <div><h2>描くもの</h2>
-        <div class="row" style="margin-top:8px">
+      <div class="fsec" data-fold="draw"><h2 class="fh" role="button" tabindex="0" aria-expanded="true">描くもの</h2>
+        <div class="row fkeep" style="margin-top:8px">
           <button data-layer="tile" aria-pressed="true">地面</button>
           <button data-layer="obj" aria-pressed="false">物</button>
           <button data-layer="npc" aria-pressed="false">NPC</button>
@@ -471,6 +471,7 @@ td input[type=color]{min-width:48px;padding:2px}
 #menu{right:2%;top:3%;min-width:22%}#menu.two .lst{display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--rows),auto);column-gap:.2em}#menu.two .scu,#menu.two .scd{display:none}#menu.two .opt{line-height:1.5;padding-right:.6em}
 #sub{left:2%;top:26%;min-width:30%}#shopbg{position:absolute;inset:0;display:none;background:linear-gradient(#141245,#07061c)}
 #screen.shopv #shopbg{display:block}
+.fh{cursor:pointer;user-select:none}.fh::before{content:'▼ ';font-size:.7em;vertical-align:middle}.fsec.closed>.fh::before{content:'▶ '}.fsec.closed>*:not(.fh):not(.fkeep){display:none!important}.fsec[data-fold=draw].closed~*{display:none!important}
 #screen.shopv .gw{font-size:.8em}
 #screen.shopv #msg{top:2%;bottom:auto;left:2%;right:2%;min-height:0;height:22%;box-sizing:border-box;padding-top:.4em;padding-bottom:.4em;line-height:1.45;overflow:hidden}
 #screen.shopv #msg .face{width:clamp(30px,8vw,64px)}
@@ -1732,6 +1733,10 @@ function fillMapUI(){fillBgUI();fillCloudUI();fillBgmAlt();if($('#mapDayBox')){c
 function fillNoRet(){const c=$('#mapNoRet');if(c)c.checked=!!edm().noReturn}
 function setED(id){ED=id;undo=[];selNpc=null;showNpcForm();syncSize();fillMapUI();fillNoRet();drawMap()}
 $('#mapSel').onchange=()=>{pickWarp=null;selWarp=null;setED($('#mapSel').value);showWarpForm()};
+// 試作版390：マップの編集の「マップ」「描くもの」を見出しで畳む（いちばん上の列＝マップの選択・描くものの種類は畳んでも見える）。状態は覚えておく
+for(const sec of document.querySelectorAll('.fsec')){const h=sec.querySelector('.fh'),k='fold_'+sec.dataset.fold;let on=false;try{on=localStorage.getItem(k)==='1'}catch(e){}
+  const set=v=>{sec.classList.toggle('closed',v);h.setAttribute('aria-expanded',String(!v));try{localStorage.setItem(k,v?'1':'0')}catch(e){}};set(on);
+  h.addEventListener('click',()=>set(!sec.classList.contains('closed')));h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();set(!sec.classList.contains('closed'))}})}
 $('#mapBgm').onchange=()=>{edm().bgm=$('#mapBgm').value;save()};
 $('#mapBgmAlt').addEventListener('change',e=>{const t=e.target,d=t.dataset;if(!d.ba)return;const m=edm(),[i,f]=d.ba.split('|'),x=(m.bgmAlt||[])[+i];if(!x)return;
   if(f==='cond'){x.cond=condParse(t.value,x.cond);save();fillBgmAlt();return}if(f==='n'){x.cond.n=+t.value||0}else x.bgm=t.value;save()});
