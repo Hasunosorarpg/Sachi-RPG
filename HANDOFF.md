@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 396）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 397）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -350,3 +350,4 @@
 - v394: 特技の欄を効果（heal）で絞る。skillColShow(f,x)：SK_COL_ALL はいつも、SK_COL_BY[heal] はその効果のときだけ。pmin/pboost は pmp>0、amul は allmp のときだけ。heal・pmp・allmp を変えたら renderRec。heal の欄を名前・分類のすぐ下へ移した。allk は heal>=5 なら「味方1人／味方全員」と出す（実際に all を見るのは攻撃と補助5・6だけ）。ユーザー案の「第2効果（複合の特技）」はまだ作っていない。
 - v395: 特技の第2効果。主人公側の攻撃の特技に st2（状態異常の id）・sr2（確率）を追加し、skSt2(s,E) で傷のあとに敵へ（1体・全体の両方）。敵の特技は前から state/srate（傷のあと確率で状態異常）があったので、欄の名前を「第2効果」にそろえただけ。ユーザー例：毒トカゲの毒液攻撃。
 - v396: 3ページ目の絵を P.parPics＝[{img(スチル),conds:[条件]}] に（条件はイベントと同じ condOK/condOpts/condParse/needN）。上ほど優先、全部そろった最初の絵。合わなければ P.parPicDef。枠は P.parFrame={on,col}（状態の img.full に box-shadow）。parPicsOf() は初めて呼ばれたとき、前の v.stages を「var ge min」の条件の絵に変換して P.parPics を作る（stages はもう使わない）。編集は #parPicBox。ユーザーは立ち絵9枚で試す予定。
+- v397: 3ページ目の絵の編集を details の1行（番号・縮小画像・名前・condText で作った条件の要約・↑↓）に。開いた状態は ppOpen（Set）。順位の select（data-ppto）で一気に移動。#ppAddM（data-multi）でスチルをまとめて足す。スチルの選択窓でも data-multi が効くように tpkDraw の still でも tpkMark を呼ぶ。ユーザー：立ち絵9枚で編集が大変。
