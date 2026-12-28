@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 411）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 412）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -365,3 +365,4 @@
 - v409: 命令 mark（p.name、p.mode here/set、set なら map/x/y）→ S.marks[name]={map,x,y}。命令 goto（p.name）→ warpTo。execCmd と runEvent の両方。名前の候補は markNames()（イベント・NPCの会話を全部たどる）。マップの m.enterEv：warpTo で別のマップに入ると G.enterQ、done がなければ直後に enterCheck、イベント中なら backToField の50ms後（watchCheck より先）。ユーザー例：村で急に出産になったら宿のベッドへ／ダンジョンのパズル。
 - v410: 条件 {map:id,on}（condVal は '+id|1'）。condOpts の先頭に「今いるマップ」の群。ユーザー要望（村なら宿のベッドへ、フィールドならその場で）。
 - v411: 命令 name（slot・text・def・max）→ nameAsk(p,done)：#nameIn（入力欄＋決定）を #screen に出す。S.names[slot]。fill() で {箱の名前} を置き換える（名前・称号・日付は別扱い）。party に p.nm（名前の箱）：加えたとき H.mem[id].name を差し替え、加わったメッセージもその名前。名前の箱の候補は nameBoxes()。ユーザー例：生まれた子・犬に名前を付ける。
+- v412: 連泊が途中で止まったとき：短い「目が覚めた」→ そのイベントを runEvent で直接起こす（S.evw をそろった扱いにして watchCheck で二重に起きないように）→ 終わってから返金の話 → backToField。いつもの「ゆっくり休んだ」は出さない。ユーザー報告：宿の話が全部終わってから出産が始まってぎこちない。
