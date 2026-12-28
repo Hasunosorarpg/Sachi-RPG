@@ -2233,6 +2233,7 @@ function renderDB(){applyWinTheme();renderTowns();renderRecipes();renderEffects(
       ${dayOn()?`<label>一日の長さ<input type="number" data-day="len" min="20" max="5000" value="${dayLen()}" style="width:6em">歩</label>
       <label>夜の明かりの道具<select data-day="light"><option value="">なし</option>${P.items.map((it,i)=>`<option value="i${i}"${(P.day||{}).light==='i'+i?' selected':''}>${esc(it.name)}</option>`).join('')}</select></label>
       ${(P.day||{}).light?`<div class="row" style="gap:6px;flex-wrap:wrap"><select data-day="lmode"><option value="circle"${((P.day||{}).lmode||'circle')==='circle'?' selected':''}>持っていると、まわりだけ明るい</option><option value="clear"${(P.day||{}).lmode==='clear'?' selected':''}>持っていると、夜の暗さが消える</option></select>${((P.day||{}).lmode||'circle')==='circle'?`<label>半径<input type="number" data-day="lr" min="1" max="8" step="0.5" value="${+(P.day||{}).lr||3}" style="width:4em">マス</label>`:''}</div>`:''}
+      <div style="display:grid;gap:4px"><span>時間帯の色</span>${[['morning','朝'],['day','昼'],['evening','夕方'],['night','夜']].map(([t,l])=>{const c=todTint(t)||{k:'none',s:0};return`<div class="row" style="gap:6px;align-items:center"><span style="width:3em">${l}</span><select data-day="tk_${t}" style="flex:1;min-width:7em" aria-label="${l}の色">${Object.entries(TINTS).filter(([k])=>k!=='custom').map(([k,v])=>`<option value="${k}"${c.k===k?' selected':''}>${v[0]}</option>`).join('')}</select><input type="number" data-day="ts_${t}" min="0" max="100" value="${c.s}" style="width:4.5em" aria-label="${l}の色の強さ">%</div>`}).join('')}</div>
       <p class="note" style="margin:0">巡らせたいマップは、マップの設定で「昼と夜が巡る」をオンにします。条件に「時間帯」、命令に「時間帯を変える」が使えるようになります。宿に泊まると朝になります。</p>`:''}
       <span class="blabel" style="margin-top:8px">足踏み（止まっているときも足を動かす）</span>
       <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-idle="npc"${(P.idle||{}).npc!==false?' checked':''}>NPC</label>
@@ -4482,7 +4483,7 @@ function mealStep(){const out=[];for(const a of partyActors()){if(a&&a.buffs&&a.
 // 試作版305：魔除け。S.ward={steps,weak,name}。weak なら主人公の守備以下の攻撃の敵は出ない
 function startWard(name,steps,weak){const S=G.S,n=Math.max(1,steps||100);S.ward={steps:n,weak,name};return J(weak?`弱い敵が近寄らなくなった。（${n}歩のあいだ）`:`魔物の気配が消えた。（${n}歩のあいだ）`,weak?`약한 적이 다가오지 않게 되었다. (${n}걸음 동안)`:`마물의 기척이 사라졌다. (${n}걸음 동안)`)}
 function wardPool(pool){const S=G.S;if(!S||!S.ward||!(S.ward.steps>0))return pool;if(!S.ward.weak)return[];const d=def();return pool.filter(e=>(+e.atk||0)>d)}
-function afterStep(){stepStates();{const S=G.S,L=[...(G.mealMsg||[]),...mealStep()];G.mealMsg=null;if(L.length){if(RM().warps.some(p=>p.x===S.x&&p.y===S.y))G.mealMsg=L;else{G.held=-1;say(L,backToField);return}}}{const S=G.S;if(S.light&&S.light.steps>0&&!S.tint&&baseTint()){S.light.steps--;if(S.light.steps<=0){const nm=S.light.name||J('明かり','불빛');S.light=null;G.held=-1;say([J(`${nm}の火が消えた。`,`${nm}의 불이 꺼졌다.`)],backToField);return}}}if(mapDayRun()){const S=G.S,a=curTod();S.tod=((+S.tod||0)+1)%dayLen();if(!S.tod)addDay(1);if(curTod()!==a){G.tintFade={from:tintRGB(a==='day'?null:TOD_TINT[a]),t0:performance.now(),dur:3000};refreshNpcs()}}const S=G.S,M=RM(),m=M.map,z=m.z[S.y*m.w+S.x],pool=P.enemies.filter(e=>zonesOf(e).includes(z)&&enemyTodOK(e));{const c=cntOf();c.steps=(+c.steps||0)+1}
+function afterStep(){stepStates();{const S=G.S,L=[...(G.mealMsg||[]),...mealStep()];G.mealMsg=null;if(L.length){if(RM().warps.some(p=>p.x===S.x&&p.y===S.y))G.mealMsg=L;else{G.held=-1;say(L,backToField);return}}}{const S=G.S;if(S.light&&S.light.steps>0&&!S.tint&&baseTint()){S.light.steps--;if(S.light.steps<=0){const nm=S.light.name||J('明かり','불빛');S.light=null;G.held=-1;say([J(`${nm}の火が消えた。`,`${nm}의 불이 꺼졌다.`)],backToField);return}}}if(mapDayRun()){const S=G.S,a=curTod();S.tod=((+S.tod||0)+1)%dayLen();if(!S.tod)addDay(1);if(curTod()!==a){G.tintFade={from:tintRGB(todTint(a)),t0:performance.now(),dur:3000};refreshNpcs()}}const S=G.S,M=RM(),m=M.map,z=m.z[S.y*m.w+S.x],pool=P.enemies.filter(e=>zonesOf(e).includes(z)&&enemyTodOK(e));{const c=cntOf();c.steps=(+c.steps||0)+1}
   S.veh=S.veh||{};
   if(S.ride){const v=vehById(S.ride),t=m.t[S.y*m.w+S.x];if(!v){S.ride=null}else if(!(v.tiles||[]).includes(t)){const f=G.stepFrom||{x:S.x,y:S.y};S.veh[v.id]={map:S.map,x:f.x,y:f.y,dir:S.dir};S.ride=null;playBgm(sceneBgm())}else S.veh[v.id]={map:S.map,x:S.x,y:S.y}}
   else{const v=vehAt(S.x,S.y);if(v){S.ride=v.id;S.veh[v.id]={map:S.map,x:S.x,y:S.y};playBgm(sceneBgm())}}
@@ -4497,13 +4498,15 @@ function afterStep(){stepStates();{const S=G.S,L=[...(G.mealMsg||[]),...mealStep
 const pos=e=>e.mv?[e.x+(e.mv.tx-e.x)*e.mv.t,e.y+(e.mv.ty-e.y)*e.mv.t]:[e.x,e.y];
 const frame=e=>e.mv?(Math.floor(e.anim*6)%2):(e===G.S?!!(P.idle||{}).player:(P.idle||{}).npc!==false&&!e.noIdle)?(Math.floor(performance.now()/450)%2):0;
 // 画面の色調：フィールドの絵（キャンバス）だけに色を掛ける。会話や数値の窓には掛からない
-const TINTS={none:['なし',[255,255,255]],dusk:['夕方',[255,170,120]],night:['夜',[95,110,190]],midnight:['真夜中',[45,50,105]],dark:['暗く',[110,110,110]],red:['赤く',[255,70,70]],sepia:['セピア（昔の記憶）',[235,200,150]],green:['毒々しく',[140,230,110]],custom:['好きな色',null]};
+const TINTS={none:['なし',[255,255,255]],morn:['朝（澄んだ光）',[215,232,255]],dusk:['夕方',[255,170,120]],night:['夜',[95,110,190]],midnight:['真夜中',[45,50,105]],dark:['暗く',[110,110,110]],red:['赤く',[255,70,70]],sepia:['セピア（昔の記憶）',[235,200,150]],green:['毒々しく',[140,230,110]],custom:['好きな色',null]};
 const hexRGB=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||'');return m?[0,2,4].map(i=>parseInt(m[1].substr(i,2),16)):[255,255,255]};
 // 設定 {k,c,s} → 掛ける色 [r,g,b]（強さ s% で白と混ぜる）
 function tintRGB(t){if(!t||!t.k||t.k==='none')return[255,255,255];const base=t.k==='custom'?hexRGB(t.c):TINTS[t.k]?TINTS[t.k][1]:[255,255,255],s=Math.max(0,Math.min(100,t.s==null?100:+t.s))/100;return base.map(v=>Math.round(255+(v-255)*s))}
 // 昼と夜：P.day={on,len,light}（全般で選ぶ）。マップの dayCycle がオンのときだけ、歩くと時間が進み色調が変わる
 const TODS=[['morning','朝'],['day','昼'],['evening','夕方'],['night','夜']];
-const TOD_TINT={morning:{k:'dusk',s:30},day:null,evening:{k:'dusk',s:65},night:{k:'night',s:90}};
+// 試作版391：時間帯の色は全般で変えられる（P.day.tk_〇〇＝色の種類、ts_〇〇＝強さ）。朝の初めの色を夕方の色から「朝（澄んだ光）」に
+const TOD_TINT0={morning:{k:'morn',s:30},day:null,evening:{k:'dusk',s:65},night:{k:'night',s:90}};
+function todTint(t){const D=P.day||{},d0=TOD_TINT0[t];if(t==='day'&&!D.tk_day)return null;const k=D['tk_'+t]||(d0&&d0.k)||'none';if(k==='none')return null;const sv=D['ts_'+t];return{k,s:sv!=null&&sv!==''?+sv:(d0?d0.s:50)}}
 const dayOn=()=>!!(P.day&&P.day.on);
 const dayLen=()=>Math.max(20,+(P.day||{}).len||200);
 // 一日のうちの位置（0〜1）→ 時間帯：朝 0〜15%・昼 15〜55%・夕方 55〜70%・夜 70〜100%
@@ -4518,7 +4521,7 @@ function curTod(){const S=G.S;return S?todOf(S.tod):'day'}
 // 試作版240：m.dayKeep＝外の時間帯を引き継ぐ（色・敵・夜の背景・明かりは時間帯どおり、歩いても時間は進まない）。mapDay＝時間帯が効くか、mapDayRun＝歩くと進むか
 function mapDay(){const S=G.S,m=S&&mapById(S.map);return !!(dayOn()&&m&&(m.dayCycle||m.dayKeep))}
 function mapDayRun(){const S=G.S,m=S&&mapById(S.map);return !!(dayOn()&&m&&m.dayCycle)}
-function baseTint(){const S=G.S;if(S.tint)return S.tint;if(mapDay())return TOD_TINT[curTod()];return (mapById(S.map)||{}).tint}
+function baseTint(){const S=G.S;if(S.tint)return S.tint;if(mapDay())return todTint(curTod());return (mapById(S.map)||{}).tint}
 function setTod(t,sec){const S=G.S;const from=tintNow();S.tod=Math.round(TOD_START[t]*dayLen());G.tintFade={from,t0:performance.now(),dur:Math.max(1,(sec==null?2:+sec)*1000)}}
 function tintNow(){const S=G.S;if(!S)return[255,255,255];const want=tintRGB(baseTint()),f=G.tintFade;
   if(f){const k=Math.min(1,(performance.now()-f.t0)/f.dur);if(k>=1){G.tintFade=null;return want}return f.from.map((v,i)=>Math.round(v+(want[i]-v)*k))}return want}
