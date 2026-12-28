@@ -468,7 +468,7 @@ td input[type=color]{min-width:48px;padding:2px}
 .gw[hidden]{display:none!important}
 #hud{left:2%;top:3%;display:grid;grid-template-columns:auto auto;gap:0 1.2em}#hud.pty{grid-template-columns:auto auto auto;gap:0 .4em;font-size:.62em;line-height:1.25}#hud.pty span:nth-child(3n+2),#hud.pty span:nth-child(3n){text-align:right}
 #hud span:nth-child(even){text-align:right}
-#menu{right:2%;top:3%;min-width:22%}#menu.two .lst{display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--rows),auto);column-gap:.2em}#menu.two .scu,#menu.two .scd{display:none}#menu.two .opt{line-height:1.5;padding-right:.6em}
+#menu{right:2%;top:3%;min-width:22%}#calBox{left:2%;bottom:4%;padding:.4em .9em;line-height:1.5;text-align:center;font-size:.95em}#menu.two .lst{display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--rows),auto);column-gap:.2em}#menu.two .scu,#menu.two .scd{display:none}#menu.two .opt{line-height:1.5;padding-right:.6em}
 #sub{left:2%;top:26%;min-width:30%}#shopbg{position:absolute;inset:0;display:none;background:linear-gradient(#141245,#07061c)}
 #screen.shopv #shopbg{display:block}
 .fh{cursor:pointer;user-select:none}.fh::before{content:'▼ ';font-size:.7em;vertical-align:middle}.fsec.closed>.fh::before{content:'▶ '}.fsec.closed>*:not(.fh):not(.fkeep){display:none!important}.fsec[data-fold=draw].closed~*{display:none!important}
@@ -579,7 +579,7 @@ td input[type=color]{min-width:48px;padding:2px}
       <div id="evbg" hidden><img id="evimg" alt=""><img id="evcut" alt="" hidden></div>
       <div id="readw" hidden></div><div id="shopbg"></div>
       <div class="gw" id="hud"></div>
-      <div class="gw" id="menu" hidden></div>
+      <div class="gw" id="menu" hidden></div><div class="gw" id="calBox" hidden></div>
       <div class="gw" id="sub" hidden></div>
       <div class="gw" id="stat" hidden></div>
       <div class="gw" id="msg" hidden></div><div class="gw" id="msgName" hidden></div>
@@ -1486,7 +1486,7 @@ const NPC_TYPES={
   talk:{label:'会話のみ',msgLabel:'会話',fields:[],talk:(n,pages)=>say(pages.some(hasAny)?pages:['……'],backToField)},
   battle:{label:'話しかけると戦闘',msgLabel:'戦闘前の会話',fields:['enemy','enemy2','enemy3','first','noFlee','bbgm','winFlag','afterMsgs','winStay','beatMsgs'],
     talk:(n,pages)=>{if((G.S.beat||[]).includes(n.id)){const b=(n.beatMsgs||[]).filter(hasAny);say(b.length?b:['……'],backToField);return} /* 試作版291：その場に残った負けたNPC */const e=P.enemies[+n.enemy]||P.enemies[0];if(!e){say(pages,backToField);return}G.evEndCmd=false;say(pages,()=>{if(G.evEndCmd){G.evEndCmd=false;return}closeAll();startBattle(e,n)})}},
-  inn:{label:'宿屋（お金を払って全快）',msgLabel:'あいさつ（なしでもよい）',fields:['price','wake','innfx','sys','useAfter'],talk:(n,pages)=>inn(n,pages),
+  inn:{label:'宿屋（お金を払って全快）',msgLabel:'あいさつ（なしでもよい）',fields:['price','wake','innLong','innfx','sys','useAfter'],talk:(n,pages)=>inn(n,pages),
     texts:{ask:['値段の案内','一晩 {値段} {単位}です。\n泊まっていかれますか？'],poor:['お金が足りないとき','おや、お代が足りないようですね。'],
       rest:['泊まった後','ゆっくりと休んだ。\nHPとMPがすっかり回復した。'],bye:['泊まらないとき','またのお越しをお待ちしております。']}},
   clinic:{label:'治療所（お金を払って状態異常を治す）',msgLabel:'あいさつ（なしでもよい）',fields:['rate','sys','useAfter'],talk:(n,pages)=>clinic(n,pages),
@@ -1588,6 +1588,7 @@ const NPC_FIELDS={
     <div class="row" style="gap:6px;flex-wrap:wrap"><label class="chk">値段<input type="number" min="0" data-les="${i}|price" value="${+z.price||0}" style="width:5.5em"></label>${z.k!=='s'?`<label class="chk">要る調合レベル<input type="number" min="0" data-les="${i}|lv" value="${+z.lv||0}" style="width:4em"></label>`:''}<label class="chk">条件<select data-les="${i}|flag">${flagOpts(z.flag||'','なし')}</select></label></div></div>`).join('')}<div class="row"><button type="button" data-lesadd="1">教えるものを追加</button></div></div>`},
   prizes:{init:[],html:n=>`<div style="display:grid;gap:6px"><span class="blabel">景品と必要な数</span>${(n.prizes||[]).map((z,i)=>`<div class="row" style="gap:6px"><select data-prz="${i}|key" style="flex:1;min-width:0">${goodsList().map(g=>`<option value="${g.key}"${z.key===g.key?' selected':''}>${esc(g.name)}</option>`).join('')}</select><input type="number" min="1" data-prz="${i}|cost" value="${+z.cost||1}" style="width:5em" aria-label="必要な数"><button type="button" data-przdel="${i}" style="min-height:36px">×</button></div>`).join('')}<div class="row"><button type="button" data-przadd="1">景品を追加</button></div></div>`},
   price:{init:5,html:n=>`<label>宿代<input type="number" min="0" data-nf="price" value="${+n.price||0}"></label>`},
+  innLong:{html:n=>`<label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-nf="innLong"${n.innLong?' checked':''}>「連泊する」を出す（何泊するか選べる。お代は泊まる数だけかかる）</label>`},
   innfx:{html:n=>`<label>泊まっている間の曲（最後まで流れるあいだ暗いまま）<select data-nf="restBgm" data-str="1"><option value="">なし（いつもの効果音）</option>${(P.bgms||[]).map(b=>`<option value="${esc(b.id)}"${n.restBgm===b.id?' selected':''}>${esc(b.name)}</option>`).join('')}</select></label>
     <label>泊まっている間のスチル<select data-nf="restStill" data-str="1"><option value="">なし（真っ暗）</option>${(P.stills||[]).map(x=>`<option value="${esc(x.id)}"${n.restStill===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
     <p class="note" style="margin:0">曲は「音」で読み込んだBGMから選びます。画面をタップすると途中で起きられます。</p>`},
@@ -2241,6 +2242,12 @@ function renderDB(){applyWinTheme();renderTowns();renderRecipes();renderEffects(
       ${(P.day||{}).light?`<div class="row" style="gap:6px;flex-wrap:wrap"><select data-day="lmode"><option value="circle"${((P.day||{}).lmode||'circle')==='circle'?' selected':''}>持っていると、まわりだけ明るい</option><option value="clear"${(P.day||{}).lmode==='clear'?' selected':''}>持っていると、夜の暗さが消える</option></select>${((P.day||{}).lmode||'circle')==='circle'?`<label>半径<input type="number" data-day="lr" min="1" max="8" step="0.5" value="${+(P.day||{}).lr||3}" style="width:4em">マス</label>`:''}</div>`:''}
       <div style="display:grid;gap:4px"><span>時間帯の色</span>${[['morning','朝'],['day','昼'],['evening','夕方'],['night','夜']].map(([t,l])=>{const c=todTint(t)||{k:'none',s:0};return`<div class="row" style="gap:6px;align-items:center"><span style="width:3em">${l}</span><select data-day="tk_${t}" style="flex:1;min-width:7em" aria-label="${l}の色">${Object.entries(TINTS).filter(([k])=>k!=='custom').map(([k,v])=>`<option value="${k}"${c.k===k?' selected':''}>${v[0]}</option>`).join('')}</select><input type="number" data-day="ts_${t}" min="0" max="100" value="${c.s}" style="width:4.5em" aria-label="${l}の色の強さ">%</div>`}).join('')}</div>
       <p class="note" style="margin:0">巡らせたいマップは、マップの設定で「昼と夜が巡る」をオンにします。条件に「時間帯」、命令に「時間帯を変える」が使えるようになります。宿に泊まると朝になります。</p>`:''}
+      <span class="blabel" style="margin-top:8px">暦（メニューを開くと左下に日付を出す）</span>
+      <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-day="calon"${(P.day||{}).calon?' checked':''}>日付と時間帯を出す（例：神無月21日／夜）</label>
+      ${(P.day||{}).calon?`<label style="display:grid;gap:2px">月の名前と日数（1行に1つ「名前,日数」。空なら1月〜12月の365日）<textarea data-day="calm" rows="4" placeholder="睦月,31&#10;如月,28&#10;弥生,31">${esc((P.day||{}).calm||'')}</textarea></label>
+      <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">始まりの日<input type="number" data-day="calsm" min="1" value="${+(P.day||{}).calsm||1}" style="width:4.5em" aria-label="始まりの月（何番目）">番目の月の<input type="number" data-day="calsd" min="1" value="${+(P.day||{}).calsd||1}" style="width:4.5em" aria-label="始まりの日">日</div>
+      <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-day="caly"${(P.day||{}).caly?' checked':''}>年も出す（1年目、2年目…）</label>
+      <p class="note" style="margin:0">日付は、宿に泊まる・昼夜が一巡するなどで日が変わると進みます。時間帯は、昼と夜が巡るマップにいるときだけ出ます。</p>`:''}
       <span class="blabel" style="margin-top:8px">足踏み（止まっているときも足を動かす）</span>
       <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-idle="npc"${(P.idle||{}).npc!==false?' checked':''}>NPC</label>
       <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-idle="player"${(P.idle||{}).player?' checked':''}>主人公</label>
@@ -2287,7 +2294,7 @@ $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.ts){P.titleScr=P.titleScr||{};P.titleScr[d.ts]=t.type==='checkbox'?t.checked:t.value;save();renderDB();return}
   else if(d.opening!=null){P.opening=t.value}
   else if(d.fm){P.fame=P.fame||{};P.fame[d.fm]=t.type==='checkbox'?t.checked:d.fm==='name'?t.value:+t.value||0}
-  else if(d.day){P.day=P.day||{};P.day[d.day]=t.type==='checkbox'?t.checked:d.day==='len'?Math.max(20,Math.min(5000,+t.value||200)):d.day==='lr'?Math.max(1,Math.min(8,+t.value||3)):t.value;save();if(['on','light','lmode'].includes(d.day)){renderDB();fillMapUI()}return}
+  else if(d.day){P.day=P.day||{};P.day[d.day]=t.type==='checkbox'?t.checked:d.day==='len'?Math.max(20,Math.min(5000,+t.value||200)):d.day==='lr'?Math.max(1,Math.min(8,+t.value||3)):t.value;save();if(['on','light','lmode','calon'].includes(d.day)){renderDB();fillMapUI()}return}
   else if(d.idle){P.idle=P.idle||{};P.idle[d.idle]=t.checked}
   else if(d.bri){P.bIntro=t.value}
   else if(d.brib){P.bIntroBoss=t.value}
@@ -2707,6 +2714,11 @@ function gameOver(p){closeAll();G.mode='over';G.held=-1;$('#hud').hidden=true;cu
   g.innerHTML=`<div style="font-size:2.2em;letter-spacing:.12em;color:#e8463c;text-shadow:0 0 12px #000,0 0 4px #000">${esc(tt)}</div>${p.text?`<div style="color:#eee;text-shadow:0 0 6px #000;white-space:pre-wrap;max-width:90%">${esc(p.text)}</div>`:''}<div class="gohint" style="color:#aaa;font-size:.8em;margin-top:1.2em;opacity:0;transition:opacity .6s">▼</div>`;
   sc.appendChild(g);requestAnimationFrame(()=>requestAnimationFrame(()=>{g.style.opacity='1'}));if(p.bgm)playBgm(p.bgm,true);else playBgm('');
   setTimeout(()=>{const h=g.querySelector('.gohint');if(h)h.style.opacity='1';const done=e=>{if(e&&e.type==='keydown'&&!['Enter',' ','z','Z','Escape','x','X'].includes(e.key))return;if(e){e.preventDefault();e.stopImmediatePropagation()}document.removeEventListener('keydown',done,true);g.removeEventListener('pointerdown',done);G.inEv=false;G.script=null;setTimeout(titleScreen,0)};document.addEventListener('keydown',done,true);g.addEventListener('pointerdown',done)},2200)}
+// 試作版404：暦。P.day.calon で、メニューを開くと左下に「月の名前 日」と時間帯を出す。P.day.calm＝「名前,日数」を1行に1つ（空なら1月〜12月の365日）、calsm/calsd＝始まりの月・日、caly＝年も出す
+const CAL0=[31,28,31,30,31,30,31,31,30,31,30,31].map((d,i)=>[(i+1)+'月',d]);
+function calMonths(){const t=((P.day||{}).calm||'').trim();if(!t)return CAL0;const L=t.split(/\n+/).map(l=>{const m=l.split(/[,、，\t]/);return[(m[0]||'').trim(),Math.max(1,Math.min(99,+(m[1]||30)||30))]}).filter(x=>x[0]);return L.length?L:CAL0}
+function calDate(){const M=calMonths(),D=P.day||{},tot=M.reduce((a,x)=>a+x[1],0);let sm=Math.max(0,Math.min(M.length-1,(+D.calsm||1)-1)),off=0;for(let i=0;i<sm;i++)off+=M[i][1];off+=Math.max(1,Math.min(M[sm][1],+D.calsd||1))-1;let k=off+(+(G.S&&G.S.dayN)||0);const y=Math.floor(k/tot);k%=tot;let mi=0;while(k>=M[mi][1]){k-=M[mi][1];mi++}return{y:y+1,m:M[mi][0],d:k+1}}
+function calShow(on){const b=$('#calBox');if(!b)return;if(!on||!(P.day||{}).calon||!G.S){b.hidden=true;return}const c=calDate(),tn=dayOn()&&mapDay()?((TODS.find(x=>x[0]===curTod())||[])[1]||''):'';b.innerHTML=`${(P.day||{}).caly?esc(J(c.y+'年目 ',c.y+'년째 ')):''}${esc(c.m)}${esc(J(c.d+'日',c.d+'일'))}${tn?`<br>${esc(tn)}`:''}`;b.hidden=false}
 function parShown(){return (P.vars||[]).filter(v=>v.show)}
 // 試作版396：3ページ目の絵の一覧 P.parPics＝[{img,conds:[条件]}]。上ほど優先。条件が全部そろった最初の絵を出す。どれも合わなければ P.parPicDef
 function parPicsOf(){if(!P.parPics){P.parPics=[];for(const v of parShown()){const st=(v.stages||[]).filter(g=>g.img).sort((a,b)=>(+b.min||0)-(+a.min||0));for(const g of st)P.parPics.push({img:g.img,conds:[{var:v.id,op:'ge',n:+g.min||0}]})}}return P.parPics}
@@ -3468,11 +3480,11 @@ function cureState(id,msgs){const S=G.S;const b=S.st.length,had=S.st.some(x=>(st
   hud();return msgs?out:S.st.length<b}
 // 試作版365：「±」ボタン（すぐ前の数の欄の＋と−を入れ替える。スマホの数字キーボードに−が無いとき用）
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-neg]');if(!b)return;const i=b.previousElementSibling;if(!i||i.tagName!=='INPUT')return;e.preventDefault();e.stopPropagation();const v=-(+i.value||0);i.value=String(v===0?0:v);i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}))},true);
-function closeAll(){ui.stack=[];$('#sub').classList.remove('gpk','mtop','shl');['#menu','#sub','#stat','#msg','#msgName','#bpic','#title','#desc','#evbg','#readw'].forEach(s=>$(s).hidden=true);G.mode=G.E?'battle':'walk'}
+function closeAll(){ui.stack=[];{const b=$('#calBox');if(b)b.hidden=true}$('#sub').classList.remove('gpk','mtop','shl');['#menu','#sub','#stat','#msg','#msgName','#bpic','#title','#desc','#evbg','#readw'].forEach(s=>$(s).hidden=true);G.mode=G.E?'battle':'walk'}
 function pop(){const w=ui.stack.pop();if(w&&w.el){w.el.hidden=true}}
 function top(){return ui.stack[ui.stack.length-1]}
 // 選択肢の窓：items=[{t,dis}]
-function menu(el,items,onOk,onCancel,start=0){
+function menu(el,items,onOk,onCancel,start=0){if(el.id!=='menu'){const cb=$('#calBox');if(cb)cb.hidden=true}
   const w={el,items,cur:start,onOk,onCancel,render(){el.classList.remove('qtyw','gpk');if(el.id==='menu'){const two=items.length>5;el.classList.toggle('two',two);el.style.setProperty('--rows',Math.ceil(items.length/2))}el.innerHTML=`<div class="lst"><i class="scu"></i>`+items.map((it,i)=>`<button class="opt${i===w.cur?' cur':''}${it.dis?' dis':''}" data-i="${i}">${esc(it.t)}</button>`).join('')+`<i class="scd"></i></div>`;el.hidden=false;el.classList.toggle('nd',items.some(it=>it.key));fitList(el);if(items.some(it=>it.key))showDesc(items[w.cur]&&items[w.cur].key)},
     key(k){const two=el.id==='menu'&&items.length>5,half=Math.ceil(items.length/2);if(two&&(k==='left'||k==='right')){w.cur=w.cur<half?Math.min(items.length-1,w.cur+half):w.cur-half;sfx('cursor');w.render();return}if(!two&&(k==='left'||k==='right')&&items.length>1){/* 試作版312：縦の一覧は ←→ で1ページずつ */const lst=el.querySelector('.lst'),o=lst&&lst.querySelector('.opt'),rows=o&&o.offsetHeight?Math.max(1,Math.floor(lst.clientHeight/o.offsetHeight)):5,c=Math.max(0,Math.min(items.length-1,w.cur+(k==='right'?rows:-rows)));if(c!==w.cur){w.cur=c;sfx('cursor');w.render()}return}if(k==='up'){w.cur=(w.cur+items.length-1)%items.length;sfx('cursor')}else if(k==='down'){w.cur=(w.cur+1)%items.length;sfx('cursor')}else if(k==='ok'){sfx('ok');onOk(w.cur);return}else if(k==='cancel'){if(onCancel)sfx('cancel');onCancel&&onCancel();return}w.render()}};
   el.onclick=e=>{const b=e.target.closest('[data-i]');if(!b||top()!==w)return;w.cur=+b.dataset.i;w.render();sfx('ok');onOk(w.cur)};
@@ -3619,10 +3631,10 @@ function titleMenu(){const S=G.S,own=(P.titles||[]).filter(t=>(S.titles||[]).inc
   const r0=w.render.bind(w);w.render=()=>{$('#sub').classList.add('shl');r0();showD(w.cur);$('#hud').classList.remove('pty');$('#hud').innerHTML=J(`<span>称号</span><span>${own.length}/${(P.titles||[]).length}</span>`,`<span>칭호</span><span>${own.length}/${(P.titles||[]).length}</span>`)};w.render()}
 function orderMenu(){const L=()=>partyActors();if(L().length<=1){say([J('ひとり旅だ。','혼자 하는 여행이다.')],backToField);return}$('#menu').hidden=true;
   const first=()=>menu($('#sub'),L().map(a=>({t:a.name})),i=>{const A=L(),a=A[i];menu($('#sub'),A.map((b,j)=>({t:(j===i?'＊':'　')+b.name})),j=>{const H=heroS(),o=H.order;[o[i],o[j]]=[o[j],o[i]];pop();pop();hud();first()},()=>{pop()})},()=>{pop();closeAll();hud();fieldMenu()});first()}
-function fieldMenu(){restoreHero();G.mode='menu';const FIELD=KO()?FIELD_KO:FIELD_JA,FL=recipesAt('').length?[...FIELD,craftLabel()]:FIELD;
+function fieldMenu(){restoreHero();G.mode='menu';setTimeout(()=>{if(top()&&top().el===$('#menu'))calShow(true)},0);const FIELD=KO()?FIELD_KO:FIELD_JA,FL=recipesAt('').length?[...FIELD,craftLabel()]:FIELD;
   menu($('#menu'),FL.map(t=>({t})),i=>{if(i===9){craftMenu('',()=>fieldMenu());return}
     if(i===0){closeAll();talk()}else if(i===1)pickActor(a=>{G.S=a;status()});else if(i===2)items(false);else if(i===3)pickActor(a=>{G.S=a;skillsField()},null,{alive:true});else if(i===4)pickActor(a=>{G.S=a;equip()});else if(i===5){closeAll();search()}else if(i===6)diaryMenu();else if(i===7)titleMenu();else if(i===8)orderMenu()},
-    ()=>{pop();G.mode='walk'})}
+    ()=>{pop();G.mode='walk';calShow(false)})}
 function backToField(keepUA){restoreHero();if(G.S&&!G.E)playBgm(sceneBgm());$('#screen').classList.remove('shopv','nomsg','stor');closeAll();hud();G.spkN=null;
   // 試作版377：店などを使い終わったあとの会話・命令（useAfter）。いちど流したら消す
   if(keepUA===true)return;setTimeout(()=>{if(G.S&&G.mode==='walk'&&!G.useAfter)watchCheck()},50);/* 試作版378：イベント（スチルつきのあいさつ等）が終わった途中の戻りでは流さない */const ua=G.useAfter;G.useAfter=null;if(ua&&G.S&&!G.E)say(ua,backToField)}
@@ -3666,7 +3678,7 @@ function placePort(el,im,ps){const W=el.clientWidth,H=el.clientHeight,em=parseFl
   const cx=W-(.5*em+W*.21);let left=cx-w/2;if(left+w>W-.5*em)left=W-.5*em-w;
   const top=(H-H*ps)/2+.5*em;Object.assign(im.style,{width:w+'px',height:h+'px',left:left+'px',right:'auto',top:top+'px',bottom:'auto',visibility:''})}
 // 状態：ページに分けて表示（項目が増えたらページを足す）
-function status(){const S=G.S,el=$('#stat');el.classList.remove('dy');applyBonus();
+function status(){const S=G.S,el=$('#stat');calShow(false);el.classList.remove('dy');applyBonus();
   // 試作版311：素の能力と、料理・装備・称号などで上がった分（紫の（+4））を分けて見せる
   const stB=(k,shown)=>{const base=(+S[k]||0)-(+(S.bonus||{})[k]||0),d=shown-base;return d?{h:`<span style="color:${d>0?'#c78bff':'#ff8a8a'}">（${d>0?'+':''}${d}）</span>${base}`}:shown};
   const pages=[
@@ -3893,7 +3905,7 @@ function goldPick(el,max,onOk,onCancel,okL){const D=Math.max(1,String(max).lengt
     key(k){if(k==='left'&&d<D-1){d++;sfx('cursor');w.render();return}if(k==='right'&&d>0){d--;sfx('cursor');w.render();return}const s2={up:1,down:-1}[k];if(s2){const m=cl(n+s2*10**d);if(m!==n){n=m;sfx('cursor');w.render()}return}if(k==='ok'){sfx('ok');onOk(n)}else if(k==='cancel'){sfx('cancel');onCancel&&onCancel()}}};
   el.onclick=e=>{if(top()!==w)return;const g=e.target.closest('[data-gd]');if(g){d=+g.dataset.gd;sfx('cursor');w.render();return}const b=e.target.closest('[data-g]');if(!b)return;const q=b.dataset.g;if(q==='ok'){sfx('ok');onOk(n);return}const m=q==='all'?max:q==='half'?cl(Math.floor(max/2)):cl(n+(+q));if(m!==n){n=m;sfx('cursor');w.render()}};
   ui.stack.push(w);w.render();return w}
-function qtyPick(el,max,price,onOk,onCancel,okL){let n=1;const w={el,render(){el.classList.remove('nd','tight','bt','gpk');el.classList.add('qtyw');if(price==null)el.classList.add('gpk');el.innerHTML=`<div class="qty"><div class="qr"><button class="opt qb" data-q="-10">−10</button><button class="opt qb" data-q="-1">−1</button><b class="qn">${n}${J('個','개')}</b><button class="opt qb" data-q="1">＋1</button><button class="opt qb" data-q="10">＋10</button></div><div class="qt">${price==null?`${J('最大','최대')} ${max}`:`${J('合計','합계')} ${n*price} ${curU()}　（${J('最大','최대')} ${max}）`}</div><button class="opt qok" data-q="ok">${okL||J('これで買う','이걸로 산다')}</button></div>`;el.hidden=false},
+function qtyPick(el,max,price,onOk,onCancel,okL,unit){let n=1;const w={el,render(){el.classList.remove('nd','tight','bt','gpk');el.classList.add('qtyw');if(price==null)el.classList.add('gpk');el.innerHTML=`<div class="qty"><div class="qr"><button class="opt qb" data-q="-10">−10</button><button class="opt qb" data-q="-1">−1</button><b class="qn">${n}${unit||J('個','개')}</b><button class="opt qb" data-q="1">＋1</button><button class="opt qb" data-q="10">＋10</button></div><div class="qt">${price==null?`${J('最大','최대')} ${max}`:`${J('合計','합계')} ${n*price} ${curU()}　（${J('最大','최대')} ${max}）`}</div><button class="opt qok" data-q="ok">${okL||J('これで買う','이걸로 산다')}</button></div>`;el.hidden=false},
     key(k){const d={up:1,down:-1,right:10,left:-10}[k];if(d){const m=Math.max(1,Math.min(max,n+d));if(m!==n){n=m;sfx('cursor');w.render()}return}if(k==='ok'){sfx('ok');onOk(n)}else if(k==='cancel'){sfx('cancel');onCancel&&onCancel()}}};
   el.onclick=e=>{const b=e.target.closest('[data-q]');if(!b||top()!==w)return;const q=b.dataset.q;if(q==='ok'){sfx('ok');onOk(n);return}const m=Math.max(1,Math.min(max,n+(+q)));if(m!==n){n=m;sfx('cursor');w.render()}};
   ui.stack.push(w);w.render();return w}
@@ -4073,16 +4085,22 @@ function inn(n,pages){const S=G.S,price=+n.price||0,el=$('#hud');
   const gold=()=>{el.innerHTML=J(`<span>お金</span><span>${S.gold}</span>`,`<span>돈</span><span>${S.gold}</span>`)};
   const ask=()=>{closeAll();gold();G.mode='menu';
     const m=$('#msg');m.innerHTML=pageHTML(sysText(n,'ask',{price}));m.hidden=false;
-    menu($('#sub'),[{t:J('はい','예')},{t:J('いいえ','아니요')}],i=>{
-      if(i===1){say([sysText(n,'bye')],backToField);return}
+    // 試作版404：連泊（innLong）。泊まる数を選び、その日数だけ日を進める
+    const OPT=[{t:J('はい','예')},...(n.innLong?[{t:J('連泊する','연박한다')}]:[]),{t:J('いいえ','아니요')}],NO=OPT.length-1;
+    menu($('#sub'),OPT,i=>{
+      if(i===NO){say([sysText(n,'bye')],backToField);return}
       if(S.gold<price){say([{text:sysText(n,'poor'),se:'buzzer'}],backToField);return}
-      const sleep=wake=>{S.gold-=price;gold();closeAll();gold();G.mode='menu';
+      let nights=1;
+      const sleep=wake=>{S.gold-=price*nights;gold();closeAll();gold();G.mode='menu';
       const f=$('#fade');f.classList.add('on');const L=liveNpc(n);
-      const fin=()=>{addDay(1);for(const a of partyActors()){if(a.hp<=0&&(a.st||[]).includes('faint'))continue;a.hp=a.maxhp;a.mp=a.maxmp;a.st=(a.st||[]).filter(id=>(stateOf(id)||{}).innNo)}{const c=cntOf();c.inn=(+c.inn||0)+1}hud();f.classList.remove('on');
-        setTimeout(()=>{f.innerHTML=''},600);setTimeout(()=>say([sysText(n,'rest'),...checkTitles([])],backToField),450)};
+      const fin=()=>{addDay(nights);for(const a of partyActors()){if(a.hp<=0&&(a.st||[]).includes('faint'))continue;a.hp=a.maxhp;a.mp=a.maxmp;a.st=(a.st||[]).filter(id=>(stateOf(id)||{}).innNo)}{const c=cntOf();c.inn=(+c.inn||0)+1}hud();f.classList.remove('on');
+        setTimeout(()=>{f.innerHTML=''},600);setTimeout(()=>say([nights>1?sysText(n,'rest')+J(`\n（${nights}日が過ぎた）`,`\n(${nights}일이 지났다)`):sysText(n,'rest'),...checkTitles([])],backToField),450)};
       if(dayOn()){G.S.tod=Math.round((TOD_START[wake]??0)*dayLen());G.tintFade=null;refreshNpcs()}if(L.restBgm||L.restStill)innShow(L,f,fin);else{sfx('inn');setTimeout(()=>{playBgm(sceneBgm());fin()},900)}};
-      if(dayOn()&&n.wake==='ask'&&curTod()!=='night'){closeAll();gold();wakeAsk(sleep,()=>say([sysText(n,'bye')],backToField));return}
-      sleep(n.wake==='ask'||TOD_START[n.wake]==null?'morning':n.wake)},
+      const go=()=>{if(dayOn()&&n.wake==='ask'&&curTod()!=='night'){closeAll();gold();wakeAsk(sleep,()=>say([sysText(n,'bye')],backToField));return}
+      sleep(n.wake==='ask'||TOD_START[n.wake]==null?'morning':n.wake)};
+      if(n.innLong&&i===1){const mx=Math.max(1,Math.min(99,price>0?Math.floor(S.gold/price):99));const m=$('#msg');m.innerHTML=pageHTML({text:J(`何泊なさいますか？\n（一晩 ${price} ${curU()}）`,`몇 박 하시겠습니까?\n(하룻밤 ${price} ${curU()})`)});m.hidden=false;
+        qtyPick($('#sub'),mx,price,q=>{nights=q;go()},()=>say([sysText(n,'bye')],backToField),J('これで泊まる','이걸로 묵는다'),J('泊','박'));return}
+      go()},
       ()=>say([sysText(n,'bye')],backToField))};
   gold();if(pages.some(hasAny))say(pages,ask);else ask()}
 
