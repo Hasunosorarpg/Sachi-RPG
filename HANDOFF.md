@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 406）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 407）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -360,3 +360,4 @@
 - v404: 宿屋の n.innLong＝「連泊する」を出す。qtyPick に unit（7番目の引数）を足し「泊」で選ぶ。sleep は nights 分のお代と addDay(nights)。暦 P.day.calon/calm（「名前,日数」の行）/calsm/calsd/caly。calDate() は S.dayN から月日を出す。#calBox（左下）を fieldMenu で出し、closeAll・#menu 以外の menu()・status() で隠す。時間帯は dayOn かつ mapDay のときだけ。ユーザー要望（錬金術のゲームの「時間だけ進める」から）。
 - v405: 日記の記録に cal（calStr()、暦がオンのときだけ）を保存し、記録の見出しは「日付　マップ」（cal がない古い記録は今までどおり遊んだ時間）。fill() に {日付}。
 - v406: 連泊の fin で addDay(1) を泊数だけ回し、毎日 watchPeek()（wstop!==false の watch イベントで、条件がそろっていて、前は外れていたもの）を見る。見つかったらそこで止め、残りのお代を返す（n.innNoRefund なら返さない）。S.evw はここでは書き換えないので、休んだ後の backToField→watchCheck でそのイベントが起きる。ユーザー例：身籠って3日後に出産なのに99泊できてしまう。
+- v407: 別の表 P.boards＝[{id,name,vars:[変数id],pics,def,frame}]。絵の編集は parPicHTML(K)（K＝'main' か 'b'+番号、data-ppk で見分ける。ボタンは id でなく data-ppact）、boardObj(K) で中身を取る。picFor(O) で絵を選ぶ。状態の行は parRows(変数の並び) に切り出した。status(bd,done)：bd があればその表だけの1ページ、閉じたら done。イベントの命令 board（p.bd）。開いた表は bdOpen で覚える。ユーザー案：執務室の机を調べると国の状況や子の成長記録。
