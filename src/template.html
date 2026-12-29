@@ -1415,7 +1415,7 @@ const npcTarget=(n,el)=>{const w=el.closest('[data-vi]');return w?n.variants[+w.
 // 条件つきの会話の枠
 function renderVariants(){const n=selNpc,el=$('#nVariants');if(!n||!el)return;n.variants=n.variants||[];
   el.innerHTML=n.variants.map((v,i)=>{v.id=v.id||('v'+Date.now().toString(36)+i);v.type=v.type||'talk';ensureFields(v);const t=NPC_TYPES[v.type]||NPC_TYPES.talk;
-    const fields=t.fields.map(f=>NPC_FIELDS[f].html(v).replace(/data-(field|addbox|addcmd)="(afterMsgs|beatMsgs|useAfter)"/g,(m,a,b)=>`data-${a}="v:${i}:${b}"`)).join('');
+    const fields=t.fields.map(f=>NPC_FIELDS[f].html(v).replace(/data-(field|addbox|addcmd)="(afterMsgs|beatMsgs|useAfter|sleepAfter)"/g,(m,a,b)=>`data-${a}="v:${i}:${b}"`)).join('');
     return`<div class="var" data-vi="${i}"><div class="vh"><span>パターン ${i+1}</span>
     <button type="button" data-vmv="${i},-1" aria-label="上へ"${i?'':' disabled'}>↑</button><button type="button" data-vmv="${i},1" aria-label="下へ"${i<n.variants.length-1?'':' disabled'}>↓</button><button type="button" data-vdel="${i}" aria-label="このパターンを消す">✕</button></div>
     <label class="vl">条件<select data-vcond="${i}">${condOpts(condVal(v.cond)).replace('<option value="">いつでも</option>','<option value="">（条件を選ぶ）</option>')}</select></label>${needN(v.cond)?`<label class="vl">値<input type="number" data-vcondn="${i}" value="${+v.cond.n||0}" style="width:7em"></label>`:''}${condAndHTML(v.cond)}
@@ -1499,7 +1499,7 @@ const NPC_TYPES={
   talk:{label:'会話のみ',msgLabel:'会話',fields:[],talk:(n,pages)=>say(pages.some(hasAny)?pages:['……'],backToField)},
   battle:{label:'話しかけると戦闘',msgLabel:'戦闘前の会話',fields:['enemy','enemy2','enemy3','mpos','first','noFlee','bbgm','winFlag','afterMsgs','winStay','beatMsgs'],
     talk:(n,pages)=>{if((G.S.beat||[]).includes(n.id)){const b=(n.beatMsgs||[]).filter(hasAny);say(b.length?b:['……'],backToField);return} /* 試作版291：その場に残った負けたNPC */const e=P.enemies[+n.enemy]||P.enemies[0];if(!e){say(pages,backToField);return}G.evEndCmd=false;say(pages,()=>{if(G.evEndCmd){G.evEndCmd=false;return}closeAll();startBattle(e,n)})}},
-  inn:{label:'宿屋（お金を払って全快）',msgLabel:'あいさつ（なしでもよい）',fields:['price','wake','innLong','innfx','sys','useAfter'],talk:(n,pages)=>inn(n,pages),
+  inn:{label:'宿屋（お金を払って全快）',msgLabel:'あいさつ（なしでもよい）',fields:['price','wake','innLong','innfx','sys','sleepAfter','useAfter'],talk:(n,pages)=>inn(n,pages),
     texts:{ask:['値段の案内','一晩 {値段} {単位}です。\n泊まっていかれますか？'],poor:['お金が足りないとき','おや、お代が足りないようですね。'],
       rest:['泊まった後','ゆっくりと休んだ。\nHPとMPがすっかり回復した。'],bye:['泊まらないとき','またのお越しをお待ちしております。']}},
   clinic:{label:'治療所（お金を払って状態異常を治す）',msgLabel:'あいさつ（なしでもよい）',fields:['rate','sys','useAfter'],talk:(n,pages)=>clinic(n,pages),
@@ -1589,6 +1589,7 @@ const NPC_FIELDS={
   winFlag:{init:'',html:n=>`<label>勝ったらONにするフラグ<select data-nf="winFlag" data-str="1">${flagOpts(n.winFlag||'','なし')}</select></label>`},
   winStay:{init:'',html:n=>`<label>勝ったあと<select data-nf="winStay" data-str="1">${[['','すぐ消える'],['after','勝った後の会話のあとに消える'],['stay','その場に残る（もう戦わない）']].map(([v,l])=>`<option value="${v}"${(n.winStay||'')===v?' selected':''}>${l}</option>`).join('')}</select></label>`},
   beatMsgs:{init:[],html:n=>n.winStay==='stay'?`<div><span class="blabel">倒したあとに話しかけたときの会話</span><div class="boxes" data-field="beatMsgs"></div>${boxAddRow('beatMsgs')}</div>`:''},
+  sleepAfter:{init:[],html:n=>`<div><span class="blabel">泊まったときだけの会話・命令（泊まらずに帰ったときは流れません。「使い終わったあと」より先に流れます）</span><div class="boxes" data-field="sleepAfter"></div>${boxAddRow('sleepAfter')}</div>`},
   useAfter:{init:[],html:n=>`<div><span class="blabel">使い終わったあとの会話・命令（なしでもよい。「やめる」で出たときも流れます）</span><div class="boxes" data-field="useAfter"></div>${boxAddRow('useAfter')}</div>`},
   afterMsgs:{init:[],html:n=>`<div><span class="blabel">${n.type==='event'?'イベントの後の会話（「一度だけ」のとき2回目から）':'勝った後の会話（なしでもよい）'}</span><div class="boxes" data-field="afterMsgs"></div>${boxAddRow('afterMsgs')}</div>`},
   event:{init:'',html:n=>`<label>起こすイベント<select data-nf="event" data-str="1"><option value="">（選ぶ）</option>${(P.events||[]).map(e=>`<option value="${esc(e.id)}"${n.event===e.id?' selected':''}>${esc(e.name)}</option>`).join('')}</select></label>`},
@@ -3750,7 +3751,7 @@ function talkTo(n){const S=G.S;if(n&&n.guest){if(!n.mv&&!n.fixDir)n.dir=[3,2,1,0
   const doneKey=v=>`np:${n.id}:${v.id}`;
   cntOf().talk[n.id]=(+cntOf().talk[n.id]||0)+1;
   const v=(n.variants||[]).find(v=>v.cond&&condVal(v.cond)&&condOK(v.cond)&&!(v.once&&G.S.done.includes(doneKey(v))));
-  G.useAfter=null;const ua=t=>{if(USE_AFTER_T.includes(t.type)&&(t.useAfter||[]).some(hasAny))G.useAfter=t.useAfter};
+  G.useAfter=null;G.sleepUA=null;const ua=t=>{if(USE_AFTER_T.includes(t.type)&&(t.useAfter||[]).some(hasAny))G.useAfter=t.useAfter;/* 試作版428 */if(t.type==='inn'&&(t.sleepAfter||[]).some(hasAny))G.sleepUA=t.sleepAfter};
   if(!v){ua(n);(NPC_TYPES[n.type]||NPC_TYPES.talk).talk(n,n.msgs||[]);return}
   if(v.once)G.S.done.push(doneKey(v));
   // パターンの種類と設定で、そのときだけのNPCとして動かす（名前・見た目・位置は本体のまま）
@@ -4193,7 +4194,7 @@ function inn(n,pages){const S=G.S,price=+n.price||0,el=$('#hud');
       let nights=1;
       const sleep=wake=>{S.gold-=price*nights;gold();closeAll();gold();G.mode='menu';
       const f=$('#fade');f.classList.add('on');const L=liveNpc(n);
-      const fin=()=>{/* 試作版406：連泊は1日ずつ進め、連泊を止めるイベントの条件がそろったらその日で起きる */let stay=nights,extra='',cut=null,refund='';if(nights>1){for(let d=1;d<=nights;d++){addDay(1);if(d<nights){const w=watchPeek();if(w){stay=d;cut=w;break}}}if(cut){/* 試作版412：途中で起きたときは、目が覚めたらすぐイベント。返金の話はイベントのあと */const back=price*(nights-stay);if(back>0&&!n.innNoRefund){S.gold+=back;refund=J(`残りの${nights-stay}泊分、${back} ${curU()}を返してもらった。`,`남은 ${nights-stay}박분, ${back} ${curU()}을(를) 돌려받았다.`)}}else extra=J(`\n（${nights}日が過ぎた）`,`\n(${nights}일이 지났다)`)}else addDay(1);
+      const fin=()=>{/* 試作版428：泊まったときだけの会話・命令を、使い終わったあとの前に */if(G.sleepUA){G.useAfter=[...G.sleepUA,...(G.useAfter||[])];G.sleepUA=null}/* 試作版406：連泊は1日ずつ進め、連泊を止めるイベントの条件がそろったらその日で起きる */let stay=nights,extra='',cut=null,refund='';if(nights>1){for(let d=1;d<=nights;d++){addDay(1);if(d<nights){const w=watchPeek();if(w){stay=d;cut=w;break}}}if(cut){/* 試作版412：途中で起きたときは、目が覚めたらすぐイベント。返金の話はイベントのあと */const back=price*(nights-stay);if(back>0&&!n.innNoRefund){S.gold+=back;refund=J(`残りの${nights-stay}泊分、${back} ${curU()}を返してもらった。`,`남은 ${nights-stay}박분, ${back} ${curU()}을(를) 돌려받았다.`)}}else extra=J(`\n（${nights}日が過ぎた）`,`\n(${nights}일이 지났다)`)}else addDay(1);
         for(const a of partyActors()){if(a.hp<=0&&(a.st||[]).includes('faint'))continue;a.hp=a.maxhp;a.mp=a.maxmp;a.st=(a.st||[]).filter(id=>(stateOf(id)||{}).innNo)}{const c=cntOf();c.inn=(+c.inn||0)+1}hud();f.classList.remove('on');
         setTimeout(()=>{f.innerHTML=''},600);if(cut){S.evw=S.evw||{};S.evw[cut.id]=true;setTimeout(()=>say([J(`（${stay}日目の朝、目が覚めた）`,`(${stay}일째 아침, 눈을 떴다)`)],()=>runEvent(cut,()=>{gold();if(refund)say([refund,...checkTitles([])],backToField);else backToField()})),450);return}setTimeout(()=>say([sysText(n,'rest')+extra,...checkTitles([])],backToField),450)};
       if(dayOn()){G.S.tod=Math.round((TOD_START[wake]??0)*dayLen());G.tintFade=null;refreshNpcs()}if(L.restBgm||L.restStill)innShow(L,f,fin);else{sfx('inn');setTimeout(()=>{playBgm(sceneBgm());fin()},900)}};
