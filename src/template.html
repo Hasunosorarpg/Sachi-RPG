@@ -303,6 +303,7 @@ td input[type=color]{min-width:48px;padding:2px}
       <p class="note">「絵」の読込：白か透明の背景の絵は切り抜いて戦闘背景に重ね、横長で背景まで描かれた絵は1枚絵として枠いっぱいに表示します。</p>
       <p class="note">落とす物：倒したとき「落とす率」（%）の確率で手に入ります。持っている武器が出たときは、半値のお金に換わります。</p>
       <p class="note">ミス率・痛恨率は 0=なし、1=1/128、2=1/64、3=1/32、4=1/16。原作と同じ区分です。</p></div>
+      <div class="win"><h2>テスト戦闘</h2><div id="btBox"></div></div>
     </div>
     <div class="dbg" data-g="item" hidden>
       <div class="win"><h2>道具</h2><div class="scroll" id="tItems"></div>
@@ -2130,7 +2131,27 @@ const enDragEnd=e=>{if(enDrag&&e.pointerId===enDrag.id){enDrag=null;save()}};$('
 function oxTxt(v){return v===0?'真ん中':v<0?'左へ '+(-v):'右へ '+v}
 $('#data').addEventListener('change',e=>{if(e.target.id==='enPvBg'){enPvBg=e.target.value;drawEnPv()}});
 $('#data').addEventListener('click',e=>{if(!e.target.closest('[data-eszreset]'))return;const en=P.enemies[enSel];if(!en)return;delete en.size;delete en.oy;delete en.ox;save();renderEnemy()});
-function renderEnemy(){const L=$('#tEnemies');if(!L)return;const E=P.enemies;if(enSel>=E.length)enSel=Math.max(0,E.length-1);
+/* 試作版420：テスト戦闘。設定は TEST.bt（作品のデータには入れない） */
+function btCfg(){TEST.bt=TEST.bt||{lv:5,al:[],alv:true,w:'',a:'',c:'',e2:'',e3:'',it:false,sk:false};return TEST.bt}
+function renderBt(){const b=$('#btBox');if(!b)return;const c=btCfg(),e=P.enemies[enSel];if(!e){b.innerHTML='';return}const eo=v=>'<option value="">なし</option>'+P.enemies.map((x,j)=>`<option value="${j}"${String(v)===String(j)?' selected':''}>${esc(x.name)}</option>`).join(''),go=t=>{const g=GEAR[t];return`<label>${g.label}<select data-bt="${t}"><option value="">最初のまま</option>${(P[g.list]||[]).map((x,i)=>i?`<option value="${i}"${String(c[t])===String(i)?' selected':''}>${esc(x.name)}</option>`:'').join('')}</select></label>`};
+  b.innerHTML=`<p class="note" style="margin:0">主人公の強さを決めて、「${esc(e.name)}」と模擬戦をします。戦闘が終わると、この画面に戻ります。結果はデータに残りません（経験値やお金も入りません）。</p>
+  <div class="row" style="gap:6px;flex-wrap:wrap"><label>主人公のレベル<input type="number" min="1" data-bt="lv" value="${+c.lv||1}" style="width:5em"></label></div>
+  <div class="row" style="gap:6px;flex-wrap:wrap">${['w','a','c'].map(go).join('')}</div>
+  ${(P.allies||[]).length?`<span class="note" style="margin:0">一緒に戦う仲間（3人まで）</span><div class="skc">${P.allies.map(a=>`<label><input type="checkbox" data-btal="${esc(a.id)}"${(c.al||[]).includes(a.id)?' checked':''}>${esc(a.name)}</label>`).join('')}</div><label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-bt="alv"${c.alv!==false?' checked':''}>仲間も主人公と同じレベルにする</label>`:''}
+  <div class="row" style="gap:6px;flex-wrap:wrap"><label>一緒に出る敵<select data-bt="e2">${eo(c.e2)}</select></label><label>もう1体<select data-bt="e3">${eo(c.e3)}</select></label></div>
+  <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-bt="sk"${c.sk?' checked':''}>特技を全部覚えている</label>
+  <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-bt="it"${c.it?' checked':''}>道具を9個ずつ持っている</label>
+  <div class="row"><button type="button" id="btGo">「${esc(e.name)}」とテスト戦闘</button></div>`}
+function btStart(){const c=btCfg(),e=P.enemies[enSel];if(!e)return;const T0=TEST;TEST={lv:Math.max(1,+c.lv||1),allSkills:!!c.sk};G.S=null;G.E=null;try{newGame()}finally{TEST=T0}const S=G.S;
+  if(c.it)P.items.forEach((it,i)=>{S.bag['i'+i]=Math.max(S.bag['i'+i]||0,9)});
+  for(const t of ['w','a','c']){const i=+c[t]||0,g=GEAR[t];if(i>0&&P[g.list][i]){S[g.eq]=i;S[g.own]=S[g.own]||[];if(!S[g.own].includes(i))S[g.own].push(i)}}
+  const need=list(P.growth.exp);for(const id of (c.al||[]).slice(0,3)){if(joinAlly(id)!=='')continue;const m=heroS().mem[id];if(m&&c.alv!==false){withActor(memView(m),()=>{while(m.lv<S.lv){m.exp=need[m.lv-1]||m.exp;levelUpOnce(G.S)}});m.hp=m.maxhp;m.mp=m.maxmp}}
+  G.btest={name:e.name};G.ver=-1;$('[data-tab=play]').click();scrollTo(0,$('#screen').getBoundingClientRect().top+scrollY-8);
+  const done=won=>{const t=+G.bturn||0,hp=partyActors().map(a=>`${a.name} ${a.hp}/${a.maxhp}`).join('、');G.btest=null;say([`【テスト戦闘】${won?'勝ち':'負け'}（${t}ターン）\n残りHP：${hp}`],()=>{G.S=null;G.E=null;closeAll();$('[data-tab=data]').click();renderEnemy();const w=$('#btBox');if(w)w.scrollIntoView({block:'center'})})};
+  setTimeout(()=>startBattle(e,null,{loseOk:true,win:()=>done(true),lose:()=>done(false),extra:[c.e2,c.e3].filter(v=>v!==''&&v!=null).map(v=>P.enemies[+v]).filter(Boolean)}),300)}
+$('#btBox').addEventListener('change',e=>{const t=e.target,d=t.dataset,c=btCfg();if(d.bt){c[d.bt]=t.type==='checkbox'?t.checked:d.bt==='lv'?Math.max(1,+t.value||1):t.value;saveTest();return}if(d.btal){c.al=(c.al||[]).filter(x=>x!==d.btal);if(t.checked){if(c.al.length>=3){t.checked=false;return}c.al.push(d.btal)}saveTest()}});
+$('#btBox').addEventListener('click',e=>{if(e.target.closest('#btGo'))btStart()});
+function renderEnemy(){const L=$('#tEnemies');if(!L)return;try{renderBt()}catch(e){}const E=P.enemies;if(enSel>=E.length)enSel=Math.max(0,E.length-1);
   $('#enSel').innerHTML=E.map((e,i)=>`<option value="${i}"${i===enSel?' selected':''}>${esc(e.name)}</option>`).join('')||'<option>（敵がいません）</option>';{const es=$('#enSel');if(!es.dataset.tpk&&E.length){es.dataset.npk='1';es.dataset.spkd='1';es.dataset.tpk='1';tpkEnhance(es.parentElement)}if(es._tpkb)es._tpkb.textContent='▼ '+((es.options[es.selectedIndex]||{}).textContent||'')+(E[enSel]&&enCats().length>1?'（'+enCatOf(E[enSel])+'）':'')}
   const e=E[enSel];if(!e){L.innerHTML='';return}const col=f=>COLS.enemies.find(c=>c[0]===f);
   const src=asset(e.img);
