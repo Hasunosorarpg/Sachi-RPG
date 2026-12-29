@@ -227,6 +227,7 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
 .enf fieldset{border:1px solid #3a35a0;border-radius:4px;padding:8px 10px;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.enf legend{color:var(--acc);font-size:14px;padding:0 4px}
 .enf label{display:grid;gap:2px;font-size:13px;color:var(--dim)}.enf .eimg{display:flex;gap:6px;flex-wrap:wrap}.enf .eimg img{display:none}
 .esk{border:1px solid #3a35a0;border-radius:4px;padding:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;background:#0d0b26}.esk .bh{grid-column:1/-1;display:flex;align-items:center;gap:6px;color:var(--acc);font-size:14px}.esk .bh span{margin-right:auto}.esk label{display:grid;gap:2px;font-size:13px;color:var(--dim)}
+.enf fieldset.fdf>legend{cursor:pointer;user-select:none}.enf fieldset.fdf>legend::before{content:"▼ ";font-size:.75em}.enf fieldset.fdc>legend::before{content:"▶ "}.enf fieldset.fdc>*:not(legend){display:none!important}.enf fieldset.fdc{padding-bottom:2px;min-height:0}
 details.fd{margin-bottom:8px}details.fd>summary{display:flex;gap:8px;align-items:center;cursor:pointer;list-style:none;min-height:40px;padding:4px 10px;border:1px solid #3a35a0;border-radius:4px;background:#0d0b26}details.fd>summary::-webkit-details-marker{display:none}details.fd>summary::before{content:"▶";font-size:.7em;color:var(--dim)}details.fd[open]>summary::before{content:"▼"}details.fd>summary b{font-weight:normal;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}details.fd>summary small{color:var(--dim);margin-left:auto;font-size:13px;white-space:nowrap}details.fd[open]>summary{border-radius:4px 4px 0 0;border-bottom:0}details.fd>.evc{border-radius:0 0 4px 4px;margin-bottom:0}.fdq{display:flex;gap:6px;margin-bottom:8px}.fdq input{flex:1;min-width:0}
 .evc{border:1px solid #3a35a0;border-radius:4px;padding:10px;margin-bottom:12px;background:#0d0b26;display:grid;gap:8px}
 .evc .row label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--dim)}.evc input[data-evf=name]{flex:1;min-width:8em}
@@ -297,7 +298,7 @@ td input[type=color]{min-width:48px;padding:2px}
     </div>
     <div class="dbg" data-g="enemy" hidden>
       <div class="win"><h2>敵</h2>
-      <div class="row evsel"><select id="enSel" aria-label="編集する敵" style="flex:1;min-width:8em"></select><button data-add="enemies">敵を追加</button></div>
+      <div class="row evsel"><select id="enSel" aria-label="編集する敵" style="flex:1;min-width:8em"></select></div><div class="row" id="enTop" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"><button data-add="enemies">敵を追加</button></div>
       <div id="tEnemies"></div>
       
       <p class="note">「絵」の読込：白か透明の背景の絵は切り抜いて戦闘背景に重ね、横長で背景まで描かれた絵は1枚絵として枠いっぱいに表示します。</p>
@@ -2151,6 +2152,8 @@ function btStart(){const c=btCfg(),e=P.enemies[enSel];if(!e)return;const T0=TEST
   setTimeout(()=>startBattle(e,null,{loseOk:true,win:()=>done(true),lose:()=>done(false),extra:[c.e2,c.e3].filter(v=>v!==''&&v!=null).map(v=>P.enemies[+v]).filter(Boolean)}),300)}
 $('#btBox').addEventListener('change',e=>{const t=e.target,d=t.dataset,c=btCfg();if(d.bt){c[d.bt]=t.type==='checkbox'?t.checked:d.bt==='lv'?Math.max(1,+t.value||1):t.value;saveTest();return}if(d.btal){c.al=(c.al||[]).filter(x=>x!==d.btal);if(t.checked){if(c.al.length>=3){t.checked=false;return}c.al.push(d.btal)}saveTest()}});
 $('#btBox').addEventListener('click',e=>{if(e.target.closest('#btGo'))btStart()});
+const enFold=()=>{try{return JSON.parse(localStorage.getItem('fold_en'))||{}}catch(e){return{}}};
+$('#tEnemies').addEventListener('click',e=>{const lg=e.target.closest('.enf fieldset.fdf>legend');if(!lg)return;const fs=lg.parentElement,F=enFold();fs.classList.toggle('fdc');F[lg.textContent.trim()]=!fs.classList.contains('fdc');try{localStorage.setItem('fold_en',JSON.stringify(F))}catch(x){}});
 function renderEnemy(){const L=$('#tEnemies');if(!L)return;try{renderBt()}catch(e){}const E=P.enemies;if(enSel>=E.length)enSel=Math.max(0,E.length-1);
   $('#enSel').innerHTML=E.map((e,i)=>`<option value="${i}"${i===enSel?' selected':''}>${esc(e.name)}</option>`).join('')||'<option>（敵がいません）</option>';{const es=$('#enSel');if(!es.dataset.tpk&&E.length){es.dataset.npk='1';es.dataset.spkd='1';es.dataset.tpk='1';tpkEnhance(es.parentElement)}if(es._tpkb)es._tpkb.textContent='▼ '+((es.options[es.selectedIndex]||{}).textContent||'')+(E[enSel]&&enCats().length>1?'（'+enCatOf(E[enSel])+'）':'')}
   const e=E[enSel];if(!e){L.innerHTML='';return}const col=f=>COLS.enemies.find(c=>c[0]===f);
@@ -2188,7 +2191,8 @@ function renderEnemy(){const L=$('#tEnemies');if(!L)return;try{renderBt()}catch(
         ${x.fx==='bgm'?`<select data-eln="${j}|fb" aria-label="曲">${(P.bgms||[]).map(b=>`<option value="${esc(b.id)}"${x.fb===b.id?' selected':''}>${esc(b.name)}</option>`).join('')||'<option value="">（曲がありません）</option>'}</select>`:''}</div></div>`).join('')||'<p class="note" style="margin:0">セリフはまだありません。</p>'}
       <div class="row"><button data-elnadd="${enSel}">セリフを追加</button></div>
       <p class="note" style="margin:0">それぞれ1回の戦闘で1回だけ出ます。ターンやHPのセリフは、その時点のターンの終わり（次のコマンドの前）に出ます。{名前}＝この敵の名前、{主人公}＝主人公の名前。<br>空の行をはさむと次のページになります。ページの頭に「名前：」と書くと、そのページだけ話す人が変わります（例：「{主人公}：負けない！」）。</p></fieldset>
-    <div class="row"><button data-endup="${enSel}">この敵を複製</button><button data-del="enemies" data-i="${enSel}">この敵を消す</button></div></div>`;drawEnPv();
+    </div>`;drawEnPv();/* 試作版422：複製・消すは上に。項目ごとにたためる */$('#enTop').innerHTML=`<button data-add="enemies">敵を追加</button><button data-endup="${enSel}">この敵を複製</button><button data-del="enemies" data-i="${enSel}">この敵を消す</button>`;
+  {const F=enFold();L.querySelectorAll('.enf fieldset>legend').forEach(lg=>{const k=lg.textContent.trim(),fs=lg.parentElement;fs.classList.add('fdf');if(F[k]===false||(F[k]==null&&k!=='基本'))fs.classList.add('fdc')})}
   function fs([t,fields]){return`<fieldset><legend>${t}</legend>${fields.map(f=>`<label>${col(f)[1]}${cellHTML('enemies',enSel,col(f),e[f])}</label>`).join('')}</fieldset>`}}
 function eSkillHTML(k,j){const a=f=>`data-esk="${enSel}|${j}|${f}"`;return`<div class="esk"><div class="bh"><span>特技 ${j+1}</span><button data-eskdel="${enSel}|${j}" aria-label="この特技を消す">✕</button></div>
   <label>名前<input ${a('name')} value="${esc(k.name||'')}"></label>
