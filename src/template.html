@@ -2053,6 +2053,9 @@ function renderStates(){if(!$('#stateList'))return;P.states=P.states||[];const D
       ${allyStHTML(x,'st|'+i)}${lookStHTML(x,'st|'+i)}
       <div class="row"><button data-stdel2="${i}">この状態異常を消す</button></div></div></div>`).join('')}
 let stSel=0;
+function stCondHTML(s){const A=s.condAlt||[],oth=v=>(P.stills||[]).filter(x=>x.id!==s.id).map(x=>`<option value="${esc(x.id)}"${v===x.id?' selected':''}>${esc(x.name)}</option>`).join('');
+  return`<details class="u"${A.length?' open':''}><summary>条件で差し替え（${A.length}）</summary><div style="display:grid;gap:8px;margin-top:4px">${A.map((x,j)=>`<div style="display:grid;gap:4px;border-bottom:1px dashed var(--edge);padding-bottom:6px"><div class="row" style="gap:6px;align-items:center"><span style="flex:none;color:var(--dim)">${j+1}.</span><select data-stcc="${esc(s.id)}|${j}" style="flex:1;min-width:0" aria-label="条件">${condOpts(condVal(x.cond))}</select><button type="button" data-stcdel="${esc(s.id)}|${j}" aria-label="消す" style="min-height:36px">✕</button></div>${needN(x.cond)?`<label>値<input type="number" data-stccn="${esc(s.id)}|${j}" value="${+x.cond.n||0}" style="width:7em"></label>`:''}${condAndHTML(x.cond)}<label>このときに出すスチル<select data-stct="${esc(s.id)}|${j}"><option value="">（選ぶ）</option>${oth(x.to)}</select></label></div>`).join('')}
+  <div class="row"><button type="button" data-stcadd="${esc(s.id)}">条件を追加</button></div><p class="note" style="margin:0">このスチルを出すところ（会話・宿・戦闘・カットインなど）全部で、条件に合えば代わりの絵を出します。上から順に調べ、最初に合ったものを使います。パラメーター（変数）の値やフラグで、子どもの成長に合わせて絵を変える、などに。</p></div></details>`}
 function stAltHTML(s){const L=lookPics().filter(l=>l.who==='hero');if(!L.length)return'';const m=s.lookAlt||{},n=L.filter(l=>m[l.ref]).length;
   return`<details class="u"${n?' open':''}><summary>見た目を変えたときの差し替え（${n}/${L.length}）</summary><div style="display:grid;gap:6px;margin-top:4px">${L.map(l=>`<div class="row" style="gap:6px;align-items:center"><img alt="" src="${asset(l.ref)}" style="max-height:44px;width:auto;aspect-ratio:auto;border:0"><select data-stalt="${esc(s.id)}|${esc(l.ref)}" style="flex:1;min-width:0" aria-label="この姿のときに出すスチル"><option value="">このまま</option>${(P.stills||[]).filter(x=>x.id!==s.id).map(x=>`<option value="${esc(x.id)}"${m[l.ref]===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`).join('')}</div></details>`}
 // 試作版231：全身絵のプレビュー。ゲームの「状態」の窓と同じ置き方（placePort）で見せる。窓の中のつまみは元のつまみに伝える
@@ -3010,7 +3013,7 @@ function renderEvents(){const L=$('#evList');if(!L)return;
     <label class="u">出し方<select data-stfull="${esc(s.id)}"><option value=""${s.full?'':' selected'}>枠の中（スチル）</option><option value="1"${s.full?' selected':''}>画面いっぱい（会話の窓は半透明）</option></select></label>${s.full?'<span class="u">カットインで出しても画面いっぱい（大きさ・位置は無視）</span>':''}
     <label class="u">枠（会話・宿）<select data-stframe="${esc(s.id)}">${[['','ふだんの枠のまま'],['ornate','金の額縁'],['img','読み込んだ枠の絵'],['none','枠なし']].map(([v,l])=>`<option value="${v}"${(s.frame||'')===v?' selected':''}>${l}</option>`).join('')}</select></label>
     <label class="u">カットインの大きさ<select data-stcsz="${esc(s.id)}">${[['s','小'],['m','中（標準）'],['l','大']].map(([v,l])=>`<option value="${v}"${(s.csz||'m')===v?' selected':''}>${l}</option>`).join('')}</select></label>
-    </div>${stAltHTML(s)}<div class="row" style="align-items:center"><span class="note" style="margin:0">並び順</span><button data-stmv="-1" style="min-height:36px">◀ 前へ</button><button data-stmv="1" style="min-height:36px">後ろへ ▶</button></div><div class="row"><button data-strepl="${esc(s.id)}" style="min-height:36px">画像を入れ替える</button><button data-stdel="${esc(s.id)}" style="min-height:36px">このスチルを消す</button></div></figure>`).join('');
+    </div>${stCondHTML(s)}${stAltHTML(s)}<div class="row" style="align-items:center"><span class="note" style="margin:0">並び順</span><button data-stmv="-1" style="min-height:36px">◀ 前へ</button><button data-stmv="1" style="min-height:36px">後ろへ ▶</button></div><div class="row"><button data-strepl="${esc(s.id)}" style="min-height:36px">画像を入れ替える</button><button data-stdel="${esc(s.id)}" style="min-height:36px">このスチルを消す</button></div></figure>`).join('');
   for(const s of P.stills||[])if(s.enemy!=null||bbgById(s.bg||''))stillSrc(s).then(u=>{for(const i of document.querySelectorAll(`[data-stpv="${s.id}"]`))if(u)i.src=u});
   {const g=$('#stillList'),b=g.querySelector('[aria-pressed=true]');if(b&&!stillsKeepScroll){const t=b.offsetTop-g.offsetTop;if(t<g.scrollTop||t+b.offsetHeight>g.scrollTop+g.clientHeight)g.scrollTop=Math.max(0,t-8)}}stillsKeepScroll=false}
 let stEd='',stillsKeepScroll=false;
@@ -3043,6 +3046,7 @@ $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(evInput(
   else if(d.flagn){const f=P.flags.find(x=>x.id===d.flagn);if(f){f.name=t.value;save()}}
   else if(d.stn){const st=P.stills.find(x=>x.id===d.stn);if(st){st.name=t.value;save()}}
   else if(d.stalt){const[id,...r]=d.stalt.split('|'),ref=r.join('|'),st=P.stills.find(x=>x.id===id);if(st){st.lookAlt=st.lookAlt||{};if(t.value)st.lookAlt[ref]=t.value;else delete st.lookAlt[ref];if(!Object.keys(st.lookAlt).length)delete st.lookAlt;save()}}
+  else if(d.stcc||d.stccn||d.stct){const[id,j]=(d.stcc||d.stccn||d.stct).split('|'),st=P.stills.find(x=>x.id===id),x=st&&(st.condAlt||[])[+j];if(!x)return;if(d.stcc){const was=needN(x.cond);x.cond=condParse(t.value,x.cond);save();if(was!==needN(x.cond)||!x.cond)renderEvents()}else if(d.stccn){if(x.cond)x.cond.n=+t.value||0;save()}else{x.to=t.value;save()}}
   else if(d.stcat){const st=P.stills.find(x=>x.id===d.stcat);if(st){if(t.value.trim())st.cat=t.value.trim();else delete st.cat;save()}}
   else if(d.stfull){const st=P.stills.find(x=>x.id===d.stfull);if(st){if(t.value)st.full=true;else delete st.full;save()}}
   else if(d.stcsz){const st=P.stills.find(x=>x.id===d.stcsz);if(st){if(t.value==='m')delete st.csz;else st.csz=t.value;save()}}
@@ -3057,6 +3061,8 @@ $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else if(d.evdel){const id=P.events[+d.evdel].id;evSel=(P.events[+d.evdel+1]||P.events[+d.evdel-1]||{}).id||null;P.events.splice(+d.evdel,1);for(const m of P.maps)m.evspots=m.evspots.filter(p=>p.ev!==id);for(const n of P.maps.flatMap(m=>m.npcs))if(n.event===id)n.event=''}
   else if(d.strepl){stReplId=d.strepl;$('#stillRepl').click()}
   // 試作版351：同じカテゴリーの中で、前後のスチルと入れ替える（P.stills の並び＝一覧の並び）
+  else if(d.stcadd){const st=P.stills.find(x=>x.id===d.stcadd);if(st){st.condAlt=st.condAlt||[];st.condAlt.push({cond:null,to:''});stillsKeepScroll=true;save();renderEvents()}return}
+  else if(d.stcdel){const[id,j]=d.stcdel.split('|'),st=P.stills.find(x=>x.id===id);if(st&&st.condAlt){st.condAlt.splice(+j,1);if(!st.condAlt.length)delete st.condAlt;stillsKeepScroll=true;save();renderEvents()}return}
   else if(d.stmv){const L=P.stills,i=L.findIndex(x=>x.id===stEd);if(i<0)return;const c=stillCatOf(L[i]),dir=+d.stmv;let j=i+dir;while(j>=0&&j<L.length&&stillCatOf(L[j])!==c)j+=dir;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];stillsKeepScroll=true;stillsChanged();save()}
   else if(d.stdel){const st=P.stills.find(x=>x.id===d.stdel);if(st&&!String(st.asset).startsWith('builtin:'))dropAsset(st.asset);P.stills=P.stills.filter(x=>x.id!==d.stdel);
     for(const ev of P.events)for(const p of allEntries(ev.pages))if(p.still===d.stdel)p.still='';
@@ -4585,7 +4591,9 @@ async function stillSrc(st){if(!st)return null;const en=st.enemy!=null?P.enemies
   return c.toDataURL('image/jpeg',.9)}
 let stillTok=0,cutTok=0,bcTok=0;
 // 試作版244：スチルそのものに「見た目を変えたときの差し替え」st.lookAlt={変えた後の主人公の立ち絵ref:スチルid}。スチルを出すところ全部（会話・カットイン・戦闘・調合・道具・宿）で効く
-function altSt(id){const L=P.stills||[],st=id&&L.find(x=>x.id===id);if(!st||!st.lookAlt||!G.S)return st;const cur=lookOf('hero','portrait',P.player.portrait),a=st.lookAlt[cur];return(a&&a!==id&&L.find(x=>x.id===a))||st}
+function altSt(id){const L=P.stills||[];let st=id&&L.find(x=>x.id===id);if(!st||!G.S)return st;
+  /* 試作版432：条件で差し替え（上から順に、最初に合ったもの） */if(st.condAlt){const h=st.condAlt.find(x=>x&&x.to&&x.to!==st.id&&x.cond&&condVal(x.cond)&&condOK(x.cond)),z=h&&L.find(x=>x.id===h.to);if(z)st=z}
+  if(!st.lookAlt)return st;const cur=lookOf('hero','portrait',P.player.portrait),a=st.lookAlt[cur];return(a&&a!==st.id&&L.find(x=>x.id===a))||st}
 function battleCut(id,side,csz){const im=$('#bcut'),tok=++bcTok;const st=id&&altSt(id);if(!st){im.hidden=true;return}
   stillSrc(st).then(src=>{if(tok!==bcTok||!src)return;const z=['s','m','l'].includes(csz)?csz:st.csz;im.className=st.full?'full in-fade':`${['s','l'].includes(z)?z:'m'} p${side==='r'?'r':side==='c'?'c':'l'} ${side==='c'?'in-zoom':'in-slide'}`;
     const go=()=>{im.onload=null;im.hidden=false;void im.offsetWidth;requestAnimationFrame(()=>im.classList.remove('in-slide','in-zoom','in-fade'))};im.onload=go;if(im.getAttribute('src')===src&&im.complete)go();else im.src=src})}
