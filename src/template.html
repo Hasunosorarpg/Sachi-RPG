@@ -227,6 +227,7 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
 .enf fieldset{border:1px solid #3a35a0;border-radius:4px;padding:8px 10px;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.enf legend{color:var(--acc);font-size:14px;padding:0 4px}
 .enf label{display:grid;gap:2px;font-size:13px;color:var(--dim)}.enf .eimg{display:flex;gap:6px;flex-wrap:wrap}.enf .eimg img{display:none}
 .esk{border:1px solid #3a35a0;border-radius:4px;padding:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;background:#0d0b26}.esk .bh{grid-column:1/-1;display:flex;align-items:center;gap:6px;color:var(--acc);font-size:14px}.esk .bh span{margin-right:auto}.esk label{display:grid;gap:2px;font-size:13px;color:var(--dim)}
+details.fd{margin-bottom:8px}details.fd>summary{display:flex;gap:8px;align-items:center;cursor:pointer;list-style:none;min-height:40px;padding:4px 10px;border:1px solid #3a35a0;border-radius:4px;background:#0d0b26}details.fd>summary::-webkit-details-marker{display:none}details.fd>summary::before{content:"▶";font-size:.7em;color:var(--dim)}details.fd[open]>summary::before{content:"▼"}details.fd>summary b{font-weight:normal;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}details.fd>summary small{color:var(--dim);margin-left:auto;font-size:13px;white-space:nowrap}details.fd[open]>summary{border-radius:4px 4px 0 0;border-bottom:0}details.fd>.evc{border-radius:0 0 4px 4px;margin-bottom:0}.fdq{display:flex;gap:6px;margin-bottom:8px}.fdq input{flex:1;min-width:0}
 .evc{border:1px solid #3a35a0;border-radius:4px;padding:10px;margin-bottom:12px;background:#0d0b26;display:grid;gap:8px}
 .evc .row label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--dim)}.evc input[data-evf=name]{flex:1;min-width:8em}
 .var{border:1px solid #3a35a0;border-radius:4px;padding:10px;background:#0d0b26;display:grid;gap:8px;margin-bottom:10px}.var .vh{display:flex;gap:6px;align-items:center}.var .vl{display:grid;gap:2px;font-size:14px;color:var(--dim)}.var .chk,.box.cmdb .chk{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--dim)}.box.cmdb{background:#16133d}
@@ -354,10 +355,10 @@ td input[type=color]{min-width:48px;padding:2px}
       <div class="win"><h2>イベント</h2><div id="evList"></div>
         <p class="note">1ページが、メッセージ窓の1ページです。スチルを選ぶとマップの上に枠付きで出ます。「前と同じ」は直前のページの絵のまま、「なし」は絵を消してマップのまま、「黒い画面」は背景を黒くします。</p>
         <p class="note">起こし方は2つ。マップの「イベント」でマスに置くと、そのマスに入ったときに起きます。NPCの種類を「イベント」にすると、話しかけたときに起きます。「一度だけ」にすると、2回目からは起きません。</p></div>
-      <div class="win"><h2>変数</h2><div id="varList" style="display:grid;gap:8px"></div>
+      <div class="win"><h2>変数</h2><div class="fdq"><input id="varQ" placeholder="名前で探す" aria-label="変数を名前で探す"><button type="button" data-fdall="varList">全部たたむ</button></div><div id="varList"></div>
         <div class="row" style="margin-top:10px"><button id="varAdd">変数を追加</button></div>
         <p class="note">変数は数を覚えておく箱です。「手動」はイベントや会話の命令「変数を増やす／減らす」で変え、それ以外はゲームが自動で数えます。イベント・NPC・称号の条件で「〇以上／〇未満／ちょうど〇」が使えます。会話で {#変数の名前} と書くと、その数が入ります。</p></div>
-      <div class="win"><h2>フラグ</h2><div id="flagList"></div>
+      <div class="win"><h2>フラグ</h2><div class="fdq"><input id="flagQ" placeholder="名前で探す" aria-label="フラグを名前で探す"><button type="button" data-fdall="flagList">全部たたむ</button></div><div id="flagList"></div>
         <div class="row" style="margin-top:10px"><button id="flagAdd">フラグを追加</button></div>
         <p class="note">フラグはON/OFFだけのしるしです（最初はすべてOFF）。ONにできるのは、イベントの命令「フラグ」と、戦闘NPCの「勝ったらONにするフラグ」だけ。フラグを見るのは、イベントの「起きる条件」と、NPCの「出てくる条件」です。どこで使われているかは各フラグの下に出ます。</p></div>
     </div>
@@ -2753,7 +2754,7 @@ function boardObj(k){if(k==='main')return{pics:parPicsOf(),def:P.parPicDef,frame
 function picFor(O){for(const g of O.pics){if(!g.img)continue;if((g.conds||[]).every(c=>!c||condOK(c))){const u=stillUrl(g.img);if(u)return u}}return stillUrl(O.def)}
 function parPic(){return picFor(boardObj('main'))}
 // 試作版397：3ページ目の絵の一覧を畳んだ1行（縮小画像・番号・条件の要約）に。開くと編集。順位は番号を選んで一気に動かせる。まとめて足す
-let ppOpen=new Set();
+let ppOpen=new Set(),fdOpen=new Set();
 function condText(c){if(!c)return'いつでも';const m=condOpts(condVal(c)).match(/<option[^>]*selected[^>]*>([^<]*)</);let t=m?m[1]:'条件';if(needN(c))t=t.replace('〇',String(+c.n||0));return t.replace(/&amp;/g,'&').replace(/のとき$/,'')}
 let bdOpen=new Set();
 function boardsHTML(){const B=P.boards||[];return`<h2 style="margin-top:14px">別の表</h2><p class="note">状態の画面とは別に、イベントの命令「表を見せる」で見せる表です（例：執務室の机を調べると国の様子、子ども部屋で成長の記録）。中身は変数なので、パラメーターでない変数も並べられます。</p>
@@ -2780,14 +2781,19 @@ function renderVars(){const el=$('#varList');if(!el)return;P.vars=P.vars||[];if(
   /* 試作版382：show の付いた変数は「パラメーター」の項目に出す */const card=(v,i)=>{const a=f=>`data-vr="${i}|${f}"`;return`<div class="evc" style="display:grid;gap:6px"><div class="row" style="gap:6px"><input ${a('name')} value="${esc(v.name)}" style="flex:1" aria-label="変数の名前"><button data-vrdel="${i}" style="min-height:36px">消す</button></div>
     <div class="row" style="gap:6px"><select ${a('auto')} aria-label="数え方">${VAR_AUTO.map(([k,l])=>`<option value="${k}"${(v.auto||'')===k?' selected':''}>${l}</option>`).join('')}</select>
     ${v.auto==='kill'?`<select ${a('target')} aria-label="敵">${P.enemies.map((e,j)=>`<option value="${j}"${+v.target===j?' selected':''}>${esc(e.name)}</option>`).join('')}</select>`:v.auto==='craftItem'?`<select ${a('target')} aria-label="作った物">${goodsList().map(g=>`<option value="${g.key}"${v.target===g.key?' selected':''}>${esc(g.name)}</option>`).join('')}</select>`:v.auto==='shopBuy'||v.auto==='shopSell'?`<select ${a('target')} aria-label="店">${(shopN.length?shopN:npcs).map(n=>`<option value="${n.id}"${String(v.target)===String(n.id)?' selected':''}>${esc(n.name)}</option>`).join('')}</select>`:v.auto==='talk'?`<select ${a('target')} aria-label="人物">${npcs.map(n=>`<option value="${n.id}"${String(v.target)===String(n.id)?' selected':''}>${esc(n.name)}</option>`).join('')}</select>`:!v.auto?`<label>最初の値<input type="number" ${a('start')} value="${+v.start||0}" style="width:6em"></label>`:''}</div>${!v.auto?varTkHTML(v,i):''}${parEdHTML(v,i)}</div>`};const none='<p class="note" style="margin:0">まだありません。</p>',vl=P.vars.map((v,i)=>[v,i]);
-  el.innerHTML=vl.filter(([v])=>!v.show).map(([v,i])=>card(v,i)).join('')||none;const pl=$('#parList');if(pl)pl.innerHTML=vl.filter(([v])=>v.show).map(([v,i])=>card(v,i)).join('')||none;const pb=$('#parPicBox');if(pb)pb.innerHTML=parPicHTML('main');const bb=$('#boardBox');if(bb)bb.innerHTML=boardsHTML()}
+  /* 試作版415：変数は名前だけの行にたたむ */const fold=(v,i)=>{const k=v.id||('i'+i),lb=(VAR_AUTO.find(x=>x[0]===(v.auto||''))||['',''])[1];return`<details class="fd" data-fdk="${esc(k)}"${fdOpen.has('v:'+k)?' open':''}><summary><b>${esc(v.name)}</b><small>${esc(lb)}</small></summary>${card(v,i)}</details>`};
+  el.innerHTML=vl.filter(([v])=>!v.show).map(([v,i])=>fold(v,i)).join('')||none;fdFilter('varList');const pl=$('#parList');if(pl)pl.innerHTML=vl.filter(([v])=>v.show).map(([v,i])=>card(v,i)).join('')||none;const pb=$('#parPicBox');if(pb)pb.innerHTML=parPicHTML('main');const bb=$('#boardBox');if(bb)bb.innerHTML=boardsHTML()}
 const onVL=(ev,fn)=>{$('#varList').addEventListener(ev,fn);$('#parList').addEventListener(ev,fn)};
 onVL('change',e=>{const d=e.target.dataset;if(d.vtkadd==null||!e.target.value)return;const v=P.vars[+d.vtkadd];v.tkmaps=[...new Set([...(v.tkmaps||[]),e.target.value])];save();renderVars()});
 onVL('click',e=>{const b=e.target.closest('[data-vtkdel]');if(!b)return;const[i,id]=b.dataset.vtkdel.split('|'),v=P.vars[+i];v.tkmaps=(v.tkmaps||[]).filter(x=>String(x)!==id);if(!v.tkmaps.length)delete v.tkmaps;save();renderVars()});
 onVL('change',e=>{const d=e.target.dataset;if(!d.vw)return;const[i,j,f]=d.vw.split('|'),w=((P.vars[+i]||{}).words||[])[+j];if(!w)return;w[f]=f==='min'?+e.target.value||0:e.target.value;save()});
 onVL('click',e=>{const b=e.target.closest('[data-vwadd],[data-vwdel]');if(!b)return;if(b.dataset.vwadd!=null){const v=P.vars[+b.dataset.vwadd];v.words=v.words||[];const mx=v.words.length?Math.max(...v.words.map(w=>+w.min||0)):-1;v.words.push({min:mx<0?0:mx+(+v.max>0?Math.max(1,Math.round(+v.max/4)):10),text:''})}else{const[i,j]=b.dataset.vwdel.split('|');P.vars[+i].words.splice(+j,1)}save();renderVars()});
 $('#parAdd').onclick=()=>{P.vars=P.vars||[];P.vars.push({id:'vr'+Date.now().toString(36),name:'新しいパラメーター',auto:'',start:0,show:true,max:100});save();renderVars()};
-$('#varAdd').onclick=()=>{P.vars=P.vars||[];P.vars.push({id:'vr'+Date.now().toString(36),name:'新しい変数',auto:'',start:0});save();renderVars()};
+$('#varAdd').onclick=()=>{P.vars=P.vars||[];const id='vr'+Date.now().toString(36);P.vars.push({id,name:'新しい変数',auto:'',start:0});fdOpen.add('v:'+id);$('#varQ').value='';save();renderVars()};
+function fdFilter(L){const el=$('#'+L),q=(($(L==='varList'?'#varQ':'#flagQ')||{}).value||'').trim();if(!el)return;el.querySelectorAll('details.fd').forEach(d=>{d.hidden=!!q&&!d.querySelector('summary b').textContent.includes(q)})}
+['varList','flagList'].forEach(L=>{const el=$('#'+L),pre=L==='varList'?'v:':'f:';el.addEventListener('toggle',e=>{const d=e.target;if(!d.dataset||d.dataset.fdk==null)return;if(d.open)fdOpen.add(pre+d.dataset.fdk);else fdOpen.delete(pre+d.dataset.fdk)},true);el.addEventListener('input',e=>{const t=e.target;if((t.dataset.vr&&t.dataset.vr.endsWith('|name'))||t.dataset.flagn){const b=t.closest('details.fd');if(b)b.querySelector('summary b').textContent=t.value}})});
+$('#varQ').addEventListener('input',()=>fdFilter('varList'));$('#flagQ').addEventListener('input',()=>fdFilter('flagList'));
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fdall]');if(!b)return;$('#'+b.dataset.fdall).querySelectorAll('details.fd[open]').forEach(d=>d.open=false)});
 onVL('change',e=>{const t=e.target,d=t.dataset;if(!d.vr)return;const[i,f]=d.vr.split('|'),v=P.vars[+i];
   if(f==='auto'){v.auto=t.value;v.target=v.auto==='kill'?0:v.auto==='talk'?((P.maps[0].npcs[0]||{}).id||''):v.auto==='shopBuy'||v.auto==='shopSell'?((P.maps.flatMap(m=>m.npcs).find(n=>n.type==='shop')||P.maps[0].npcs[0]||{}).id||''):v.auto==='craftItem'?(((P.recipes||[])[0]||{}).out||'i0'):'';save();renderVars();return}
   if(f==='show'){v.show=t.checked;save();renderVars();return}if(f==='tkc'||f==='shc'){const was=needN(v[f]);v[f]=condParse(t.value,v[f])||null;if(!v[f])delete v[f];save();if(was!==needN(v[f]))renderVars();return}if(f==='tkcn'||f==='shcn'){const c=v[f.slice(0,3)];if(c)c.n=+t.value||0;save();return}if(f==='tkm'){v.tkm=t.value;if(!t.value){delete v.tkm}delete v.tke;save();renderVars();return}if(f==='max'){v.max=Math.max(0,+t.value||0);save();return}
@@ -2933,8 +2939,8 @@ function renderEvents(){const L=$('#evList');if(!L)return;
     <label style="display:grid;gap:2px;font-size:14px;color:var(--dim)">起きる条件<select data-evcond="${ei}">${condOpts(condVal(e.cond))}</select></label>${needN(e.cond)?`<label style="display:grid;gap:2px;font-size:14px;color:var(--dim)">値<input type="number" data-evcondn="${ei}" value="${+e.cond.n||0}" style="width:7em"></label>`:''}${condAndHTML(e.cond)}
     ${evListHTML(ei,'')}
     <div class="row"><button data-evdel="${ei}">このイベントを消す</button></div></div>`).join('')+'<datalist id="evWho"><option value="{名前}" label="主人公（今の名前・今の顔）"></datalist>';
-  $('#flagList').innerHTML=(P.flags||[]).map(f=>{const u=flagUses(f.id);return`<div class="evc"><div class="row"><input data-flagn="${esc(f.id)}" value="${esc(f.name)}" aria-label="フラグの名前" style="flex:1"><button data-flagdel="${esc(f.id)}">消す</button></div>
-    <p class="note" style="margin:0">${u.length?u.map(esc).join('<br>'):'まだどこにも使われていません'}</p></div>`}).join('')||'<p class="note">フラグはまだありません。</p>';
+  $('#flagList').innerHTML=(P.flags||[]).map(f=>{const u=flagUses(f.id);return`<details class="fd" data-fdk="${esc(f.id)}"${fdOpen.has('f:'+f.id)?' open':''}><summary><b>${esc(f.name)}</b><small>${u.length?u.length+'か所で使用':'未使用'}</small></summary><div class="evc"><div class="row"><input data-flagn="${esc(f.id)}" value="${esc(f.name)}" aria-label="フラグの名前" style="flex:1"><button data-flagdel="${esc(f.id)}">消す</button></div>
+    <p class="note" style="margin:0">${u.length?u.map(esc).join('<br>'):'まだどこにも使われていません'}</p></div></details>`}).join('')||'<p class="note">フラグはまだありません。</p>';fdFilter('flagList');
   {const cats=['',...stillCats()];if(!cats.includes(stCat))stCat='';$('#stTabs').innerHTML=cats.map(c=>`<button type="button" data-stcatt="${esc(c)}" aria-pressed="${stCat===c}">${c?esc(c):'すべて'}（${(P.stills||[]).filter(x=>!c||stillCatOf(x)===c).length}）</button>`).join('');$('#stCatDl').innerHTML=stillCats().filter(c=>c!=='未分類').map(c=>`<option value="${esc(c)}">`).join('')}
   const stq=($('#stQ')||{}).value||'';
   const vis=(P.stills||[]).filter(s=>(stq?(s.name||'').includes(stq.trim()):!stCat||stillCatOf(s)===stCat));if(!vis.some(x=>x.id===stEd))stEd=(vis[0]||{}).id||'';
@@ -2987,7 +2993,7 @@ $('#data').addEventListener('change',e=>{if(e.target.id==='evSel'){evSel=e.targe
 $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(evClick(b))return;
   if(b.id==='evAdd'){evSel='ev'+Date.now().toString(36);P.events.push({id:evSel,name:'新しいイベント',once:true,cond:null,pages:[{kind:'msg',still:'none',who:'',text:''}]})}
-  else if(b.id==='flagAdd'){P.flags.push({id:'fl'+Date.now().toString(36),name:'新しいフラグ'})}
+  else if(b.id==='flagAdd'){const id='fl'+Date.now().toString(36);P.flags.push({id,name:'新しいフラグ'});fdOpen.add('f:'+id);$('#flagQ').value=''}
   else if(d.flagdel){const id=d.flagdel;P.flags=P.flags.filter(f=>f.id!==id);for(const e of P.events){if(e.cond&&e.cond.flag===id)e.cond=null;e.pages=mapEntries(e.pages,p=>p.kind==='flag'&&p.flag===id?null:p)}for(const n of P.maps.flatMap(m=>m.npcs)){if(n.cond&&n.cond.flag===id)n.cond=null;if(n.winFlag===id)n.winFlag='';if(n.variants)n.variants=n.variants.filter(v=>!(v.cond&&v.cond.flag===id))}}
   else if(d.evdel){const id=P.events[+d.evdel].id;evSel=(P.events[+d.evdel+1]||P.events[+d.evdel-1]||{}).id||null;P.events.splice(+d.evdel,1);for(const m of P.maps)m.evspots=m.evspots.filter(p=>p.ev!==id);for(const n of P.maps.flatMap(m=>m.npcs))if(n.event===id)n.event=''}
   else if(d.strepl){stReplId=d.strepl;$('#stillRepl').click()}
