@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 420）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 421）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -374,3 +374,4 @@
 - v418: 町の data-twpick / data-tspick で openCellPicker。wmap / 段階の map を変えたら renderTowns してボタンを出す。理由：広いワールドマップで座標を手入力するのは難しい。
 - v419: 敵 e.cat（enCatOf / enCats、空は「未分類」で最後）。isEnSel（数字の値で文字が敵の名前と一致、8体以上）→ data-npk で tpk 窓の tpkMode='enemy'。#enSel は renderEnemy で明示的に npk にし、ボタン文字を更新。理由：敵が増えて一覧が長い。
 - v420: 敵のテスト戦闘（#btBox / renderBt / btStart）。設定は TEST.bt（localStorage の wuxia-maker-test。作品データに入れない）。TEST を一時差し替えて newGame、装備・仲間（joinAlly＋同レベル化）を整え、startBattle の cb {loseOk,win,lose,extra}。終わったら結果を say して G.S=null、データ画面へ戻る。理由：バランス確認。
+- v421: history.pushState＋popstate。開いた .cp の「やめる」を押す→ゲームの窓があれば Escape を送る→なければトースト（#bkToast）、2秒以内の2回目で history.back()。理由：スマホの戻るで終了してしまう。

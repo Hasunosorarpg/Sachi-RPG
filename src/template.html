@@ -4794,6 +4794,14 @@ function roofOpen(m,S){const sx=S.mv&&S.mv.t>.5?S.mv.tx:S.x,sy=S.mv&&S.mv.t>.5?S
     window.addEventListener('keydown',e=>{if(!$('#ctlAsk').hidden){e.preventDefault();e.stopImmediatePropagation();setCtl('kb')}},true);
     let m='';try{m=localStorage.getItem(CK)||''}catch(e){}if(m)setCtl(m);else ask();
     const kb=$('.keys');if(kb){const b=document.createElement('button');b.textContent='操作を変える';b.style.marginTop='8px';b.onclick=ask;kb.append(' ',b)}}
+  /* 試作版421：スマホの「戻る」で終了しないように。開いている窓を閉じる→何もなければ案内。2秒以内にもう一度で本当に戻る */
+  try{let bkT=0;const toast=t=>{let el=$('#bkToast');if(!el){el=document.createElement('div');el.id='bkToast';el.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c1850;color:#fff;border:2px solid #6d63ff;border-radius:6px;padding:8px 14px;z-index:9999;font-size:15px;pointer-events:none;transition:opacity .3s';document.body.appendChild(el)}el.textContent=t;el.style.opacity='1';clearTimeout(el._t);el._t=setTimeout(()=>el.style.opacity='0',1800)};
+    history.pushState({rpgBack:1},'');
+    addEventListener('popstate',()=>{const cps=[...document.querySelectorAll('.cp')].filter(x=>!x.hidden);
+      if(cps.length){const c=cps[cps.length-1],b=c.querySelector('#cpCancel,#tpkX,[data-cancel]')||[...c.querySelectorAll('button')].find(x=>/やめる|閉じる|キャンセル/.test(x.textContent));if(b)b.click();else c.hidden=true;if(c.id==='tilePick')tpkSel=null;history.pushState({rpgBack:1},'');return}
+      if(G.active&&ui.stack.length){dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));history.pushState({rpgBack:1},'');return}
+      if(Date.now()-bkT<2000){history.back();return}
+      bkT=Date.now();toast('もう一度「戻る」を押すと終了します');history.pushState({rpgBack:1},'')})}catch(e){}
   if(PLAYER){document.body.classList.add('player');document.title=P.title||'RPG';$$('.pane').forEach(p=>p.hidden=p.id!=='play');enterPlay()}
 })();
 }
