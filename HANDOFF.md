@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 426）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 427）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -380,3 +380,4 @@
 - v424: buildGroup で、cb.extra のある戦闘と戦闘NPC（cb なし）は主役を並べ替え（mpos ''=真ん中（2体なら左）/left/right）。主役に __main を付け、G.E は __main。ランダムの戦闘は今まで通り。cb.center はやめた。
 - v425: 敵を追加したときの zone を ''（zonesOf で出現なし）。理由：ユーザーは先にたくさん登録してから細部を詰めるので、エリア1に勝手に出ると困る。
 - v426: 歩く姿の select（isSprSel：SHEETS の値が8つ以上）→ data-rpk で tpk 窓 tpkMode='sprite'。下向き1コマ目のサムネ（sprThumb、SPTH に保存、renderSprites で消す）。#nSprite は innerHTML 後に tpkSync。
+- v427: calStr / calShow の月と日の間に半角スペース。todIcon(k) の SVG を calBox の時間帯の前に。
