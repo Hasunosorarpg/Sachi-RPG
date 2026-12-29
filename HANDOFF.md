@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 428）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 429）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -382,3 +382,4 @@
 - v426: 歩く姿の select（isSprSel：SHEETS の値が8つ以上）→ data-rpk で tpk 窓 tpkMode='sprite'。下向き1コマ目のサムネ（sprThumb、SPTH に保存、renderSprites で消す）。#nSprite は innerHTML 後に tpkSync。
 - v427: calStr / calShow の月と日の間に半角スペース。todIcon(k) の SVG を calBox の時間帯の前に。
 - v428: 宿 NPC_FIELDS.sleepAfter。話しかけたとき G.sleepUA に入れ、inn の fin（目が覚めたとき）で G.useAfter の前につなぐ。泊まらなければ流れない。理由：宿で寝たときだけ日記を書き、フラグを消したい。
+- v429: 状態異常 noact（enemyTurn の頭／runQ で fn を差し替え。混乱より先）、turnOnly（stateTick の最後で全員から消す）、wakeHit（hurtPlayer / hitEnemy で v>0 なら wakeHit(t) で消す）。理由：スタンと眠りを状態異常で作る（耐性・免疫が使える）。行動できない仲間もコマンドは選ぶ（実行時に飛ばす）。
