@@ -2044,6 +2044,7 @@ function renderStates(){if(!$('#stateList'))return;P.states=P.states||[];const D
       <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-sti="${i}" data-stk="noact"${x.noact?' checked':''}>行動できない（眠り・石化・スタンなど）</label>
       <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-sti="${i}" data-stk="turnOnly"${x.turnOnly?' checked':''}>このターンだけ（ターンの終わりに治る。先に動いて当てれば、相手のそのターンの行動を止められる）</label>
       <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-sti="${i}" data-stk="wakeHit"${x.wakeHit?' checked':''}>傷を受けると治る（眠りなど）</label>
+      <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-sti="${i}" data-stk="wipe"${x.wipe?' checked':''}>戦えるみんながこれになると全滅（石化など）</label>
       <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-sti="${i}" data-stk="endCure"${x.endCure?' checked':''}>戦闘が終わると治る</label>
       <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-sti="${i}" data-stk="innNo"${x.innNo?' checked':''}>宿屋や力尽きた時には治らない（重い状態異常）</label>
       <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-sti="${i}" data-stk="noequip"${x.noequip?' checked':''}>装備を変えられない（呪い）</label>
@@ -4342,7 +4343,7 @@ function bLines(when){const out=[];G.bfired=G.bfired||new Set();(G.EN||[]).forEa
 function willMorph(e,i){return (e.lines||[]).some((x,j)=>x.on==='defeat'&&x.fx==='morph'&&!(G.bfired||new Set()).has((e._i>=0?e._i:'n'+i)+':'+j))}
 function deaths(out){for(const e of G.EN||[])if(e.hp<=0&&!e.dead&&!e.fled){e.dead=1;if(willMorph(e,G.EN.indexOf(e)))continue;if((G.EN||[]).length>1)out.push({text:J(`${e.name}を倒した！`,`${ku(e.name)} 쓰러뜨렸다!`),fx:e.boss?'crumble':'vanish',tgt:e,se:'defeat'})}}
 function foesAct(out){for(const e of G.EN||[]){if(e.hp<=0||e.fled||e._sumT===(+G.bturn||0))continue;const al=partyActors().filter(a=>a.hp>0);if(!al.length)break;let tg=al[r(al.length)],cv='';const cb=G.coverBy&&al.find(a=>a.name===G.coverBy.name);if(cb&&tg.name!==cb.name){cv=J(`${cb.name}が${tg.name}をかばった！\n`,`${ki(cb.name)} ${ku(tg.name)} 감쌌다!\n`);tg=cb}G.S=tg;G.E=e;const p=enemyTurn();if(cv&&p&&typeof p==='object')p.text=cv+p.text;if(p&&typeof p==='object'){if(!p.tgt)p.tgt=e;if(G.EN.length>1&&!String(p.text).startsWith(e.name))p.text=J(`${e.name}の攻撃！\n`,`${e.name}의 공격!\n`)+p.text}out.push(p);if(tg.hp<=0){tg.st=[...(tg.st||[]).filter(x=>x!=='faint'),'faint'];if(partyActors().length>1)out.push({text:J(`${tg.name}は気絶した！`,`${ke(tg.name)} 기절했다!`),se:'defeat'})}deaths(out)}restoreHero()}
-const partyUp=()=>partyActors().some(a=>a.hp>0);
+/* 試作版430：「全員がなると全滅」の状態異常（石化など）の人は、立っていない扱い */const partyUp=()=>partyActors().some(a=>a.hp>0&&!(a.st||[]).some(id=>(stateOf(id)||{}).wipe));
 function turnEnd(out){restoreHero();G.bq=[];G.ci=0;G.coverBy=null;if(aliveFoes().length&&partyUp()){stateTick(out);bbTick(out);deaths(out)}restoreHero();hud();G.bturn=(+G.bturn||0)+1;if(partyUp())out.push(...bLines('end'));const al=aliveFoes();if(al.length)G.E=al[0];
   if(!al.length){say(out,(G.EN||[]).some(e=>e.dead)?win:endBattle);return}say(out,partyUp()?battleMenu:lose)}
 function chooseFoe(go,back){const al=aliveFoes();if(al.length===1){G.E=al[0];go();return}$('#msg').hidden=true;
