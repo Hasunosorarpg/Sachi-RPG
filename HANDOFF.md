@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 434）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 435）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -388,3 +388,4 @@
 - v432: スチル st.condAlt=[{cond,to}]。altSt で先に condAlt（最初に合ったもの）、その結果に lookAlt。編集は stCondHTML（data-stcc/stccn/stct/stcadd/stcdel、condAndHTML も）。理由：子の成長などで同じイベントのスチルを変えたい（イベントを複製せずに済む）。
 - v433: 店 n.sellOnly（'i3' / 'c:'+ipkCat の値）を sellOK で売る一覧から絞る。編集は SOR レジストリ（data-sobox / soadd / sodel、パターンでも同じ html）。n.sellCnt：売った個数を変数に足す。理由：納品の依頼（調合で作ったサンドイッチをパン屋に売る）。
 - v434: 重ねる条件の不具合。①各ハンドラが needN の変化だけで描き直していたため、なし→あり で condAndHTML が出なかった → condShape（条件の有無＋値の欄の有無）で判定。②condParse は新しいオブジェクトを返すので、CANDR が古い条件を指したまま残り、重ねた条件が消えていた → condParse の中で CANDR を付け替え。条件の欄を新しく作るときも condShape を使うこと。
+- v435: #stNew「追加するときの設定」（localStorage st_new：full/frame/csz/bg）。#stillFile の追加時に stNewProps() を付ける。作品データには入れない。理由：差分を何枚もまとめて入れるとき、一枚ずつ出し方を直すのが手間。

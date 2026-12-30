@@ -431,7 +431,7 @@ td input[type=color]{min-width:48px;padding:2px}
     </div>
     <div class="dbg" data-g="art" hidden>
       <div class="win"><h2>スチル</h2><div class="row" style="gap:6px;flex-wrap:nowrap;margin-bottom:6px;align-items:center"><input id="stQ" type="search" placeholder="名前で探す" aria-label="スチルを探す" style="flex:1;min-width:0"><button data-stmv="-1" aria-label="選んでいるスチルを前へ" style="min-height:40px;padding:0 12px">◀</button><button data-stmv="1" aria-label="選んでいるスチルを後ろへ" style="min-height:40px;padding:0 12px">▶</button></div><div id="stTabs" class="row" style="gap:4px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;margin-bottom:6px"></div><datalist id="stCatDl"></datalist><div class="stgal" id="stillList"></div><div id="stillEdit"></div>
-        <div class="row" style="margin-top:10px"><label class="row" style="gap:6px"><span class="note" style="margin:0">スチルの画像を追加（何枚でも選べる）</span><input type="file" id="stillFile" accept="image/*" multiple></label><input type="file" id="stillRepl" accept="image/*" hidden><button id="stillEnemy">敵の絵からスチルを作る</button></div>
+        <details class="u" id="stNewD" style="margin-top:10px"><summary id="stNewS">追加するときの設定</summary><div id="stNew" class="stf" style="margin-top:4px"></div></details><div class="row" style="margin-top:10px"><label class="row" style="gap:6px"><span class="note" style="margin:0">スチルの画像を追加（何枚でも選べる）</span><input type="file" id="stillFile" accept="image/*" multiple></label><input type="file" id="stillRepl" accept="image/*" hidden><button id="stillEnemy">敵の絵からスチルを作る</button></div>
         <p class="note">スチルは、イベントの会話とカットイン、戦闘での特技のカットインに使います。<br>「絵」を「敵：〇〇」にすると、その敵の今の絵をそのまま使います（敵の絵を替えればスチルも変わります。大きさ・高さの調整も同じ）。<br>「背景」を選ぶと、戦闘の背景（このページの下の「戦闘の背景」で追加）の上に絵を重ねます。背景つきのスチルは横2：縦1で表示します。背景なしの画像スチルは今まで通りです。</p></div>
       <div class="win"><h2>顔グラフィック</h2>
       <div class="faces" id="faceList"></div>
@@ -3027,9 +3027,18 @@ function renderEvents(){const L=$('#evList');if(!L)return;
     <label class="u">枠（会話・宿）<select data-stframe="${esc(s.id)}">${[['','ふだんの枠のまま'],['ornate','金の額縁'],['img','読み込んだ枠の絵'],['none','枠なし']].map(([v,l])=>`<option value="${v}"${(s.frame||'')===v?' selected':''}>${l}</option>`).join('')}</select></label>
     <label class="u">カットインの大きさ<select data-stcsz="${esc(s.id)}">${[['s','小'],['m','中（標準）'],['l','大']].map(([v,l])=>`<option value="${v}"${(s.csz||'m')===v?' selected':''}>${l}</option>`).join('')}</select></label>
     </div>${stCondHTML(s)}${stAltHTML(s)}<div class="row" style="align-items:center"><span class="note" style="margin:0">並び順</span><button data-stmv="-1" style="min-height:36px">◀ 前へ</button><button data-stmv="1" style="min-height:36px">後ろへ ▶</button></div><div class="row"><button data-strepl="${esc(s.id)}" style="min-height:36px">画像を入れ替える</button><button data-stdel="${esc(s.id)}" style="min-height:36px">このスチルを消す</button></div></figure>`).join('');
+  renderStNew();
   for(const s of P.stills||[])if(s.enemy!=null||bbgById(s.bg||''))stillSrc(s).then(u=>{for(const i of document.querySelectorAll(`[data-stpv="${s.id}"]`))if(u)i.src=u});
   {const g=$('#stillList'),b=g.querySelector('[aria-pressed=true]');if(b&&!stillsKeepScroll){const t=b.offsetTop-g.offsetTop;if(t<g.scrollTop||t+b.offsetHeight>g.scrollTop+g.clientHeight)g.scrollTop=Math.max(0,t-8)}}stillsKeepScroll=false}
 let stEd='',stillsKeepScroll=false;
+/* 試作版435：画像を追加するスチルに最初から付ける設定。この端末に覚える（作品データには入れない） */
+function stNewCfg(){let c={};try{c=JSON.parse(localStorage.getItem('st_new'))||{}}catch(e){}if(c.bg&&!bbgById(c.bg))c.bg='';return c}
+function stNewProps(){const c=stNewCfg(),o={};if(c.full)o.full=true;if(c.frame)o.frame=c.frame;if(c.csz&&c.csz!=='m')o.csz=c.csz;if(c.bg)o.bg=c.bg;return o}
+function renderStNew(){const b=$('#stNew');if(!b)return;const c=stNewCfg(),sel=(k,l,L)=>`<label class="u">${l}<select data-stnew="${k}">${L.map(([v,t])=>`<option value="${v}"${(c[k]||(k==='csz'?'m':''))===v?' selected':''}>${t}</option>`).join('')}</select></label>`;
+  const F=[['','枠の中（スチル）'],['1','画面いっぱい（会話の窓は半透明）']],R=[['','ふだんの枠のまま'],['ornate','金の額縁'],['img','読み込んだ枠の絵'],['none','枠なし']],Z=[['s','小'],['m','中（標準）'],['l','大']];
+  b.innerHTML=`<label class="u">背景<select data-stnew="bg">${bbgOpts(c.bg||'','なし（黒）')}</select></label>`+sel('full','出し方',F)+sel('frame','枠（会話・宿）',R)+sel('csz','カットインの大きさ',Z)+'<p class="note" style="margin:0">ここで決めた設定が、これから追加する画像の全部に付きます。変えるまでこのままです。すでにあるスチルは変わりません。</p>';
+  $('#stNewS').textContent=`追加するときの設定（${c.full?'画面いっぱい':'枠の中'}・カットイン${{s:'小',l:'大'}[c.csz]||'中'}${c.frame?'・'+R.find(x=>x[0]===c.frame)[1]:''}${c.bg?'・背景あり':''}）`}
+$('#stNew').addEventListener('change',e=>{const t=e.target,k=t.dataset.stnew;if(!k)return;const c=stNewCfg();c[k]=t.value;try{localStorage.setItem('st_new',JSON.stringify(c))}catch(x){}renderStNew()});
 // 試作版256：お金の単位 P.cur（空なら「両」）。スチルの枠 P.stillFrame={kind:''|'ornate'|'img'|'none',img,cut}、スチルごとに st.frame（'' なら全体のまま）
 const curU=()=>String(P.cur||'両');
 function frameKind(st){const k=st&&st.frame;return k&&k!==''?k:((P.stillFrame||{}).kind||'')}
@@ -3113,7 +3122,7 @@ $('#stillRepl').onchange=async e=>{const f=e.target.files[0];e.target.value='';c
 $('#stillFile').onchange=async e=>{const fs=[...e.target.files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));e.target.value='';if(!fs.length)return;
   let base='';if(fs.length>1){const g=fs[0].name.replace(/\.[^.]+$/,'').replace(/[\s_\-（(]*\d+[)）]*$/,'').slice(0,16);const a=prompt(`${fs.length}枚のスチルをまとめて入れます。\n名前の頭を入れてください（「${g||'鍛冶屋'}1」「${g||'鍛冶屋'}2」…と番号が付きます）`,g||'');if(a===null)return;base=a.trim().slice(0,16)||'スチル'}
   let first='',k=0,t0=Date.now();for(const f of fs){const src=await stillImgSrc(f);if(!src)continue;k++;const id='st'+(t0+k).toString(36)+k;
-    P.stills.push({id,name:base?base+k:(f.name.replace(/\.[^.]+$/,'').slice(0,20)||'スチル'),asset:putAsset(src),...(stCat&&stCat!=='未分類'?{cat:stCat}:{})});if(!first)first=id}
+    P.stills.push({id,name:base?base+k:(f.name.replace(/\.[^.]+$/,'').slice(0,20)||'スチル'),asset:putAsset(src),...stNewProps(),...(stCat&&stCat!=='未分類'?{cat:stCat}:{})});if(!first)first=id}
   if(first)stEd=first;stillsChanged();save()};
 // 8コマのシートを読み込み、白い背景を透明にして 512x64 に揃える
 // 角の小さな離れた点（AIの透かしマークなど）を消す。背景を抜いたあとに使う。
