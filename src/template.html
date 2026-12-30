@@ -1413,6 +1413,15 @@ const boxArr=(n,f)=>{if(!f.startsWith('v:'))return n[f]=n[f]||[];const[,i,k]=f.s
 // 編集中の入力がNPC本体のものか、パターンのものか
 const npcTarget=(n,el)=>{const w=el.closest('[data-vi]');return w?n.variants[+w.dataset.vi]:n};
 // 条件つきの会話の枠
+/* 試作版433：店が買い取る品物を限る（品物 'i3' や、種類 'c:道具：食べ物' 'c:武器'） */let soN=0;const SOR=new Map();
+const sellOK=(n,k)=>{const L=n&&n.sellOnly;if(!L||!L.length)return true;return L.some(e=>e===k||(e.slice(0,2)==='c:'&&ipkCat(k)===e.slice(2)))};
+function soInner(n){const L=n.sellOnly||[],nm=e=>e.slice(0,2)==='c:'?'種類：'+e.slice(2):keyName(e);
+  const items=[...(P.items||[]).map((x,i)=>['i'+i,x.name]),...Object.keys(GEAR).filter(t=>t!=='o').flatMap(t=>(P[GEAR[t].list]||[]).map((x,i)=>i?[t+i,x.name]:null).filter(Boolean))].filter(([k])=>!L.includes(k));
+  const cats=[...itemCats().map(c=>'道具：'+c),...Object.keys(GEAR).filter(t=>t!=='o').map(t=>GEAR[t].label)].filter(c=>!L.includes('c:'+c));
+  return`<span class="blabel">買い取る品物（なしなら何でも買い取る）</span>${L.length?`<div class="row" style="flex-wrap:wrap;gap:6px">${L.map(e=>`<button type="button" data-sodel="${esc(e)}" style="min-height:34px">${esc(nm(e))} ✕</button>`).join('')}</div>`:''}
+  <div class="row" style="gap:6px;flex-wrap:wrap"><label>品物で足す<select data-soadd="1"><option value="">選ぶ</option>${items.map(([k,t])=>`<option value="${k}">${esc(t)}</option>`).join('')}</select></label><label>種類で足す<select data-soadd="1"><option value="">選ぶ</option>${cats.map(c=>`<option value="c:${esc(c)}">${esc(c)}</option>`).join('')}</select></label></div>`}
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.soadd||!t.value)return;const b=t.closest('[data-sobox]'),n=b&&SOR.get(b.dataset.sobox);if(!n)return;n.sellOnly=n.sellOnly||[];if(!n.sellOnly.includes(t.value))n.sellOnly.push(t.value);save();b.innerHTML=soInner(n);tpkEnhance(b)},true);
+document.addEventListener('click',e=>{const t=e.target.closest('[data-sodel]');if(!t)return;const b=t.closest('[data-sobox]'),n=b&&SOR.get(b.dataset.sobox);if(!n)return;n.sellOnly=(n.sellOnly||[]).filter(x=>x!==t.dataset.sodel);if(!n.sellOnly.length)delete n.sellOnly;save();b.innerHTML=soInner(n);tpkEnhance(b)},true);
 function renderVariants(){const n=selNpc,el=$('#nVariants');if(!n||!el)return;n.variants=n.variants||[];
   el.innerHTML=n.variants.map((v,i)=>{v.id=v.id||('v'+Date.now().toString(36)+i);v.type=v.type||'talk';ensureFields(v);const t=NPC_TYPES[v.type]||NPC_TYPES.talk;
     const fields=t.fields.map(f=>NPC_FIELDS[f].html(v).replace(/data-(field|addbox|addcmd)="(afterMsgs|beatMsgs|useAfter|sleepAfter)"/g,(m,a,b)=>`data-${a}="v:${i}:${b}"`)).join('');
@@ -1518,7 +1527,7 @@ const NPC_TYPES={
     texts:{menu:['教えるものを聞く','何を学びたい？'],ask:['教える確認','{名前}を {値段} で教えよう。\n学ぶか？'],learned:['教えた後','{名前}を身につけた！'],poor:['お金が足りないとき','金が足りないようだな。'],
       have:['もう覚えているとき','それはもう教えたはずだ。'],needLv:['調合の腕が足りないとき','まだ腕が足りないな。\n（{調合}レベル{レベル}が必要）'],notYet:['条件が足りないとき','それはまだ教えられない。'],
       empty:['教えるものがないとき','今は教えられることはないな。'],master:['全部教えたとき（免許皆伝）','もう教えることは何もない。\n免許皆伝だ！'],bye:['帰るとき','また来るといい。']}},
-  shop:{label:'店（品物の売り買い）',msgLabel:'あいさつ（なしでもよい）',fields:['goods','noSell','noBuy','sellRate','sellVar','sys','useAfter'],talk:(n,pages)=>shop(n,pages),
+  shop:{label:'店（品物の売り買い）',msgLabel:'あいさつ（なしでもよい）',fields:['goods','noSell','noBuy','sellRate','sellOnly','sellVar','sellCnt','sys','useAfter'],talk:(n,pages)=>shop(n,pages),
     texts:{menu:['用件を聞く','ご用件は？'],buyList:['買う品物を聞く','どれになさいますか？'],buyAsk:['買う確認','{品物}は {値段} です。\n買いますか？'],
       bought:['買った後','毎度ありがとうございます！'],poor:['お金が足りないとき','おや、お金が足りないようですね。'],have:['もう持っている武器のとき','それはもうお持ちですね。'],
       full:['99個持っているとき','それ以上は持ちきれませんね。'],bagfull:['持ち物がいっぱいのとき','おや、持ち物がいっぱいのようですね。'],empty:['売り物がないとき','あいにく、いまは売り物がありません。'],
@@ -1572,6 +1581,8 @@ const NPC_FIELDS={
   noSell:{init:false,html:n=>`<label class="chk"><input type="checkbox" data-nf="noSell"${n.noSell?' checked':''}>買い取りをしない（自販機・屋台など。すぐ品物の一覧が出ます）</label>`},
   noBuy:{init:false,html:n=>`<label class="chk"><input type="checkbox" data-nf="noBuy"${n.noBuy?' checked':''}>品物を売らない（買取屋。すぐ売る物の一覧が出ます）</label>`},
   sellRate:{init:50,html:n=>`<label>買い取りの値段（定価の何％で買い取るか）<input type="number" min="0" max="1000" data-nf="sellRate" value="${n.sellRate==null?50:+n.sellRate}"></label><p class="note" style="margin:0">標準は50％。けちな店は20、気前のいい買取屋は80…のように店ごとに変えられます。</p>`},
+  sellOnly:{init:[],html:n=>{const id='so'+(++soN);SOR.set(id,n);return`<div data-sobox="${id}" style="display:grid;gap:4px">${soInner(n)}</div>`}},
+  sellCnt:{init:'',html:n=>`<label>売った数を足す変数（納品の依頼などに）<select data-nf="sellCnt" data-str="1"><option value="">なし</option>${(P.vars||[]).filter(v=>!v.auto).map(v=>`<option value="${esc(v.id)}"${n.sellCnt===v.id?' selected':''}>${esc(v.name)}</option>`).join('')}</select></label><p class="note" style="margin:0">売るたびに、売った個数をこの変数に足します。「買い取る品物」を限っておけば、その品物の数だけ数えられます。命令「変数」で0に戻せば、何度でも依頼をやり直せます。</p>`},
   sellVar:{init:'',html:n=>`<label>売った金額を足す変数（店や町の繁栄に）<select data-nf="sellVar" data-str="1"><option value="">なし</option>${(P.vars||[]).filter(v=>!v.auto).map(v=>`<option value="${esc(v.id)}"${n.sellVar===v.id?' selected':''}>${esc(v.name)}</option>`).join('')}</select></label><p class="note" style="margin:0">売るたびに、受け取ったお金をこの変数に足します。変数は「データベース→変数」で作ります（例：「カナザワ:売上」）。町の発展の「必要な実績」や、条件の「変数が〇以上」に使えます。</p>`},
   shrName:{init:'',html:n=>`<label>移動の一覧での名前（空ならマップ名）<input data-nf="shrName" data-str="1" value="${esc(n.shrName||'')}" placeholder="例：東の洞窟・入口"></label>`},
   shrGrp:{init:0,html:n=>`<label>移動の番号（同じ番号の女神像どうしだけ移動できる）<input type="number" min="0" data-nf="shrGrp" value="${+n.shrGrp||0}"></label><p class="note" style="margin:0">例：石川の像は1、ダンジョンの奥の像は2。全部0のままなら、どの像どうしでも移動できます。</p>`},
@@ -4056,17 +4067,18 @@ function shop(n,pages){const S=G.S,el=$('#hud'),SV=on=>$('#screen').classList.to
         if(S.gold<g.price){say([{text:sysText(n,'poor'),se:'buzzer'}],buy);return}
         S.gold-=g.price;give(g.key);gold();sfx('coin');
         say([wi>=0?J(`${sysText(n,'bought')}\n（${g.name}は「装備」で身につけられる）`,`${sysText(n,'bought')}\n(${ke(g.name)} 「장비」에서 장비할 수 있다)`):sysText(n,'bought')],buy)},buy)},back,Math.min(bi,goods.length-1));SL()};
-  const sell=()=>{SV(1);fresh();const list=[...allGear().map(k=>({key:k,name:keyName(k),eq:isEq(k)})),...bagList().map(x=>({key:x.key,name:`${x.name}（${x.n}）`}))].map(x=>({...x,price:Math.floor(keyPrice(x.key)*rate)}));
+  const sell=()=>{SV(1);fresh();const list=[...allGear().map(k=>({key:k,name:keyName(k),eq:isEq(k)})),...bagList().map(x=>({key:x.key,name:`${x.name}（${x.n}）`}))].filter(x=>sellOK(n,x.key)).map(x=>({...x,price:Math.floor(keyPrice(x.key)*rate)}));
+  const sCnt=q=>{if(!n.sellCnt)return;const sv=varById(n.sellCnt);if(sv&&!sv.auto){S.vars=S.vars||{};S.vars[sv.id]=varVal(sv.id)+q}};
     if(!list.length){say([sysText(n,'nothing')],back);return}
     note(sysText(n,'sellList'));
     menu($('#sub'),list.map(x=>({t:`${x.eq?'＊':''}${x.name}　${(keyObj(x.key)||{}).lock?'――':x.price}`,key:x.key})),j=>{si=j;const x=list[j];fresh();
       if((keyObj(x.key)||{}).lock){say([sysText(n,'cantSell')],sell);return}
       {const cnt=isGear(x.key)?1:(S.bag[x.key]||0),nm=x.name.replace(/（.*）/,'');if(cnt>1){note(J(`${nm}は 1つ ${x.price} ${curU()}で買い取ります。\nいくつ売りますか？`,`${nm}은(는) 1개 ${x.price} ${curU()}에 매입합니다.\n몇 개 팔겠습니까?`));
-        qtyPick($('#sub'),cnt,x.price,q=>{fresh();take(x.key,q);const tot=x.price*q;S.gold+=tot;shopCount(n,0,tot);if(n.sellVar){const sv=varById(n.sellVar);if(sv&&!sv.auto){S.vars=S.vars||{};S.vars[sv.id]=varVal(sv.id)+tot}}gold();sfx('coin');say([q>1?J(`${sysText(n,'sold')}\n（${nm}を${q}個売った）`,`${sysText(n,'sold')}\n(${nm}을(를) ${q}개 팔았다)`):sysText(n,'sold')],sell)},sell,J('これで売る','이걸로 판다'));return}}
+        qtyPick($('#sub'),cnt,x.price,q=>{fresh();take(x.key,q);const tot=x.price*q;S.gold+=tot;shopCount(n,0,tot);sCnt(q);if(n.sellVar){const sv=varById(n.sellVar);if(sv&&!sv.auto){S.vars=S.vars||{};S.vars[sv.id]=varVal(sv.id)+tot}}gold();sfx('coin');say([q>1?J(`${sysText(n,'sold')}\n（${nm}を${q}個売った）`,`${sysText(n,'sold')}\n(${nm}을(를) ${q}개 팔았다)`):sysText(n,'sold')],sell)},sell,J('これで売る','이걸로 판다'));return}}
       note(sysText(n,'sellAsk',{item:x.name.replace(/（.*）/,''),price:x.price}));
       menu($('#sub'),[{t:J('はい','예')},{t:J('いいえ','아니요')}],k=>{if(k){sell();return}fresh();
         take(x.key);
-        S.gold+=x.price;shopCount(n,0,x.price);if(n.sellVar){const sv=varById(n.sellVar);if(sv&&!sv.auto){S.vars=S.vars||{};S.vars[sv.id]=varVal(sv.id)+x.price}}gold();sfx('coin');say([sysText(n,'sold')],sell)},sell)},back,Math.min(si,list.length-1));SL()};
+        S.gold+=x.price;shopCount(n,0,x.price);sCnt(1);if(n.sellVar){const sv=varById(n.sellVar);if(sv&&!sv.auto){S.vars=S.vars||{};S.vars[sv.id]=varVal(sv.id)+x.price}}gold();sfx('coin');say([sysText(n,'sold')],sell)},sell)},back,Math.min(si,list.length-1));SL()};
   gold();if(pages.some(hasAny))say(pages,main);else main()}
 // ---- 記録（セーブ）：記録帳は3冊。ブラウザに保存する
 // 書き出したゲームのセーブは、ゲームごとに別の場所へ（エディタのテストプレイとは混ざらない）
