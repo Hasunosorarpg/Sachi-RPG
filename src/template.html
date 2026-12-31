@@ -1508,6 +1508,7 @@ function cmdBoxHTML(f,p,i,len){const a=k=>`data-cf="${f}" data-ci="${i}" data-ck
   else if(p.kind==='tint')body=tintFields(a,p,false);
   else if(p.kind==='se')body=seFields(a,p);
   else if(p.kind==='tod')body=todFields(a,p);
+  else if(p.kind==='days')body=daysFields(a,p);
   else if(p.kind==='read')body=readFields(a,p);
   else if(p.kind==='town')body=townFields(a,p);
   else if(p.kind==='craft')body=craftFields(a,p);
@@ -2707,7 +2708,7 @@ $('#tileFile').onchange=async e=>{const fs=[...e.target.files];e.target.value=''
   tileSel=P.tiles.length-1;save();renderTiles();buildPalette()};
 // ---- イベントの編集
 function stillOpts(v,first){return first.map(([k,l])=>`<option value="${k}"${v===k?' selected':''}>${l}</option>`).join('')+(P.stills||[]).map(s=>`<option value="${esc(s.id)}"${v===s.id?' selected':''}>${esc(s.name)}</option>`).join('')}
-const EVK={noret:'帰還を使えなくする／戻す',name:'名前を付ける',mark:'移動先を覚える',goto:'覚えた移動先へ',board:'表を見せる',over:'ゲームオーバー',branch:'条件で分ける',look:'見た目を変える',stat:'能力を上げる／下げる',craft:'調合の窓',se:'効果音',town:'町の発展',read:'手紙・本を読む',tod:'時間帯を変える',tint:'画面の色調',npc:'NPCを消す／出す',msg:'会話',choice:'選択肢',end:'イベントを終える',bgm:'BGM',move:'動かす',cam:'視点を動かす',emo:'フキダシ',fx:'画面の効果',fame:'名声',diary:'日記',party:'仲間',vset:'変数',title:'称号',cutin:'カットイン',battle:'戦闘',give:'渡す',take:'受け取る',state:'状態異常',skill:'特技を覚える',flag:'フラグ',warp:'場所移動'};
+const EVK={days:'時間を流す（日を進める）',noret:'帰還を使えなくする／戻す',name:'名前を付ける',mark:'移動先を覚える',goto:'覚えた移動先へ',board:'表を見せる',over:'ゲームオーバー',branch:'条件で分ける',look:'見た目を変える',stat:'能力を上げる／下げる',craft:'調合の窓',se:'効果音',town:'町の発展',read:'手紙・本を読む',tod:'時間帯を変える',tint:'画面の色調',npc:'NPCを消す／出す',msg:'会話',choice:'選択肢',end:'イベントを終える',bgm:'BGM',move:'動かす',cam:'視点を動かす',emo:'フキダシ',fx:'画面の効果',fame:'名声',diary:'日記',party:'仲間',vset:'変数',title:'称号',cutin:'カットイン',battle:'戦闘',give:'渡す',take:'受け取る',state:'状態異常',skill:'特技を覚える',flag:'フラグ',warp:'場所移動'};
 const markNames=()=>{const o=new Set();const walk=L=>{for(const q of L||[]){if(q&&(q.kind==='mark'||q.kind==='goto')&&q.name)o.add(q.name);for(const k of ['yes','no','c3','c4','c5','c6','c7','c8','pages'])if(Array.isArray(q&&q[k]))walk(q[k])}};for(const e of P.events||[])walk(e.pages);for(const m of P.maps)for(const n of m.npcs||[]){walk(n.msgs);for(const v of n.variants||[])walk(v.msgs)}return[...o]},
   nameBoxes=()=>{const o=new Set();const walk=L=>{for(const q of L||[]){if(q&&(q.kind==='name'&&q.slot))o.add(q.slot);if(q&&q.kind==='party'&&q.nm)o.add(q.nm);for(const k of ['yes','no','c3','c4','c5','c6','c7','c8'])if(Array.isArray(q&&q[k]))walk(q[k])}};for(const e of P.events||[])walk(e.pages);for(const m of P.maps)for(const n of m.npcs||[]){walk(n.msgs);for(const v of n.variants||[])walk(v.msgs)}return[...o]},
   nameFields=(a,p)=>`<input ${a('slot')} list="nameBoxList" value="${esc(p.slot||'')}" placeholder="名前の箱（例：子の名前、犬の名前）" aria-label="名前の箱"><datalist id="nameBoxList">${nameBoxes().map(x=>`<option value="${esc(x)}">`).join('')}</datalist><input ${a('text')} value="${esc(p.text||'')}" placeholder="問いかけ（例：この子の名前は？）" aria-label="問いかけ"><div class="row" style="gap:6px;flex-wrap:wrap"><input ${a('def')} value="${esc(p.def||'')}" placeholder="何も入れなかったときの名前" style="flex:1;min-width:8em" aria-label="初めの名前"><label class="chk">最大<input type="number" min="1" max="20" ${a('max')} value="${+p.max||8}" style="width:4em">字</label></div><p class="note" style="margin:0">会話などで {${esc(p.slot||'名前の箱')}} と書くと、付けた名前になります。{${esc(p.slot||'名前の箱')}:2} と書くと、前から2字だけ（メグミ→メグ）。「仲間に加える」で、この名前のまま仲間にすることもできます。</p>`,
@@ -2721,7 +2722,7 @@ const stateFields=(a,p)=>`<div class="row"><select ${a('state')} aria-label="状
 // 試作版210：NPCの会話もイベントと同じ編集画面で作る。ei が 'n~欄名' なら選んでいるNPCの会話（boxArr）
 const CH_K=['yes','no','c3','c4','c5','c6','c7','c8'],CH_L=['yesL','noL','c3L','c4L','c5L','c6L','c7L','c8L'];
 function evList(ei,lp){let L=String(ei)[0]==='n'?boxArr(selNpc,String(ei).slice(2)):P.events[+ei].pages;if(!lp)return L;const t=lp.split('.');for(let k=0;k<t.length;k+=2){const e=L[+t[k]];L=e[t[k+1]]=e[t[k+1]]||[]}return L}
-const EVCMD_OPTS=`<option value="">命令を追加…</option><option value="choice">選択肢（はい／いいえ）</option><option value="branch">条件で分ける（フラグなどで別の流れへ）</option><option value="move">動かす（NPC・主人公）</option><option value="fx">画面の効果（暗く・光る・揺れる・待つ）</option><option value="cam">視点を動かす（カメラ）</option><option value="emo">フキダシ（！や？を頭の上に）</option><option value="over">ゲームオーバー（タイトル画面に戻る）</option><option value="board">表を見せる（パラメーターの「別の表」）</option><option value="cutin">カットイン（スチルの上にもう1枚）</option><option value="bgm">BGMを変える／止める</option><option value="battle">戦闘</option><option value="give">渡す（道具・装備・お金）</option><option value="take">受け取る（持ち物を減らす）</option><option value="skill">特技を覚える</option><option value="state">状態異常にする／治す</option><option value="flag">フラグをON/OFF</option><option value="fame">名声を増やす／減らす</option><option value="vset">変数を増やす／減らす</option><option value="diary">日記に書く</option><option value="party">仲間に加える／外す</option><option value="look">見た目を変える（立ち絵・歩く姿・顔）</option><option value="stat">能力を上げる／下げる（秘伝の書など）</option><option value="title">称号を与える／取り上げる</option><option value="warp">場所移動</option><option value="name">名前を付ける（入力させて、名前の箱にしまう）</option><option value="mark">移動先を覚える（名前を付けて、あとで「覚えた移動先へ」）</option><option value="goto">覚えた移動先へ移動</option><option value="noret">帰還の道具・特技を使えなくする／戻す</option><option value="se">効果音を鳴らす</option><option value="tint">画面の色調</option><option value="tod">時間帯を変える</option><option value="npc">NPCを消す／出す</option><option value="read">手紙・本を読む</option><option value="town">町の発展</option><option value="craft">調合の窓を開く</option><option value="end">イベントを終える</option>`;
+const EVCMD_OPTS=`<option value="">命令を追加…</option><option value="choice">選択肢（はい／いいえ）</option><option value="branch">条件で分ける（フラグなどで別の流れへ）</option><option value="move">動かす（NPC・主人公）</option><option value="fx">画面の効果（暗く・光る・揺れる・待つ）</option><option value="cam">視点を動かす（カメラ）</option><option value="emo">フキダシ（！や？を頭の上に）</option><option value="over">ゲームオーバー（タイトル画面に戻る）</option><option value="board">表を見せる（パラメーターの「別の表」）</option><option value="cutin">カットイン（スチルの上にもう1枚）</option><option value="bgm">BGMを変える／止める</option><option value="battle">戦闘</option><option value="give">渡す（道具・装備・お金）</option><option value="take">受け取る（持ち物を減らす）</option><option value="skill">特技を覚える</option><option value="state">状態異常にする／治す</option><option value="flag">フラグをON/OFF</option><option value="fame">名声を増やす／減らす</option><option value="vset">変数を増やす／減らす</option><option value="diary">日記に書く</option><option value="party">仲間に加える／外す</option><option value="look">見た目を変える（立ち絵・歩く姿・顔）</option><option value="stat">能力を上げる／下げる（秘伝の書など）</option><option value="title">称号を与える／取り上げる</option><option value="warp">場所移動</option><option value="name">名前を付ける（入力させて、名前の箱にしまう）</option><option value="mark">移動先を覚える（名前を付けて、あとで「覚えた移動先へ」）</option><option value="goto">覚えた移動先へ移動</option><option value="noret">帰還の道具・特技を使えなくする／戻す</option><option value="se">効果音を鳴らす</option><option value="tint">画面の色調</option><option value="days">時間を流す（日を進める）</option><option value="tod">時間帯を変える</option><option value="npc">NPCを消す／出す</option><option value="read">手紙・本を読む</option><option value="town">町の発展</option><option value="craft">調合の窓を開く</option><option value="end">イベントを終える</option>`;
 function evListHTML(ei,lp){const L=evList(ei,lp);return L.map((p,i)=>evEntryHTML(ei,lp,p,i,L.length)).join('')+
   `<div class="row"><button data-eadd="${ei}|${lp}">会話を追加</button><select data-ecmd="${ei}|${lp}" aria-label="命令を追加">${EVCMD_OPTS}</select></div>`}
 function evEntryHTML(ei,lp,p,pi,len){const k=p.kind||'msg',ref=`${ei}|${lp}|${pi}`,a=f=>`data-ef="${ref}" data-ek="${f}"`;let body='';
@@ -2802,6 +2803,7 @@ function evEntryHTML(ei,lp,p,pi,len){const k=p.kind||'msg',ref=`${ei}|${lp}|${pi
   else if(k==='tint')body=tintFields(a,p,false);
   else if(k==='se')body=seFields(a,p);
   else if(k==='tod')body=todFields(a,p);
+  else if(k==='days')body=daysFields(a,p);
   else if(k==='read')body=readFields(a,p);
   else if(k==='town')body=townFields(a,p);
   else if(k==='craft')body=craftFields(a,p);
@@ -3125,7 +3127,7 @@ function evInput(t){const d=t.dataset;
     if((p.kind==='stat'&&k==='dur')||(p.kind==='move'&&(k==='mode'||k==='who'||k==='nowait'))||(p.kind==='fx'&&k==='fx')||(p.kind==='cam'&&k==='mode')||((p.kind==='mark'||p.kind==='goto'||p.kind==='noret')&&k==='mode')||(p.kind==='emo'&&k==='k')||(p.kind==='se'&&k==='se')||(p.kind==='read'&&k==='doc')||(p.kind==='tint'&&k==='k')||(p.kind==='choice'&&(k==='n'||/L$/.test(k)&&t.type!=='text')))evRerender(ei);
     if(p.kind==='warp'&&k==='map'){const dd=mapById(p.map);if(dd){p.x=Math.min(+p.x||0,dd.map.w-1);p.y=Math.min(+p.y||0,dd.map.h-1)}evRerender(ei)}save()}
   else if(d.ecmd){const k=t.value;if(!k)return;const[ei,lp]=d.ecmd.split('|');const def={stat:{who:'hero',stat:'str',n:5,dur:'perm',steps:200},branch:{cond:null,yes:[],no:[]},look:{who:'hero',sprite:'',face:'',portrait:''},craft:{place:''},se:{se:'thunder',wait:false},bgm:{track:''},move:{who:'player',mode:'route',route:'',dir:'player'},fx:{fx:'dark',sec:1},cam:{mode:'rel',dx:0,dy:2,who:'self',spd:'1'},emo:{who:'self',k:'!',sec:1.2,wait:true},fame:{n:10},diary:{text:''},party:{ally:((P.allies||[])[0]||{}).id||'',on:true},vset:{var:((P.vars||[]).find(v=>!v.auto)||{}).id||'',op:'add',n:1},title:{title:((P.titles||[])[0]||{}).id||'',on:true},cutin:{mode:'show',still:(P.stills[0]||{}).id||'',size:'m',pos:'r',anim:'slide'},choice:{who:'',text:'',yesL:'はい',noL:'いいえ',yes:[],no:[]},end:{again:false},battle:{enemy:0,loseOk:false},give:{key:'i0',n:1},take:{key:'i0',n:1},skill:{skill:0},state:{state:'poison',on:false},flag:{flag:(P.flags[0]||{}).id||'',on:true},warp:{map:P.maps[0].id,x:1,y:1}}[k];
-    const d2=def||{read:{style:'book',title:'',text:''},tint:{k:'night'},tod:{tod:'night',sec:2},town:{town:((P.towns||[])[0]||{}).id||''}}[k]||{};// 試作版173：既定値のない命令でも追加できるように
+    const d2=def||{days:{n:1,unit:'d',tod:'',fade:true,heal:false},read:{style:'book',title:'',text:''},tint:{k:'night'},tod:{tod:'night',sec:2},town:{town:((P.towns||[])[0]||{}).id||''}}[k]||{};// 試作版173：既定値のない命令でも追加できるように
     evList(ei,lp).push({kind:k,...JSON.parse(JSON.stringify(d2))});evRerender(ei);save()}
   else return false;return true}
 function evClick(b){const d=b.dataset;
@@ -4071,7 +4073,7 @@ function goldPick(el,max,onOk,onCancel,okL){const D=Math.max(1,String(max).lengt
     key(k){if(k==='left'&&d<D-1){d++;sfx('cursor');w.render();return}if(k==='right'&&d>0){d--;sfx('cursor');w.render();return}const s2={up:1,down:-1}[k];if(s2){const m=cl(n+s2*10**d);if(m!==n){n=m;sfx('cursor');w.render()}return}if(k==='ok'){sfx('ok');onOk(n)}else if(k==='cancel'){sfx('cancel');onCancel&&onCancel()}}};
   el.onclick=e=>{if(top()!==w)return;const g=e.target.closest('[data-gd]');if(g){d=+g.dataset.gd;sfx('cursor');w.render();return}const b=e.target.closest('[data-g]');if(!b)return;const q=b.dataset.g;if(q==='ok'){sfx('ok');onOk(n);return}const m=q==='all'?max:q==='half'?cl(Math.floor(max/2)):cl(n+(+q));if(m!==n){n=m;sfx('cursor');w.render()}};
   ui.stack.push(w);w.render();return w}
-function qtyPick(el,max,price,onOk,onCancel,okL,unit){let n=1;const w={el,render(){el.classList.remove('nd','tight','bt','gpk');el.classList.add('qtyw');if(price==null)el.classList.add('gpk');el.innerHTML=`<div class="qty"><div class="qr"><button class="opt qb" data-q="-10">−10</button><button class="opt qb" data-q="-1">−1</button><b class="qn">${n}${unit||J('個','개')}</b><button class="opt qb" data-q="1">＋1</button><button class="opt qb" data-q="10">＋10</button></div><div class="qt">${price==null?`${J('最大','최대')} ${max}`:`${J('合計','합계')} ${n*price} ${curU()}　（${J('最大','최대')} ${max}）`}</div><button class="opt qok" data-q="ok">${okL||J('これで買う','이걸로 산다')}</button></div>`;el.hidden=false},
+function qtyPick(el,max,price,onOk,onCancel,okL,unit){let n=1;const w={el,render(){el.classList.remove('nd','tight','bt','gpk');el.classList.add('qtyw');if(price==null)el.classList.add('gpk');el.innerHTML=`<div class="qty"><div class="qr"><button class="opt qb" data-q="-10">−10</button><button class="opt qb" data-q="-1">−1</button><b class="qn">${n}${unit||J('個','개')}</b><button class="opt qb" data-q="1">＋1</button><button class="opt qb" data-q="10">＋10</button></div><div class="qt">${!price?`${J('最大','최대')} ${max}`:`${J('合計','합계')} ${n*price} ${curU()}　（${J('最大','최대')} ${max}）`}</div><button class="opt qok" data-q="ok">${okL||J('これで買う','이걸로 산다')}</button></div>`;el.hidden=false},
     key(k){const d={up:1,down:-1,right:10,left:-10}[k];if(d){const m=Math.max(1,Math.min(max,n+d));if(m!==n){n=m;sfx('cursor');w.render()}return}if(k==='ok'){sfx('ok');onOk(n)}else if(k==='cancel'){sfx('cancel');onCancel&&onCancel()}}};
   el.onclick=e=>{const b=e.target.closest('[data-q]');if(!b||top()!==w)return;const q=b.dataset.q;if(q==='ok'){sfx('ok');onOk(n);return}const m=Math.max(1,Math.min(max,n+(+q)));if(m!==n){n=m;sfx('cursor');w.render()}};
   ui.stack.push(w);w.render();return w}
@@ -4250,8 +4252,9 @@ function returnOK(){const m=mapById(G.S&&G.S.map);return !(m&&m.noReturn)&&!(G.S
 /* 命令「帰還を使えなくする」で決めた言葉 */const noRetMsg=d=>{const t=G.S&&G.S.noRet&&G.S.noRet.msg;return t?fill(t):d};
 function returnDest(){const S=G.S;return S.lastRecord&&mapById(S.lastRecord.map)?S.lastRecord:{map:P.start.map,x:P.start.x,y:P.start.y}}
 function doReturn(head,cut){const S=G.S,d=returnDest();say([{text:head+J(`\n${S.lastRecord?'最後に記録した記録所':'旅立ちの場所'}へ戻った。`,`\n${S.lastRecord?'마지막으로 기록한 곳':'여행을 떠난 곳'}으로 돌아왔다.`),se:'magic',...(cut||{})}],()=>{closeAll();warpTo({map:d.map,x:d.x,y:d.y},backToField)})}
+/* 宿・時間を流す命令で共通の「休む」 */function restAll(){for(const a of partyActors()){if(a.hp<=0&&(a.st||[]).includes('faint'))continue;a.hp=a.maxhp;a.mp=a.maxmp;a.st=(a.st||[]).filter(id=>(stateOf(id)||{}).innNo)}}
 function inn(n,pages){const S=G.S,price=+n.price||0,el=$('#hud');
-  const gold=()=>{el.innerHTML=J(`<span>お金</span><span>${S.gold}</span>`,`<span>돈</span><span>${S.gold}</span>`)};
+  const gold=()=>{/* 宿代0（自宅のベッドなど）では、お金の窓を出さない */if(!price){hud();return}el.innerHTML=J(`<span>お金</span><span>${S.gold}</span>`,`<span>돈</span><span>${S.gold}</span>`)};
   const ask=()=>{closeAll();gold();G.mode='menu';
     const m=$('#msg');m.innerHTML=pageHTML(sysText(n,'ask',{price}));m.hidden=false;
     // 試作版404：連泊（innLong）。泊まる数を選び、その日数だけ日を進める
@@ -4263,12 +4266,12 @@ function inn(n,pages){const S=G.S,price=+n.price||0,el=$('#hud');
       const sleep=wake=>{S.gold-=price*nights;gold();closeAll();gold();G.mode='menu';
       const f=$('#fade');f.classList.add('on');const L=liveNpc(n);
       const fin=()=>{/* 試作版428：泊まったときだけの会話・命令を、使い終わったあとの前に */if(G.sleepUA){G.useAfter=[...G.sleepUA,...(G.useAfter||[])];G.sleepUA=null}/* 試作版406：連泊は1日ずつ進め、連泊を止めるイベントの条件がそろったらその日で起きる */let stay=nights,extra='',cut=null,refund='';if(nights>1){for(let d=1;d<=nights;d++){addDay(1);if(d<nights){const w=watchPeek();if(w){stay=d;cut=w;break}}}if(cut){/* 試作版412：途中で起きたときは、目が覚めたらすぐイベント。返金の話はイベントのあと */const back=price*(nights-stay);if(back>0&&!n.innNoRefund){S.gold+=back;refund=J(`残りの${nights-stay}泊分、${back} ${curU()}を返してもらった。`,`남은 ${nights-stay}박분, ${back} ${curU()}을(를) 돌려받았다.`)}}else extra=J(`\n（${nights}日が過ぎた）`,`\n(${nights}일이 지났다)`)}else addDay(1);
-        for(const a of partyActors()){if(a.hp<=0&&(a.st||[]).includes('faint'))continue;a.hp=a.maxhp;a.mp=a.maxmp;a.st=(a.st||[]).filter(id=>(stateOf(id)||{}).innNo)}{const c=cntOf();c.inn=(+c.inn||0)+1}hud();f.classList.remove('on');
+        restAll();{const c=cntOf();c.inn=(+c.inn||0)+1}hud();f.classList.remove('on');
         setTimeout(()=>{f.innerHTML=''},600);if(cut){S.evw=S.evw||{};S.evw[cut.id]=true;setTimeout(()=>say([J(`（${stay}日目の朝、目が覚めた）`,`(${stay}일째 아침, 눈을 떴다)`)],()=>runEvent(cut,()=>{gold();if(refund)say([refund,...checkTitles([])],backToField);else backToField()})),450);return}setTimeout(()=>say([sysText(n,'rest')+extra,...checkTitles([])],backToField),450)};
       if(dayOn()){G.S.tod=Math.round((TOD_START[wake]??0)*dayLen());G.tintFade=null;refreshNpcs()}if(L.restBgm||L.restStill)innShow(L,f,fin);else{sfx('inn');setTimeout(()=>{playBgm(sceneBgm());fin()},900)}};
       const go=()=>{if(dayOn()&&n.wake==='ask'&&curTod()!=='night'){closeAll();gold();wakeAsk(sleep,()=>say([sysText(n,'bye')],backToField));return}
       sleep(n.wake==='ask'||TOD_START[n.wake]==null?'morning':n.wake)};
-      if(n.innLong&&i===1){const mx=Math.max(1,Math.min(99,price>0?Math.floor(S.gold/price):99));const m=$('#msg');m.innerHTML=pageHTML({text:J(`何泊なさいますか？\n（一晩 ${price} ${curU()}）`,`몇 박 하시겠습니까?\n(하룻밤 ${price} ${curU()})`)});m.hidden=false;
+      if(n.innLong&&i===1){const mx=Math.max(1,Math.min(99,price>0?Math.floor(S.gold/price):99));const m=$('#msg');m.innerHTML=pageHTML({text:price?J(`何泊なさいますか？\n（一晩 ${price} ${curU()}）`,`몇 박 하시겠습니까?\n(하룻밤 ${price} ${curU()})`):J('何泊しますか？','몇 박 할까요?')});m.hidden=false;
         qtyPick($('#sub'),mx,price,q=>{nights=q;go()},()=>say([sysText(n,'bye')],backToField),J('これで泊まる','이걸로 묵는다'),J('泊','박'));return}
       go()},
       ()=>say([sysText(n,'bye')],backToField))};
@@ -4679,6 +4682,7 @@ function execCmd(p,next){const S=G.S;
   if(p.kind==='craft'){craftMenu(p.place||'',next);return}
   if(p.kind==='town'){townDevelop(p.town||((P.towns||[])[0]||{}).id,next);return}
   if(p.kind==='read'){readDoc(p,next);return}
+  if(p.kind==='days'){if(!p.fade){passDays(p);next();return}const f=$('#fade');G.mode='menu';f.classList.add('on');setTimeout(()=>{passDays(p);setTimeout(()=>{f.classList.remove('on');setTimeout(next,450)},500)},500);return}
   if(p.kind==='tod'){if(dayOn()){setTod(p.tod||'morning',p.sec==null?2:+p.sec);refreshNpcs()}next();return}
   if(p.kind==='tint'){setTint(p.k&&p.k!=='none'?{k:p.k,c:p.c,s:p.s==null?100:+p.s}:null,p.sec==null?1:+p.sec);next();return}
   if(p.kind==='npc'){const id=p.who==='self'||((p.who==null||p.who==='')&&p.__talk)?G.talkN:p.who===''?null:p.who;if(id!=null){const nf=a=>(a||[]).filter(h=>String(h)!==String(id));S.hid=nf(S.hid);S.shown=nf(S.shown);(p.on!==true?S.hid:S.shown).push(id);refreshNpcs()}next();return}
@@ -4752,7 +4756,7 @@ function runEvent(ev,after){const S=G.S;let stopped=false;G.inEv=true;closeAll()
       if(p.kind==='emo'){const S2=G.S,id=p.who==='self'?G.talkN:p.who,ent=p.who==='player'?S2:G.npcs.find(n=>String(n.id)===String(id));if(!ent){next();return}showBg();emoShow(ent,p.k==='img'?'!':p.k||'!',p.k==='img'?p.img:'',p.sec);if(p.wait!==false)setTimeout(next,Math.max(.2,+p.sec||1.2)*1000);else next();return}
       if(p.kind==='cam'){closeAll();G.mode='menu';$('#hud').hidden=true;$('#evbg').hidden=false;camCmd(p,next);return}
       if(p.kind==='give'||p.kind==='take'||p.kind==='skill'||p.kind==='state'){showBg();execCmd(p,next);return}
-      if(p.kind==='se'||p.kind==='flag'||p.kind==='npc'||p.kind==='tint'||p.kind==='tod'||p.kind==='read'||p.kind==='town'||p.kind==='craft'){execCmd(p,next);return}
+      if(p.kind==='se'||p.kind==='flag'||p.kind==='npc'||p.kind==='tint'||p.kind==='tod'||p.kind==='days'||p.kind==='read'||p.kind==='town'||p.kind==='craft'){if(p.kind==='days')closeAll();execCmd(p,next);return}
       if(p.kind==='fame'||p.kind==='vset'||p.kind==='title'||p.kind==='diary'||p.kind==='party'||p.kind==='look'||p.kind==='stat'){showBg();execCmd(p,next);return}
       if(p.kind==='mark'||p.kind==='name'||p.kind==='noret'){execCmd(p,next);return}
       if(p.kind==='goto'){const m=p.mode==='last'?S.lastMark:(S.marks||{})[p.name];if(!m||!mapById(m.map)){next();return}closeAll();$('#evbg').hidden=true;warpTo(m,()=>{showBg();next()});return}
@@ -4830,6 +4834,16 @@ function readFields(a,p){const ds=P.docs||[],sel=`<select ${a('doc')} aria-label
   if(p.doc&&docById(p.doc))return sel+`<p class="note" style="margin:0">中身はデータベースの「文書」で編集します。</p>`;
   return sel+`<div class="row" style="gap:6px;flex-wrap:wrap"><select ${a('style')} aria-label="見た目">${READ_STYLES.map(([k,n])=>`<option value="${k}"${(p.style||'letter')===k?' selected':''}>${n}</option>`).join('')}</select><input ${a('title')} value="${esc(p.title||'')}" placeholder="題（なしでもよい）" style="flex:1;min-width:8em"></div>
   <textarea ${a('text')} rows="6" placeholder="本文。ページを分けるときは「---」だけの行を入れる">${esc(p.text||'')}</textarea>`}
+/* 試作版439：命令「時間を流す」。1日ずつ進めるので、日ごとの変数・作物も泊まったときと同じに進む */
+function daysFields(a,p){return`<div class="row" style="gap:6px;flex-wrap:wrap"><input type="number" ${a('n')} min="0" max="999" value="${p.n==null?1:+p.n}" style="width:5em" aria-label="数"><select ${a('unit')} aria-label="単位">${[['d','日'],['m','か月'],['y','年']].map(([k,t])=>`<option value="${k}"${(p.unit||'d')===k?' selected':''}>${t}</option>`).join('')}</select><span>進める</span></div>
+  <label>そのあとの時間帯<select ${a('tod')}><option value="">変えない</option>${TODS.map(([k,t])=>`<option value="${k}"${p.tod===k?' selected':''}>${t}</option>`).join('')}</select></label>${dayOn()?'':'<p class="note" style="margin:0">時間帯は「全般」で昼と夜の巡りをオンにすると変わります。</p>'}
+  <label class="chk"><input type="checkbox" ${a('fade')}${p.fade?' checked':''}>暗転して進める</label><label class="chk"><input type="checkbox" ${a('heal')}${p.heal?' checked':''}>宿と同じように休む（HP・MPと、宿で治る状態異常が治る）</label>
+  <p class="note" style="margin:0">日ごとに増減する変数や作物も、その日数だけ進みます。「どこでも」のイベントの条件が途中でそろっても止まらず、このイベントが終わってから起きます。</p>`}
+function passDays(p){const S=G.S,n=Math.max(0,Math.min(999,p.n==null?1:Math.floor(+p.n)||0));let left=0;const one=()=>addDay(1);
+  if(p.unit==='y'){left=n*calMonths().reduce((a,x)=>a+x[1],0)}else if(p.unit==='m'){const M=calMonths();let i=M.findIndex(x=>x[0]===calDate().m);if(i<0)i=0;for(let k=0;k<n;k++)left+=M[(i+k)%M.length][1]}else left=n;
+  left=Math.min(left,40000);for(let k=0;k<left;k++)one();
+  if(p.tod&&dayOn()&&TOD_START[p.tod]!=null){S.tod=Math.round(TOD_START[p.tod]*dayLen());G.tintFade=null}
+  if(p.heal)restAll();refreshNpcs();hud()}
 function todFields(a,p){return`<div class="row" style="gap:6px;flex-wrap:wrap"><select ${a('tod')} aria-label="時間帯">${TODS.map(([k,n])=>`<option value="${k}"${(p.tod||'morning')===k?' selected':''}>${n}にする</option>`).join('')}</select><label>かける時間<input type="number" ${a('sec')} min="0" max="10" step="0.5" value="${p.sec==null?2:+p.sec}" style="width:4.5em">秒</label></div>${dayOn()?'':'<p class="note" style="margin:0">「全般」で昼と夜の巡りをオンにすると働きます。</p>'}`}
 function draw(){drawField();drawTint()}
 // 動くタイル：tile.anim={to,ms}。A→B→…とたどり、時間で順番に差し替える（Bに設定がなければ A と B を交互に）
