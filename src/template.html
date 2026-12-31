@@ -145,9 +145,15 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
           <label>大きさ<select id="nBig"><option value="1">1マス（ふつう）</option><option value="1i">1マス（絵1枚の「もの」）</option><option value="2">2×2マス</option><option value="3">3×3マス</option><option value="4">4×4マス</option><option value="5">5×5マス</option><option value="6">6×6マス</option><option value="7">7×7マス</option><option value="8">8×8マス</option></select></label>
           <div id="nBigRow" hidden><div class="row"><button type="button" id="nBimgBtn">大きな絵を読み込む</button><button type="button" id="nBimgDel">絵を外す</button></div><input type="file" id="nBimgFile" accept="image/*" hidden>
             <div class="row"><button type="button" id="nBimg2Btn">2枚目の絵（咆哮など）</button><button type="button" id="nBimg2Del">2枚目を外す</button></div><input type="file" id="nBimg2File" accept="image/*" hidden>
-            <div class="row"><label style="flex:1">2枚目を出す時<select id="nRoar"><option value="">出さない</option><option value="idle">ときどき（数秒おき）</option><option value="talk">話しかけた時（会話の間ずっと）</option></select></label><label style="flex:1">その時の音<select id="nRoarSe"></select></label></div>
+            <div class="row"><label style="flex:1">2枚目を出す時<select id="nRoar"><option value="">出さない</option><option value="idle">ときどき（数秒おき）</option><option value="talk">話しかけた時（会話の間ずっと）</option><option value="open">「調査」した時（そのまま変わる。門・扉など）</option></select></label><label style="flex:1">その時の音<select id="nRoarSe"></select></label></div>
             <div class="row" id="nRoarT"><label style="flex:1">何秒おき<input type="number" id="nREvery" min="0.3" max="60" step="0.1" inputmode="decimal"></label><label style="flex:1">出す長さ（秒）<input type="number" id="nRLen" min="0.05" max="10" step="0.05" inputmode="decimal"></label></div>
             <p class="note" style="margin:0" id="nRoarTNote">「ときどき」の時の速さです。長さを0.15秒くらいにすると瞬きに見えます。</p>
+            <div id="nGateRow" hidden style="display:grid;gap:6px"><p class="note" style="margin:0">前に立って「調査」すると2枚目の絵（開いた門など）に変わり、ずっとそのままになります。変わったあとは、下で赤にしたマス以外を通れます。「その時の音」が「なし」なら、扉の開く音が鳴ります。</p>
+              <label>開けるのに必要な物<select id="nGNeed"></select></label>
+              <label class="chk" id="nGUseL"><input type="checkbox" id="nGUse">開けたら、その物はなくなる（使い捨てのカギ）</label>
+              <label id="nGLockL">持っていないときのメッセージ<textarea id="nGLock" rows="2" placeholder="カギがかかっている。"></textarea></label>
+              <label>開けたときのメッセージ（なしでもよい）<textarea id="nGMsg" rows="2" placeholder="なしなら、音だけで開く"></textarea></label>
+              <div id="nPass2Box"><span class="note" style="margin:0">変わったあとに通れるマス（緑＝通れる、赤＝ぶつかる。柱の所だけ赤に）</span><div id="nPass2" class="npass"></div></div></div>
             <p class="note" style="margin:0">大きなNPCは動きません。置いた場所が足元（いちばん下の段の真ん中）になり、体のマスにぶつかり（下の「通れるマス」で通り道を作れます）、どこから話しかけても反応します。絵がない時は「見た目」のキャラを大きく描きます。<span id="nBimgSt"></span></p>
             <span class="note" style="margin:0">通れるマス（タップで切り替え。緑＝通れる、赤＝ぶつかる。「床に敷く」のときは最初は全部通れて、柱などの所だけ赤にできる）</span><div id="nPass" class="npass"></div>
             <p class="note" style="margin:0">門や鳥居なら、柱だけ赤にして通り道と屋根を緑にします。足元の段より奥を歩くと、絵が主人公の上にかぶさって、くぐって見えます。</p>
@@ -899,16 +905,19 @@ function npcCovers(n,x,y){const b=bigN(n);if(b<2)return n.x===x&&n.y===y;const l
 // 試作版195：大きなNPCの通れるマス。pass＝通れるマスの番号（上の段から 段×大きさ＋列）
 // 試作版257：n.floor＝床に敷くNPC（キャラより先に描く・どのマスも通れる）
 // 試作版359：床に敷くNPCでも n.fblock（ぶつかるマスの番号）は通れない（野外の舞台の柱など）
-function npcSolid(n,x,y){if(!npcCovers(n,x,y))return false;const b=bigN(n);if(n.floor){if(b<2||!n.fblock||!n.fblock.length)return false;const l=n.x-((b-1)>>1);return n.fblock.includes((y-(n.y-b+1))*b+(x-l))}if(b<2||!n.pass||!n.pass.length)return true;const l=n.x-((b-1)>>1);return !n.pass.includes((y-(n.y-b+1))*b+(x-l))}
+/* 試作版438：「調査」で2枚目に変わったままになるNPC（門など）。開いたNPCの id は S.gates。n.gblock＝開いたあともぶつかるマス */
+const isGate=n=>!!n&&n.roar==='open'&&!!n.bimg2&&imgN(n);
+function gateOpen(n){return isGate(n)&&typeof G!=='undefined'&&!!G.S&&(G.S.gates||[]).some(v=>String(v)===String(n.id))}
+function npcSolid(n,x,y){if(!npcCovers(n,x,y))return false;const b=bigN(n);if(gateOpen(n)){const l=n.x-((b-1)>>1);return (n.gblock||[]).includes((y-(n.y-b+1))*b+(x-l))}if(n.floor){if(b<2||!n.fblock||!n.fblock.length)return false;const l=n.x-((b-1)>>1);return n.fblock.includes((y-(n.y-b+1))*b+(x-l))}if(b<2||!n.pass||!n.pass.length)return true;const l=n.x-((b-1)>>1);return !n.pass.includes((y-(n.y-b+1))*b+(x-l))}
 function npcDist(n,x,y){const b=bigN(n);if(b<2)return Math.abs(x-n.x)+Math.abs(y-n.y);const l=n.x-((b-1)>>1),dx=x<l?l-x:x>l+b-1?x-(l+b-1):0,dy=y>n.y?y-n.y:y<n.y-b+1?n.y-b+1-y:0;return dx+dy}
 const BIGIM={};function bigImg(ref){if(!ref)return null;let im=BIGIM[ref];if(!im){im=BIGIM[ref]=new Image();im.onload=()=>{try{if(!PLAYER)drawMap()}catch(e){}};im.src=asset(ref)||''}return im.complete&&im.naturalWidth?im:null}
 // 試作版146：2枚目の絵（咆哮など）。roar＝'idle'（ときどき）／'talk'（話しかけた時）。bb＝元の絵の中での切り抜き位置（割合）で、2枚の位置を合わせる
-function roarOn(n){if(!n||!n.bimg2||typeof G==='undefined'||!G.S)return false;if(n.roar==='talk')return G.talkN!=null&&(G.talkN===n||String(G.talkN)===String(n.id));if(n.roar==='idle'){const ev=Math.max(.3,+n.rEvery||5),ln=Math.min(ev,Math.max(.05,+n.rLen||.9)),t=(performance.now()/1000+((+n.id||0)*1.7))%ev;return t>ev-ln}return false}
+function roarOn(n){if(!n||!n.bimg2||typeof G==='undefined'||!G.S)return false;if(n.roar==='open')return gateOpen(n);if(n.roar==='talk')return G.talkN!=null&&(G.talkN===n||String(G.talkN)===String(n.id));if(n.roar==='idle'){const ev=Math.max(.3,+n.rEvery||5),ln=Math.min(ev,Math.max(.05,+n.rLen||.9)),t=(performance.now()/1000+((+n.id||0)*1.7))%ev;return t>ev-ln}return false}
 /* 試作版437：n.fit＝偶数マスの絵を半マス右へ寄せて、体のマス（ぶつかる所）にぴったり合わせる。n.keepPad＝切り詰めた余白を bb1 から戻して描く（元の絵の幅＝マスの幅） */
 const fitDX=n=>n&&n.fit&&bigN(n)>1&&bigN(n)%2===0?T/2:0;
 const padBB=n=>n&&n.keepPad&&n.bb1&&n.bb1[4]>0?n.bb1:null;
 function drawNpc(g,n,id,dir,frame,x,y){const b=bigN(n);if(!imgN(n)&&id==='none')return;if(!imgN(n)){drawChar(g,id,dir,frame,x,y);return}const W=T*b,x0=x+T/2-W/2+fitDX(n),im=bigImg(n.bimg);
-  if(im){const h=W*im.naturalHeight/im.naturalWidth,by=y+T;const r2=roarOn(n)&&bigImg(n.bimg2);
+  if(im){const h=W*im.naturalHeight/im.naturalWidth,by=y+T;if(n.roar==='open'&&n.bimg2)bigImg(n.bimg2);const r2=roarOn(n)&&bigImg(n.bimg2);
     {const a=padBB(n);if(a){const q=r2||im,c=r2?n.bb2||a:a,Ch=W/a[4];g.drawImage(q,Math.round(x0+c[0]*W),Math.round(by-Ch+c[1]*Ch),Math.round((c[2]-c[0])*W),Math.round((c[3]-c[1])*Ch));return}}
     if(r2){const a=n.bb1,c=n.bb2;if(a&&c){const Cw=W/(a[2]-a[0]),Ch=Cw/a[4],L=x0-a[0]*Cw,Tp=by-a[3]*Ch;g.drawImage(r2,Math.round(L+c[0]*Cw),Math.round(Tp+c[1]*Ch),Math.round((c[2]-c[0])*Cw),Math.round((c[3]-c[1])*Ch))}
       else{const h2=W*r2.naturalHeight/r2.naturalWidth;g.drawImage(r2,Math.round(x0),Math.round(by-h2),W,Math.round(h2))}return}
@@ -1665,7 +1674,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-lookimg]')
   if(b.dataset.cf!=null&&selNpc){p=boxArr(selNpc,b.dataset.cf)[+b.dataset.ci];rr=()=>renderBoxes()}else if(b.dataset.ef){const[ei,lp,pi]=b.dataset.ef.split('|');p=evList(ei,lp)[+pi];rr=()=>{try{evRerender(ei);save()}catch(e){}}}
   if(!p)return;pendingPortrait=r=>{if(p.portrait&&asset(p.portrait))dropAsset(p.portrait);p.portrait=r;setTimeout(rr,0)};$('#portraitFile').click()});
 $('#nStamp').onclick=()=>{setStamp(npcStamp?null:selNpc)};
-function npcFitUI(n){const ev=bigN(n)>1&&bigN(n)%2===0;$('#nFitL').style.setProperty('display',ev?'flex':'none','important');$('#nFit').checked=!!n.fit;$('#nKeepPad').checked=!!n.keepPad;$('#nKeepPadNote').hidden=!(n.keepPad&&n.bimg&&!n.bb1)}
+function renderGate(n){const on=n.roar==='open',k=n.gate||{};$('#nGateRow').style.display=on?'grid':'none';$('#nGateRow').hidden=!on;if(!on)return;const nd=$('#nGNeed');nd.innerHTML='<option value="">なし（誰でも開けられる）</option>'+goodsList().map(g=>`<option value="${g.key}"${k.need===g.key?' selected':''}>${esc(g.name)}</option>`).join('');tpkSync(nd);
+  $('#nGUse').checked=!!k.use;$('#nGLock').value=k.lock||'';$('#nGMsg').value=k.msg||'';$('#nGUseL').style.setProperty('display',k.need?'flex':'none','important');$('#nGLockL').hidden=!k.need;$('#nGLockL').style.display=k.need?'':'none';renderPass2(n)}
+function renderPass2(n){const el=$('#nPass2'),b=bigN(n),B=n.gblock||[],a=n.bb1,c=n.bb2,u=n.bimg2&&asset(n.bimg2);el.style.gridTemplateColumns=`repeat(${b},1fr)`;el.style.backgroundImage=u?`url("${u}")`:'none';
+  {const w=el.clientWidth||300;if(a&&c){const Cw=n.keepPad?w:w/(a[2]-a[0]),Ch=Cw/a[4],L=n.keepPad?0:-a[0]*Cw,bot=(n.keepPad?1:a[3])-c[3];el.style.backgroundSize=`${(c[2]-c[0])*Cw}px auto`;el.style.backgroundPosition=`left ${L+c[0]*Cw}px bottom ${bot*Ch}px`}else el.style.backgroundSize=el.style.backgroundPosition=''}
+  el.innerHTML=Array.from({length:b*b},(_,i)=>`<button type="button" data-pg="${i}" class="${B.includes(i)?'':'ok'}" aria-label="${Math.floor(i/b)+1}段目${i%b+1}列目">${B.includes(i)?'':'◯'}</button>`).join('')}
+$('#nPass2').addEventListener('click',e=>{const t=e.target.closest('[data-pg]'),n=selNpc;if(!t||!n)return;const i=+t.dataset.pg,on=(n.gblock||[]).includes(i);n.gblock=(n.gblock||[]).filter(v=>v!==i);if(!on)n.gblock.push(i);if(!n.gblock.length)delete n.gblock;renderPass2(n);save()});
+for(const[id,k]of[['nGNeed','need'],['nGUse','use'],['nGLock','lock'],['nGMsg','msg']])for(const ty of ['input','change'])$('#'+id).addEventListener(ty,e=>{const n=selNpc;if(!n)return;const t=e.target,v=t.type==='checkbox'?t.checked:t.value;n.gate=n.gate||{};if((n.gate[k]||'')===(v||''))return;if(v)n.gate[k]=v;else delete n.gate[k];if(!Object.keys(n.gate).length)delete n.gate;if(k==='need')renderGate(n);save()});
+function npcFitUI(n){renderGate(n);const ev=bigN(n)>1&&bigN(n)%2===0;$('#nFitL').style.setProperty('display',ev?'flex':'none','important');$('#nFit').checked=!!n.fit;$('#nKeepPad').checked=!!n.keepPad;$('#nKeepPadNote').hidden=!(n.keepPad&&n.bimg&&!n.bb1)}
 for(const[id,k]of[['nFit','fit'],['nKeepPad','keepPad']])/* change だと、先に走る #npcForm の input で npcFitUI がチェックを戻してしまう */$('#'+id).addEventListener('input',e=>{const n=selNpc;if(!n)return;if(e.target.checked)n[k]=true;else delete n[k];npcFitUI(n);renderPassGrid(n);save();drawMap()});
 $('#nFloor')&&$('#nFloor').addEventListener('change',e=>{const n=selNpc;if(!n)return;if(e.target.checked)n.floor=true;else delete n.floor;renderPassGrid(n);save();drawMap()});
 $('#nFixDir').addEventListener('change',e=>{const n=selNpc;if(!n)return;if(e.target.checked)n.fixDir=true;else delete n.fixDir;save()});
@@ -1695,7 +1711,7 @@ $('#npcForm').addEventListener('input',e=>{const n=selNpc;if(!n)return;const t=e
   if(d.goodadd){const add=(d.mv?d.mv.split(','):[t.value]).filter(Boolean);if(!add.length)return;o.goods=(o.goods||[]).filter(x=>!add.includes(x));o.goods.push(...add);save();renderTypePanel();renderVariants();return}
   if(t.closest('[data-vi]'))return;
   if(t.id==='nType'){n.type=t.value;renderTypePanel();save();drawMap();return}
-  n.name=$('#nName').value;n.hide0=$('#nHide0').checked;{const was=condShape(n.cond);n.cond=condParse($('#nCond').value,n.cond);if(was!==condShape(n.cond))$('#nCondAnd').innerHTML=condAndHTML(n.cond)}if(needN(n.cond)){if(t.id==='nCondN')n.cond.n=+t.value||0}$('#nCondNL').hidden=!needN(n.cond);n.dir=+$('#nDir').value;n.move=$('#nMove').value;n.trig=$('#nTrig').value;n.noIdle=$('#nNoIdle').checked;n.range=Math.max(1,Math.min(30,+$('#nRange').value||3));n.see=Math.max(1,Math.min(30,+$('#nSee').value||6));n.spd=+$('#nSpd').value||0.6;npcTrigUI(n);n.sprite=$('#nSprite').value;{const bv=$('#nBig').value,b=parseInt(bv)||1;if(b!==bigN(n))delete n.pass;if(b>1)n.big=b;else delete n.big;if(bv==='1i')n.one=true;else delete n.one;$('#nBigRow').hidden=!imgN(n);renderPassGrid(n);npcFitUI(n);const r=$('#nRoar').value;if(r)n.roar=r;else delete n.roar;$('#nRoarT').hidden=$('#nRoarTNote').hidden=r!=='idle';{const ev=parseFloat($('#nREvery').value),ln=parseFloat($('#nRLen').value);if(ev>0)n.rEvery=Math.min(60,Math.max(.3,ev));if(ln>0)n.rLen=Math.min(10,Math.max(.05,ln))}const rs=$('#nRoarSe').value;if(rs)n.roarSe=rs;else delete n.roarSe;if(t.id==='nRoarSe'&&rs)sfx(rs)}
+  n.name=$('#nName').value;n.hide0=$('#nHide0').checked;{const was=condShape(n.cond);n.cond=condParse($('#nCond').value,n.cond);if(was!==condShape(n.cond))$('#nCondAnd').innerHTML=condAndHTML(n.cond)}if(needN(n.cond)){if(t.id==='nCondN')n.cond.n=+t.value||0}$('#nCondNL').hidden=!needN(n.cond);n.dir=+$('#nDir').value;n.move=$('#nMove').value;n.trig=$('#nTrig').value;n.noIdle=$('#nNoIdle').checked;n.range=Math.max(1,Math.min(30,+$('#nRange').value||3));n.see=Math.max(1,Math.min(30,+$('#nSee').value||6));n.spd=+$('#nSpd').value||0.6;npcTrigUI(n);n.sprite=$('#nSprite').value;{const bv=$('#nBig').value,b=parseInt(bv)||1;if(b!==bigN(n)){delete n.pass;delete n.gblock}if(b>1)n.big=b;else delete n.big;if(bv==='1i')n.one=true;else delete n.one;$('#nBigRow').hidden=!imgN(n);renderPassGrid(n);npcFitUI(n);const r=$('#nRoar').value;if(r)n.roar=r;else delete n.roar;$('#nRoarT').hidden=$('#nRoarTNote').hidden=r!=='idle';if(t.id==='nRoar')renderGate(n);{const ev=parseFloat($('#nREvery').value),ln=parseFloat($('#nRLen').value);if(ev>0)n.rEvery=Math.min(60,Math.max(.3,ev));if(ln>0)n.rLen=Math.min(10,Math.max(.05,ln))}const rs=$('#nRoarSe').value;if(rs)n.roarSe=rs;else delete n.roarSe;if(t.id==='nRoarSe'&&rs)sfx(rs)}
   if(t.id==='nName')$('#whoList').innerHTML=[n.name,'{名前}'].map(v=>`<option value="${esc(v)}"${v==='{名前}'?' label="主人公（今の名前・今の顔）"':''}>`).join('');save();drawMap()});
 $('#npcForm').addEventListener('click',e=>{const n=selNpc,b=e.target.closest('button');if(!n||!b)return;const d=b.dataset;
   if(b.id==='nBimgBtn'){$('#nBimgFile').click();return}
@@ -4013,7 +4029,11 @@ function search(){const S=G.S,M=RM(),m=M.map,[dx,dy]=DIRS[S.dir];
     const sp=(M.evspots||[]).find(p=>p.x===x&&p.y===y),ev=sp&&(P.events||[]).find(e=>e.id===sp.ev&&e.trigger==='search');
     if(d&&d.search&&d.search.need&&!hasItem(d.search.need)){say([{text:d.search.lock||J('カギがかかっている。','열쇠가 잠겨 있다.'),se:'buzzer'}],backToField);return}
     const useKey=()=>{if(d&&d.search&&d.search.need&&d.search.use)take(d.search.need,1)};
-    if(ev&&!(ev.once&&S.done.includes(ev.id))&&condOK(ev.cond)){if(d&&d.search){useKey();const i=y*m.w+x;setCell(i,d.search.to);if(+d.base===13){const c=cntOf();c.chests=(+c.chests||0)+1}sfx('gate')}runEvent(ev);return}
+    const gt=G.npcs.find(n=>isGate(n)&&!gateOpen(n)&&npcCovers(n,x,y)),gk=gt&&gt.gate||{};
+    if(gt&&gk.need&&!hasItem(gk.need)){say([{text:gk.lock||J('カギがかかっている。','열쇠가 잠겨 있다.'),se:'buzzer'}],backToField);return}
+    const openGate=()=>{if(gk.need&&gk.use)take(gk.need,1);(S.gates=S.gates||[]).push(gt.id);sfx(gt.roarSe||'door')};
+    if(ev&&!(ev.once&&S.done.includes(ev.id))&&condOK(ev.cond)){if(gt)openGate();if(d&&d.search){useKey();const i=y*m.w+x;setCell(i,d.search.to);if(+d.base===13){const c=cntOf();c.chests=(+c.chests||0)+1}sfx('gate')}runEvent(ev);return}
+    if(gt){openGate();if(gk.msg)say([gk.msg],backToField);else{closeAll();backToField()}return}
     if(d&&d.search){useKey();const i=y*m.w+x;setCell(i,d.search.to);if(+d.base===13){const c=cntOf();c.chests=(+c.chests||0)+1}say([{text:d.search.msg,se:'gate'},...(d.search.get?[{kind:'give',key:d.search.get,n:+d.search.n||1}]:[]),...checkTitles([])],backToField);return}}
   say([J('足元を調べてみた……\n何も見つからない。','발밑을 조사해 보았다……\n아무것도 찾지 못했다.')],backToField)}
 // 店：あいさつ → 買う／売る／やめる。売値は n.sellRate％（標準50）。noSell＝自販機、noBuy＝買取屋
