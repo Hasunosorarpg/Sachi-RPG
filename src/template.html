@@ -3525,7 +3525,7 @@ function applyGrowth(){const S=G.S;if(!G.t||!S)return;const ct=S.cellT||{},pre=S
   for(const k in ct)if(k.startsWith(pre)){const r=k.slice(pre.length);if(r[0]==='o'){const i=+r.slice(1);if(G.o&&i>=0&&i<G.o.length)G.o[i]=growStep(+ct[k].t,+ct[k].d||0);continue}const i=+r;if(i>=0&&i<G.t.length)G.t[i]=growStep(+ct[k].t,+ct[k].d||0)}
   if(has.size)for(let i=0;i<G.t.length;i++)if(has.has(G.t[i])&&!ct[pre+i])G.t[i]=growStep(G.t[i],0);applyTowns();applyCondTiles()}
 function setCell(i,t){const S=G.S;S.cellT=S.cellT||{};if(G.o&&G.o[i]>=0){S.cellT[S.map+':o'+i]={t:+t,d:+S.dayN||0};G.o[i]=+t;return}S.cellT[S.map+':'+i]={t:+t,d:+S.dayN||0};G.t[i]=+t}
-function addDay(n=1){const S=G.S;S.dayN=(+S.dayN||0)+n;applyGrowth();varTick('day',n)}
+function addDay(n=1,quiet){const S=G.S;S.dayN=(+S.dayN||0)+n;applyGrowth();varTick('day',n);/* 試作版441：日ごとの変数で出てくる／消えるNPCを、その日のうちに反映 */if(!quiet)refreshNpcs()}
 // 編集内容をテストプレイに反映（開けた門・倒したNPCは覚えたまま）
 function sync(){if(G.ver===editVer)return;G.ver=editVer;if(G.active&&!G.E&&G.S)setTimeout(()=>{if(G.S&&!G.E)playBgm(sceneBgm())},0);const S=G.S;if(!mapById(S.map)){S.map=P.start.map;S.x=P.start.x;S.y=P.start.y}const M=RM(),m=M.map;
   // 開けた門は「マップid:マス番号」で覚える（古い記録の数字は最初のマップ）
@@ -4850,7 +4850,7 @@ function daysFields(a,p){return`<div class="row" style="gap:6px;flex-wrap:wrap">
   <label>そのあとの時間帯<select ${a('tod')}><option value="">変えない</option>${TODS.map(([k,t])=>`<option value="${k}"${p.tod===k?' selected':''}>${t}</option>`).join('')}</select></label>${dayOn()?'':'<p class="note" style="margin:0">時間帯は「全般」で昼と夜の巡りをオンにすると変わります。</p>'}
   <label class="chk"><input type="checkbox" ${a('fade')}${p.fade?' checked':''}>暗転して進める</label><label class="chk"><input type="checkbox" ${a('heal')}${p.heal?' checked':''}>宿と同じように休む（HP・MPと、宿で治る状態異常が治る）</label>
   <p class="note" style="margin:0">日ごとに増減する変数や作物も、その日数だけ進みます。「どこでも」のイベントの条件が途中でそろっても止まらず、このイベントが終わってから起きます。</p>`}
-function passDays(p){const S=G.S,n=Math.max(0,Math.min(999,p.n==null?1:Math.floor(+p.n)||0));let left=0;const one=()=>addDay(1);
+function passDays(p){const S=G.S,n=Math.max(0,Math.min(999,p.n==null?1:Math.floor(+p.n)||0));let left=0;const one=()=>addDay(1,true);
   if(p.unit==='y'){left=n*calMonths().reduce((a,x)=>a+x[1],0)}else if(p.unit==='m'){const M=calMonths();let i=M.findIndex(x=>x[0]===calDate().m);if(i<0)i=0;for(let k=0;k<n;k++)left+=M[(i+k)%M.length][1]}else left=n;
   left=Math.min(left,40000);for(let k=0;k<left;k++)one();
   if(p.tod&&dayOn()&&TOD_START[p.tod]!=null){S.tod=Math.round(TOD_START[p.tod]*dayLen());G.tintFade=null}
