@@ -99,7 +99,7 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
   <div class="mapgrid">
     <div class="tools win">
       <div class="fsec" data-fold="map"><h2 class="fh" role="button" tabindex="0" aria-expanded="true">マップ</h2>
-        <div class="row fkeep" style="margin-top:8px"><select id="mapSel" aria-label="編集するマップ" style="flex:1;min-width:8em"></select><button id="mapAdd">マップを追加</button></div>
+        <div class="row fkeep" style="margin-top:8px"><select id="mapSel" aria-label="編集するマップ" style="flex:1;min-width:8em"></select><button id="mapAdd">マップを追加</button><button id="mapDup">複製</button></div>
         <div class="row" style="margin-top:6px"><label style="flex:1;display:grid;gap:2px;font-size:14px;color:var(--dim)">マップの名前<input id="mapName"></label><button id="mapDel" style="align-self:end">このマップを消す</button></div>
         <details id="imgMap" style="margin-top:6px"><summary>画像からマップを作る</summary><div style="display:grid;gap:6px;margin-top:6px">
           <p class="note" style="margin:0">地図の画像を読み込むと、色ごとにタイルを割り当てて新しいマップを作ります（1ピクセル＝1マス）。色数が少ない、くっきりした画像ほどきれいにできます。</p>
@@ -1828,6 +1828,9 @@ $('#imMake').onclick=()=>{if(!IMG2.im)return;const w=Math.max(8,Math.min(1024,+$
   for(let i=0,p=0;i<w*h;i++,p+=4){let best=0,bd=1e9;for(let j=0;j<C.length;j++){const c=C[j].rgb,dd=(d[p]-c[0])**2+(d[p+1]-c[1])**2+(d[p+2]-c[2])**2;if(dd<bd){bd=dd;best=j}}t[i]=C[best].tile}
   const id='m'+Date.now().toString(36);P.maps.push({id,name:IMG2.name,map:{w,h,t,z:Array(w*h).fill(0),r:Array(w*h).fill(-1),o:Array(w*h).fill(-1)},npcs:[],evspots:[],warps:[]});save();setED(id);$('#imMsg').textContent=`「${IMG2.name}」（${w}×${h}）を作りました。`};
 $('#mapAdd').onclick=()=>{const w=20,h=15,id='m'+Date.now().toString(36);P.maps.push({id,name:'新しいマップ',map:{w,h,t:Array(w*h).fill(0),z:Array(w*h).fill(0),r:Array(w*h).fill(-1),o:Array(w*h).fill(-1)},npcs:[],evspots:[],warps:[]});save();setED(id)};
+/* 試作版442：マップを中身ごと複製（家の増築・町の発展の次の段階に）。自分のマップを指す移動・条件は、複製したほうを指すようにする */
+$('#mapDup').onclick=()=>{const o=edm(),id='m'+Date.now().toString(36),c=JSON.parse(JSON.stringify(o));const walk=v=>{if(Array.isArray(v)){if(typeof v[0]!=='number')v.forEach(walk)}else if(v&&typeof v==='object'){if(v.map===o.id)v.map=id;for(const k in v)if(v[k]&&typeof v[k]==='object')walk(v[k])}};
+  for(const k in c)if(k!=='map')walk(c[k]);c.id=id;c.name=o.name+'（複製）';c.npcs=c.npcs.map(n=>npcClone(n,n.x,n.y));P.maps.splice(P.maps.indexOf(o)+1,0,c);save();setED(id)};
 let mapDelArm=false;$('#mapDel').onclick=()=>{if(P.maps.length<2)return;if(!mapDelArm){mapDelArm=true;$('#mapDel').textContent='本当に消す？（もう一度押す）';setTimeout(()=>{mapDelArm=false;$('#mapDel').textContent='このマップを消す'},4000);return}
   mapDelArm=false;$('#mapDel').textContent='このマップを消す';const id=ED;P.maps=P.maps.filter(m=>m.id!==id);for(const m of P.maps)m.warps=m.warps.filter(w=>w.to.map!==id);
   if(P.start.map===id){const m=P.maps[0];P.start={map:m.id,x:0,y:0}}G.S=null;save();setED(P.start.map)};
