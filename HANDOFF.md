@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 453）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 454）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -407,3 +407,4 @@
 - v451: パラメーターの画面を3つの details.psec（list/pics/boards）に分けた。開閉は localStorage 'wuxia-maker-parfold'。パラメーターのカードも変数と同じ fold()（fdOpen 'v:'+id）。理由：別の表が一番下で毎回スクロールが必要だった。
 - v452: EV_ONLY に board・over を追加（NPCの会話で読み飛ばされていた）。**新しい命令を作ったら、execCmd に書くか EV_ONLY に入れるか、どちらかを必ずすること。** tools/check_cmds.py で漏れを調べられる。
 - v453: n.looks（条件で変わる見た目）。G.npcs を作るときは必ず npcEff(n) を通す（sync と refreshNpcs）。NLK＝入れ替える項目、NLX＝見た目が変わっている間は外す項目。_lk で今の見た目を覚え、変わったときだけ作り直す（場所・向きは引き継ぐ）。絵は書き出しの exportData にも足した（NPCに画像の項目を足したら必ずそこにも足す）。free() は重なった looks つきNPCを数えず、閉じ込めを防ぐ。varTick('step') で値が変わったら refreshNpcs。
+- v454: やり直しの持ち越しを根元から止めた。スクリプトのブロック内の setTimeout／setInterval／requestAnimationFrame は回（SESS）つきの版で、遊んでいる間（GON）に作った予約は gameReset() で回が変わると無効になる。newGame・loadGame・titleScreen の最初に gameReset()。**新しく「始める・読み込む」道を作ったら必ず gameReset を通すこと。G に一時的な項目を足したら gameReset にも足すこと。** 保存など必ず動くべきものは window.setTimeout。テストの設定の描き直しは tDraw（指を離してから）。

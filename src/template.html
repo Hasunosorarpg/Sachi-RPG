@@ -650,6 +650,14 @@ td input[type=color]{min-width:48px;padding:2px}
 {
 // 書き出したゲーム（遊ぶ専用）なら GAME_DATA にゲームの中身が入っている。エディタのときは、書き出し用に今のページの元の形を覚えておく
 const PLAYER=!!window.GAME_DATA,PRISTINE=PLAYER?'':'<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+/* 試作版454：やり直し（はじめから・つづきから・場面・ここからテスト・タイトルへ）のとき、前の回の「あとで続きをする」予約を全部無効にする。
+   このブロックの中の setTimeout／setInterval／requestAnimationFrame は下の版になる。遊んでいる間（GON）に作った予約は、作ったときの回（SESS）を覚え、回が変わっていたら何もしない。
+   編集の保存など、回と関係なく必ず動いてほしいものは window.setTimeout を使うこと */
+let SESS=0,GON=false;
+const gRun=(k,f,a)=>{if(k!==SESS)return;const g=GON;GON=true;try{f(...a)}finally{GON=g}},
+  setTimeout=(f,ms,...a)=>{if(!GON||typeof f!=='function')return window.setTimeout(f,ms,...a);const k=SESS;return window.setTimeout(()=>gRun(k,f,a),ms)},
+  setInterval=(f,ms,...a)=>{if(!GON||typeof f!=='function')return window.setInterval(f,ms,...a);const k=SESS,id=window.setInterval(()=>{if(k!==SESS){clearInterval(id);return}gRun(k,f,a)},ms);return id},
+  requestAnimationFrame=f=>{if(!GON)return window.requestAnimationFrame(f);const k=SESS;return window.requestAnimationFrame(t=>gRun(k,f,[t]))};
 const T=64,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const BUILTIN_ASSETS={'builtin:bandit':'__ENEMY_BANDIT__','builtin:sachi_full':'__SACHI_FULL__','builtin:sachi_poison':'__SACHI_POISON__'};
@@ -675,7 +683,7 @@ function putAsset(url){const id='as'+Date.now().toString(36)+Math.random().toStr
 // 試作版360：まだどこかで使っている絵は消さない（コピーしたNPCが同じ絵を共有していて、1体の「絵を外す」で全部の絵が消えていた）。
 // 呼んだ側が参照を外すのを待ってから（setTimeout）、データの中に同じ id が残っていないか確かめる
 function assetInUse(id){try{return JSON.stringify(P,(k,v)=>k==='assets'?undefined:v).includes('"'+id+'"')}catch(e){return true}}
-function dropAsset(id){if(!id||(!ASSETS[id]&&!LAZY.has(id)))return;setTimeout(()=>{if(assetInUse(id))return;dropAssetNow(id)},0)}
+function dropAsset(id){if(!id||(!ASSETS[id]&&!LAZY.has(id)))return;window.setTimeout(()=>{if(assetInUse(id))return;dropAssetNow(id)},0)}
 function dropAssetNow(id){if(!id||(!ASSETS[id]&&!LAZY.has(id)))return;delete ASSETS[id];LAZY.delete(id);if(IDB)idbReq('readwrite',s=>s.delete(id));else if(P.assets)delete P.assets[id]}
 const asset=ref=>!ref?null:BUILTIN_ASSETS[ref]||ASSETS[ref]||null;
 // 旧形式（画像を直接持つ）を画像置き場に移す
@@ -1302,7 +1310,7 @@ function fillBgmAlt(){const el=$('#mapBgmAlt');if(!el)return;const m=edm(),L=m.b
   el.innerHTML=L.map((x,i)=>`<div style="display:grid;gap:4px;border-left:3px solid var(--edge);padding-left:6px"><span class="note" style="margin:0">${i+1}. この条件のときは別の曲${L.length>1?'（上が優先）':''}</span>${ordHTML('ba',m.id,i,L.length,'')}<select data-ba="${i}|cond">${condOpts(condVal(x.cond))}</select>${needN(x.cond)?`<label class="chk">値<input type="number" data-ba="${i}|n" value="${+x.cond.n||0}" style="width:6em"></label>`:''}<div class="row" style="gap:4px;flex-wrap:nowrap"><select data-ba="${i}|bgm" style="flex:1;min-width:0">${bo(x.bgm||'')}</select><button type="button" data-badel="${i}" aria-label="外す" style="min-height:36px">×</button></div></div>`).join('')+`<button type="button" data-baadd="1">＋ 条件で曲を変える（例：村を救ったら明るい曲）</button>`;
   for(const s2 of el.querySelectorAll('select[data-ba$="|cond"]')){const i=+s2.dataset.ba.split('|')[0];s2.value=condVal(L[i].cond)}}
 let saveT,saveWarn=false;
-let editVer=0;const save=()=>{editVer++;if(PLAYER)return;clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,packJSON(P))}catch(e){if(!saveWarn){saveWarn=true;$('#loadMsg').textContent='ブラウザの保存領域がいっぱいです。画像を減らすか、データをコピーして保管してください。'}}
+let editVer=0;const save=()=>{editVer++;if(PLAYER)return;clearTimeout(saveT);saveT=window.setTimeout(()=>{try{localStorage.setItem(KEY,packJSON(P))}catch(e){if(!saveWarn){saveWarn=true;$('#loadMsg').textContent='ブラウザの保存領域がいっぱいです。画像を減らすか、データをコピーして保管してください。'}}
 },300)};
 
 // ---- タブ
@@ -1324,7 +1332,7 @@ if(!PLAYER){renderDevlog();renderManual();const cur=(DEVLOG.log||[])[0];if(cur){
   $('#dlNewOk').onclick=()=>{$('#dlNew').hidden=true};$('#dlNewAll').onclick=()=>{$('#dlNew').hidden=true;$('[data-tab="devlog"]').click()}}
 $$('[data-tab]').forEach(b=>b.onclick=()=>{TU=null;$$('[data-tab]').forEach(x=>x.classList.toggle('on',x===b));
   $$('.pane').forEach(p=>p.hidden=p.id!==b.dataset.tab);
-  if(b.dataset.tab==='play'){enterPlay();setTimeout(()=>{try{const w=$('#screen').clientWidth;if(w)localStorage.setItem('rpgmaker-scrw',w)}catch(e){}},50)}else{if(G.innEnd)G.innEnd();G.active=false;BGM_EL.pause();midiStop();BGM_NOW=''}
+  if(b.dataset.tab==='play'){enterPlay();setTimeout(()=>{try{const w=$('#screen').clientWidth;if(w)localStorage.setItem('rpgmaker-scrw',w)}catch(e){}},50)}else{if(G.innEnd)G.innEnd();G.active=false;GON=false;BGM_EL.pause();midiStop();BGM_NOW=''}
   if(b.dataset.tab==='data')renderDB();if(b.dataset.tab==='map')drawMap()});
 
 // ---- マップエディタ
@@ -3421,7 +3429,13 @@ const TKEY='wuxia-maker-test';let TEST={};try{TEST=PLAYER?{}:JSON.parse(localSto
 const saveTest=()=>{try{localStorage.setItem(TKEY,JSON.stringify(TEST))}catch(e){}};
 const godOn=()=>!PLAYER&&!!TEST.god;
 function startTestAt(map,x,y){G.S=null;G.E=null;newGame();G.S.map=map;G.S.x=x;G.S.y=y;G.ver=-1;$('[data-tab=play]').click();scrollTo(0,$('#screen').getBoundingClientRect().top+scrollY-8)}
-function newGame(){const p=P.player;
+/* 試作版454：前の回を片付ける。新しく始める・読み込む・タイトルへ戻る、の最初に必ず呼ぶ */
+function gameReset(){/* 眠っている途中なら、押して起きる受け付けも外す */if(G.innEnd)try{G.innEnd()}catch(e){}SESS++;try{restoreHero()}catch(e){}
+  Object.assign(G,{inEv:false,E:null,EN:null,ENX:null,bnpc:null,bcb:null,bq:[],ci:0,bfirst:null,btest:null,useAfter:null,sleepUA:null,innEnd:null,stRoll:null,enterQ:null,talkN:null,spkN:null,tintFade:null,bgmOverride:null,script:null,emo:[],mealMsg:null,evEndCmd:null,held:-1,stepFrom:null,camArr:true});camReset(true);
+  clearInterval(fxTimer);fadeReset();cutTok++;stillTok++;bcTok++;const q=(x,f)=>{const e=$(x);if(e)f(e)};
+  q('#screen',e=>e.classList.remove('battle','shopv','nomsg','stor','vn','bshake','bigshake'));q('#shopbg',e=>e.style.background='');q('#dark',e=>{e.classList.remove('on');e.style.cssText=''});for(const x of ['#evcut','#evimg','#bcut','#readw','#mapView'])q(x,e=>e.hidden=true);q('#evbg',e=>{e.classList.remove('black');e.hidden=true});for(const x of ['#goScr','#nameIn'])q(x,e=>e.remove());
+  ui.stack=[];if(G.raf){cancelAnimationFrame(G.raf);G.raf=null}if(G.active)G.raf=requestAnimationFrame(loop)}
+function newGame(){gameReset();const p=P.player;
   G.S={name:p.name||'主人公',map:P.start.map,x:P.start.x,y:P.start.y,dir:0,mv:null,anim:0,lv:1,exp:0,gold:+p.gold||0,opened:[],defeated:[],done:[],st:[],flags:[],skills:(p.skills||[]).slice(),str:+p.str,vit:+p.vit,spd:+p.spd,mag:+p.mag||0,maxhp:+p.hp,maxmp:+p.mp,hp:+p.hp,mp:+p.mp,weapon:+p.weapon,owned:+p.weapon>0?[+p.weapon]:[],armor:+p.armor||0,ownedA:+p.armor>0?[+p.armor]:[],acc:+p.acc||0,ownedC:+p.acc>0?[+p.acc]:[],outfit:0,ownedO:[],bag:{},store:{bag:{},gear:[]}};
   G.S.fame=+((P.fame||{}).start)||0;G.S.vars={};G.S.cnt={};G.S.titles=[];G.S.title='';
   for(const [i,n] of initItems())if(P.items[+i]&&+n>0)G.S.bag['i'+(+i)]=Math.min(99,(G.S.bag['i'+(+i)]||0)+(+n));
@@ -3645,7 +3659,7 @@ function sync(){if(G.ver===editVer)return;G.ver=editVer;if(G.active&&!G.E&&G.S)s
    ・場面＝G.S をまるごと localStorage（TSC_KEY）に名前つきで残す。作品のデータ（P）には何も入れない */
 const TSC_KEY='rpgmaker-scenes';
 function tScenes(){try{const a=JSON.parse(localStorage.getItem(TSC_KEY));return Array.isArray(a)?a:[]}catch(e){return[]}}
-function tToast(t){let el=$('#tstToast');if(!el){el=document.createElement('div');el.id='tstToast';el.setAttribute('role','status');el.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c1850;color:#fff;border:2px solid #6d63ff;border-radius:6px;padding:8px 14px;z-index:9998;font-size:15px;pointer-events:none;max-width:88vw';document.body.appendChild(el)}el.textContent=t;el.hidden=false;clearTimeout(tToast.t);tToast.t=setTimeout(()=>el.hidden=true,2200)}
+function tToast(t){let el=$('#tstToast');if(!el){el=document.createElement('div');el.id='tstToast';el.setAttribute('role','status');el.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c1850;color:#fff;border:2px solid #6d63ff;border-radius:6px;padding:8px 14px;z-index:9998;font-size:15px;pointer-events:none;max-width:88vw';document.body.appendChild(el)}el.textContent=t;el.hidden=false;clearTimeout(tToast.t);tToast.t=window.setTimeout(()=>el.hidden=true,2200)}
 // 自動で数える変数の置き場所 [入れ物, 鍵, 倍率]。計算で決まるもの（日記の数・依頼の数・調合レベル）は null
 function tAuto(v){const c=cntOf(),k=v.auto,t=String(v.target);if(k==='days')return[G.S,'dayN',1];if(k==='time')return[c,'time',60];if(['killAll','inn','steps','battles','flees','chests','buyAll','sellAll','crafts','craftsOk'].includes(k))return[c,k,1];if(k==='kill')return[c.kill,t,1];if(k==='talk')return[c.talk,t,1];if(k==='shopBuy')return[c.shopB,t,1];if(k==='shopSell')return[c.shopS,t,1];if(k==='craftItem')return[c.craftOk=c.craftOk||{},t,1];return null}
 function tSetLv(m,base,lv){const need=list(P.growth.exp);lv=Math.max(1,Math.min(need.length+1,Math.floor(+lv)||1));if(lv===m.lv)return;
@@ -3726,11 +3740,14 @@ function renderTest(){const el=$('#testBox');if(!el||PLAYER)return;const L=tLive
    ${(P.skills||[]).length?sec('skill','主人公の特技',L?`${(S.skills||[]).length}個`:TEST.allSkills?'全部':cnt(['skill']),`${L?'<div class="row"><button type="button" data-tact="allskills">全部覚える</button></div>':`<label class="tchk"><input type="checkbox" data-tst="allSkills"${tVal(!!TEST.allSkills)}><span>全部覚えている</span></label>`}${lst('skill',P.skills.length,`<div class="tgrid">${P.skills.map((x,i)=>chk('skill',String(i),x.name)).join('')}</div>`)}`):''}`;
   for(const q in TQ)tFilter(q);tSig=tSigNow()}
 function tFilter(id){const box=$(`#testBox [data-tl="${id}"]`),q=(TQ[id]||'').trim();if(box)box.querySelectorAll('[data-tn]').forEach(d=>{d.hidden=!!q&&!d.dataset.tn.includes(q)})}
+/* 試作版454：数を書き換えてそのままボタンを押すと、先に描き直しが走ってボタンが消え、押したことにならなかった。指を離してから描き直す */
+let tPtr=false,tWait=false;addEventListener('pointerdown',()=>{tPtr=true},true);for(const ev of ['pointerup','pointercancel'])addEventListener(ev,()=>{window.setTimeout(()=>{tPtr=false;if(tWait){tWait=false;renderTest()}},60)},true);
+const tDraw=()=>{if(tPtr)tWait=true;else renderTest()};
 let tSig='';
 function tSigNow(){const S=heroS();if(!S)return'-';return JSON.stringify([TEST.ui,S.map,S.lv,S.gold,S.fame,S.flags,S.vars,S.dayN,dayOn()?curTod():'',S.order,(S.done||[]).length,S.bag,S.names,S.townSt,S.skills,S.weapon,S.armor,S.acc,S.outfit,S.owned,S.ownedA,S.ownedC,S.ownedO])}
 // 遊んでいる間に変わった値を、開いている設定に映す（書き込み中・選んでいる途中は触らない）
 if(!PLAYER)setInterval(()=>{const p=$('#testPanel');if(!p||!p.open||!p.offsetParent||!G.S||!tLive())return;const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#testBox')&&/INPUT|SELECT/.test(ae.tagName)&&ae.type!=='checkbox')return;if(!$('#tilePick').hidden||!$('#cellPick').hidden||G.S.__view)return;if(tSig!==tSigNow())renderTest()},1000);
-function tSet(k,sub,v){if(tLive()){if(!tReady()){tToast('会話や戦闘が終わってから変えてください');renderTest();return}const m=tW(k,sub,v);if(m)tToast(m);tAfter()}else tS(k,sub,v);renderTest()}
+function tSet(k,sub,v){if(tLive()){if(!tReady()){tToast('会話や戦闘が終わってから変えてください');renderTest();return}const m=tW(k,sub,v);if(m)tToast(m);tAfter()}else tS(k,sub,v);tDraw()}
 function tPlayFrom(){G.ver=-1;enterPlay();scrollTo(0,$('#screen').getBoundingClientRect().top+scrollY-8)}
 function tSceneNow(n){const S=G.S,c=(P.day||{}).calon?calStr()+'　':'';return{n,i:`${c}${(mapById(S.map)||{}).name||''}　レベル${S.lv}`,S:JSON.parse(JSON.stringify(S))}}
 function tSceneSave(a){try{localStorage.setItem(TSC_KEY,JSON.stringify(a));return true}catch(e){tToast('保存場所がいっぱいで残せませんでした。古い場面を消してください');return false}}
@@ -3763,7 +3780,7 @@ B.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;c
   if(act==='allskills')S.skills=P.skills.map((_,i)=>i);
   if(act==='allitems'){P.items.forEach((it,i)=>{S.bag['i'+i]=Math.max(S.bag['i'+i]||0,9)});for(const g of Object.values(GEAR))S[g.own]=P[g.list].map((_,i)=>i).filter(i=>i>0)}
   tAfter();renderTest()})}
-function enterPlay(){renderTest();G.active=true;if(!G.S){if($('#title').hidden)titleScreen();else playBgm((P.bgm||{}).title||'')}else{sync();if(!G.E)playBgm(sceneBgm())}hud();if(!G.raf)G.raf=requestAnimationFrame(loop)}
+function enterPlay(){renderTest();G.active=true;GON=true;if(!G.S){if($('#title').hidden)titleScreen();else playBgm((P.bgm||{}).title||'')}else{sync();if(!G.E)playBgm(sceneBgm())}hud();if(!G.raf)G.raf=requestAnimationFrame(loop)}
 const W=()=>P.weapons[G.S.weapon]||{name:J('素手','맨손'),pow:0},AR=()=>(P.armors||[])[G.S.armor]||{name:J('なし','없음'),def:0},AC=()=>(P.accs||[])[G.S.acc]||{name:J('なし','없음'),mag:0},OU=()=>(!G.S.__view&&(P.outfits||[])[+G.S.outfit])||{name:J('なし','없음'),def:0},magT=()=>Math.floor(((+G.S.mag||0)+(+AC().mag||0)+plusBonus('c'))*statMul()*bbMul('mag')),
   // 特技の威力：基本＋乱数＋魔力×倍率（回復は1/4）。合う種類が決まっていて、装備中の武器の種類が違えば半分
   skillPow=s=>{const S=G.S;let v=+s.base+r(+s.rnd)+Math.floor(magT()*(+s.mag||0)*(+s.heal?0.25:1))+Math.floor(atk()*(+s.atkr||0));const c=s.cats||[];if(c.length&&!c.includes(W().cat||(G.S.weapon?'':(P.wcats||[])[0])))v>>=1;return Math.max(0,v)},atk=()=>Math.floor((G.S.str+(+W().pow||0)+plusBonus('w'))*statMul()*bbMul('str')*(dying()?1+fxSum('desperate')/100:1)),def=()=>Math.floor((G.S.vit+(+AR().def||0)+(+G.S.outfit&&!G.S.__view?+OU().def||0:0)+plusBonus('a'))*statMul()*bbMul('vit'));
@@ -4358,12 +4375,12 @@ const two=n=>String(n).padStart(2,'0');
 function slotLabel(i,s){if(!s)return J(`${i+1}　（空き）`,`${i+1}　(비어 있음)`);const d=new Date(s.time);return`${i+1}　Lv${s.lv} ${s.name}　${d.getMonth()+1}/${d.getDate()} ${two(d.getHours())}:${two(d.getMinutes())}`}
 function writeSave(i){const S=G.S,a=loadSaves(),st=JSON.parse(JSON.stringify(S));st.mv=null;st.anim=0;
   a[i]={time:Date.now(),name:S.name,lv:S.lv,S:st};try{localStorage.setItem(SAVE_KEY,JSON.stringify(a));return true}catch(e){return false}}
-function loadGame(d){G.S=JSON.parse(JSON.stringify(d.S));G.S.mv=null;if(!mapById(G.S.map))G.S.map=P.maps[0].id;G.S.bag=G.S.bag||{};G.S.outfit=+G.S.outfit||0;G.S.ownedO=G.S.ownedO||[];G.S.done=G.S.done||[];G.S.st=G.S.st||[];G.S.flags=G.S.flags||[];if(!Array.isArray(G.S.skills))G.S.skills=P.skills.map((_,i)=>i);if(G.S.mag==null)G.S.mag=+P.player.mag||0;
+function loadGame(d){gameReset();G.S=JSON.parse(JSON.stringify(d.S));G.S.mv=null;if(!mapById(G.S.map))G.S.map=P.maps[0].id;G.S.bag=G.S.bag||{};G.S.outfit=+G.S.outfit||0;G.S.ownedO=G.S.ownedO||[];G.S.done=G.S.done||[];G.S.st=G.S.st||[];G.S.flags=G.S.flags||[];if(!Array.isArray(G.S.skills))G.S.skills=P.skills.map((_,i)=>i);if(G.S.mag==null)G.S.mag=+P.player.mag||0;
   for(const g of Object.values(GEAR)){if(!Array.isArray(G.S[g.own]))G.S[g.own]=[];if(G.S[g.eq]==null)G.S[g.eq]=0}
   const st=G.S.store=G.S.store||{bag:{},gear:[]};if(!Array.isArray(st.gear))st.gear=(st.weapons||[]).map(i=>'w'+i);delete st.weapons;
   G.E=null;G.ver=-1;sync();closeAll();hud()}
 // タイトル画面：はじめから／つづきから
-function titleScreen(){{const g=$('#goScr');if(g)g.remove();const ni=$('#nameIn');if(ni)ni.remove()}fadeReset();G.inEv=false;G.S=null;G.E=null;G.bnpc=null;G.bgmOverride=null;closeAll();G.mode='title';$('#hud').innerHTML='';playBgm((P.bgm||{}).title||'');
+function titleScreen(){gameReset();{const g=$('#goScr');if(g)g.remove();const ni=$('#nameIn');if(ni)ni.remove()}fadeReset();G.inEv=false;G.S=null;G.E=null;G.bnpc=null;G.bgmOverride=null;closeAll();G.mode='title';$('#hud').innerHTML='';playBgm((P.bgm||{}).title||'');
   const TS=P.titleScr||{},src=asset(TS.img),tt=$('#title');$('#ttName').textContent=P.title||'';$('#ttName').hidden=TS.show===false||!P.title;
   tt.style.background=src?`#000 url(${src}) center/cover no-repeat`:'';tt.classList.toggle('img',!!src);tt.classList.toggle('split',TS.layout==='split');
   tt.hidden=false;const el=$('#ttMenu');
