@@ -10,7 +10,7 @@
 
 ## 作者（ユーザー）とのやりとり
 - 日本語で、短く。スマホ（Android）から操作している。
-- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 456）。
+- 小さな一歩ずつ進め、1回の更新ごとに「試作版 N」を上げる（直前は 試作版 457）。
 - 機能を足したら必ず動かして確かめてから公開する。
 - 作者が決めること（見た目の大きな方針など）は、いくつか案を出して選んでもらう。
 
@@ -410,3 +410,4 @@
 - v454: やり直しの持ち越しを根元から止めた。スクリプトのブロック内の setTimeout／setInterval／requestAnimationFrame は回（SESS）つきの版で、遊んでいる間（GON）に作った予約は gameReset() で回が変わると無効になる。newGame・loadGame・titleScreen の最初に gameReset()。**新しく「始める・読み込む」道を作ったら必ず gameReset を通すこと。G に一時的な項目を足したら gameReset にも足すこと。** 保存など必ず動くべきものは window.setTimeout。テストの設定の描き直しは tDraw（指を離してから）。
 - v455: boards[].who＝{box,label}（表の一番上の名前の行。S.names[box] がある間だけ）。fillN＝fill＋残った {…} を「？？？」に。見出し・変数名・言葉に適用。
 - v456: 命令 stat を拡張。p.stat＝STX（その場で1回：xp/lvup/hp/hpp/mp/mpp）か FXT の鍵（装備の特殊効果と共通。p.s＝状態・属性）。p.dur＝perm/steps/days/off。効果は actor.buffs に {fx:[f],steps|days|perm,key} で入り、gearOn が拾う（bufOn で有効判定）。6能力の perm だけは基本値を直接変える（前と同じ）。日数は addDay→dayBuffs。レベルアップの処理は lvUps に共通化（戦闘の勝利と命令）。FXT に効果を足したら STG の組にも足すこと。
+- v457: 会話・命令1つずつの条件 p.ifc（branch の p.cond とは別の鍵）。ifOK で判定し、runEvent の next・会話のまとめ・say の3か所で飛ばす（命令の途中で状態が変わるので、必ずその順番が来た時に判定する）。編集は ifcHTML（evEntryHTML の最後）。開閉は IFO（WeakSet）。理由：仲間がいれば一言、を場面ごと作り直さずに（ユーザーの案）。
