@@ -396,4 +396,4 @@
 - v440: スチル st.rand=[{to,w}]・st.randW（自分の割合）。altSt は 条件→ランダム（決まった絵の rand）→衣装 の順。くじの結果は G.stRoll に覚え、backToField（useAfter が残っていないとき）で消す＝同じ場面で絵が変わらない。battleCut は altSt(id,true) で毎回引く。条件の一覧に「確率」を足さなかった理由：上から順の判定だと3枚を等分するのに 33/50/100 と書く必要があって分かりにくく、NPCの出てくる条件などでは毎回変わってちらつくため。
 - v441: addDay の最後で refreshNpcs（宿は addDay より前に refreshNpcs していたので、日の変数によるNPCの出入りが1泊遅れていた）。passDays は quiet で回して最後に1回だけ。
 - v442: マップの複製（#mapDup）。edm() を丸ごと写し、NPCは npcClone で新しいid、中の {map:元id}（出入口・会話の移動・条件）は複製先に付け替える。乗り物・開始位置は写さない。家の増築は P.towns の段階＋出入口 w.town で行う（理由：大工事は条件タイルより入口の行き先を変えるほうが楽、というユーザーの考え）。
-- v443: 宿・診療所・町の発展・起きる時間の案内を pageHTML 直書きから noteShow に（sysWho の名前と顔が出なかった）。spkWrap は {text,se} の形にも対応。sayEnd＝選択肢の窓を片付けてから say（断ったあと #sub が残っていた）。新しく「案内＋選択肢」を作るときは noteShow と sayEnd を使うこと。
+- v443: 宿・診療所・町の発展・起きる時間の案内を pageHTML 直書きから noteShow に（sysWho の名前と顔が出なかった）。spkWrap は {text,se} の形にも対応。sayEnd＝選択肢の窓を片付けてから say（断ったあと #sub が残っていた）。新しく「案内＋選択肢」を作るときは noteShow と sayEnd を使うこと。 fitList／fitSub0 は名前の枠の高さも見て、入りきらなければHPの窓の右隣に出す（3択の「いいえ」が隠れていた）。

@@ -3714,7 +3714,7 @@ function msgBody(p,f){const q=nameSplit(p),h=pageHTML(q.p);return{h:(f?`<div cla
 // 試作版239：入りきらないときは、まず行間と余白を詰める（.tight）→それでも無理なら上を空けて、最後にスクロール
 function fitSub(){fitSub0();if(typeof subMO!=='undefined')subMO.takeRecords()}
 function fitSub0(){const sb=$('#sub'),nb=$('#msgName'),hd=$('#hud');if(!sb)return;sb.style.top='';sb.style.maxHeight='';sb.classList.remove('tight');if($('#screen').classList.contains('shopv'))return;if(!nb||nb.hidden||sb.hidden||sb.classList.contains('bt'))return;
-  const nt=nb.offsetTop;if(sb.offsetTop+sb.offsetHeight<=nt-2)return;sb.classList.add('tight');if(sb.offsetTop+sb.offsetHeight<=nt-2)return;const top0=hd&&!hd.hidden&&hd.offsetLeft<sb.offsetLeft+sb.offsetWidth?hd.offsetTop+hd.offsetHeight+4:4;
+  const nt=nb.offsetTop;if(sb.offsetTop+sb.offsetHeight<=nt-2)return;sb.classList.add('tight');if(sb.offsetTop+sb.offsetHeight<=nt-2)return;const top0=hd&&!hd.hidden&&hd.offsetLeft<sb.offsetLeft+sb.offsetWidth&&hd.offsetLeft+hd.offsetWidth>sb.offsetLeft?hd.offsetTop+hd.offsetHeight+4:4;
   let t=Math.max(top0,nt-4-sb.offsetHeight);sb.style.top=t+'px';
   // 試作版339：入りきらないとき、一覧なら行を減らしてスクロールにする（窓だけ縮めると中身が枠の外にはみ出していた）
   if(t+sb.offsetHeight>nt-2){const L=sb.querySelector('.lst'),o=L&&L.querySelector('.opt');
@@ -3922,7 +3922,7 @@ function fitList(el){const L=el.querySelector('.lst');if(!L)return;
   if(el.id==='sub'&&$('#screen').classList.contains('shopv')){el.style.top='';el.style.left='';el.style.fontSize='';el.style.maxWidth='';el.style.maxHeight='';L.style.maxHeight='';
     if(el.classList.contains('shl')){const av=el.clientHeight-(el.offsetHeight-L.offsetHeight)-(L.offsetTop-el.offsetTop)+0;const rows=Math.max(2,Math.floor((el.clientHeight-parseFloat(getComputedStyle(el).paddingTop)-parseFloat(getComputedStyle(el).paddingBottom))/rh));L.style.maxHeight=rows*rh+'px'}}
   else if(el.id==='sub'){const m=$('#msg'),scr=$('#screen'),W=scr.clientWidth,H=scr.clientHeight,gap=H*.02,h=$('#hud'),hv=!!h.innerHTML.trim()&&!h.hidden,n=L.querySelectorAll('.opt').length;
-    let bottom=m.hidden?H*.97:m.offsetTop-gap;
+    let bottom=m.hidden?H*.97:m.offsetTop-gap;/* 試作版443：名前の枠が出ているときは、その上まで */{const nb=$('#msgName');if(!m.hidden&&nb&&!nb.hidden&&nb.offsetTop<m.offsetTop)bottom=nb.offsetTop-4}
     // 置いてみて、横にはみ出すなら文字を縮め、何行入るかを返す
     const place=(top,left)=>{el.style.top=top+'px';el.style.left=left==null?'':left+'px';L.style.maxHeight='';el.style.fontSize='';if(!el.classList.contains('bt'))el.style.maxWidth='';
       let fs=parseFloat(getComputedStyle(el).fontSize),k=0;while(el.offsetLeft+el.offsetWidth>W*.98&&fs>8&&k++<30){fs-=.5;el.style.fontSize=fs+'px'}
