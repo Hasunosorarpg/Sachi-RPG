@@ -3860,7 +3860,7 @@ function faceFor(p){if(!p||typeof p==='string'||(!$('#evbg').hidden&&!$('#evimg'
   {const nm=fill(raw);if(nm===fill('{名前}')){const f=lookOf('hero','face',null);if(f!=null)return f===''?null:faceSrc(f);return faceSrc(nm)||faceSrc(P.player.face)}
    const d=(P.allies||[]).find(x=>x.name===nm);if(d){const f=lookOf(d.id,'face',null);if(f!=null)return f===''?null:faceSrc(f)}}return faceSrc(fill(raw))}
 const hasText=p=>typeof p==='string'?!!p.trim():!!(p&&String(p.text||'').trim());
-const EV_ONLY=['choice','branch','end','move','cam','emo','fx','cutin','battle'];
+/* runEvent だけが実行できる命令。execCmd に無いものは必ずここに入れる（無いとNPCの会話で読み飛ばされる。試作版452：board・over の漏れを直した） */const EV_ONLY=['choice','branch','end','move','cam','emo','fx','cutin','battle','board','over'];
 // 試作版253：特技の「名前！＋セリフ」（skHead）の後ろに印 HEADM を付けておき、カットインのあるページは2つに分ける：
 //  ①カットイン＋名前・セリフ（キーを待つ）→ ②カットインを消して、当たるエフェクト・効果音＋ダメージの文。カットインが無ければ印を消すだけ
 const HEADM='\u2063';
