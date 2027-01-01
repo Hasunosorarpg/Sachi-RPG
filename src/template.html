@@ -2962,10 +2962,14 @@ function calShow(on){const b=$('#calBox');if(!b)return;if(!on||!(P.day||{}).calo
 /* 試作版427：時間帯の小さな絵（朝＝昇る日、昼＝日、夕方＝沈む日、夜＝月と星） */function todIcon(k){const ray=(cx,cy,r1,r2,c,from,to)=>{let o='';for(let a=from;a<=to;a+=45){const t=a*Math.PI/180;o+=`<line x1="${(cx+Math.cos(t)*r1).toFixed(1)}" y1="${(cy-Math.sin(t)*r1).toFixed(1)}" x2="${(cx+Math.cos(t)*r2).toFixed(1)}" y2="${(cy-Math.sin(t)*r2).toFixed(1)}" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>`}return o};
   const b=k==='morning'?`<path d="M5 14a7 7 0 0 1 14 0z" fill="#ffd257"/>${ray(12,14,9,11.5,'#ffd257',0,180)}<line x1="2" y1="17" x2="22" y2="17" stroke="#9fd0ff" stroke-width="1.6" stroke-linecap="round"/>`:k==='day'?`<circle cx="12" cy="12" r="5" fill="#ffd257"/>${ray(12,12,7.5,10.5,'#ffd257',0,315)}`:k==='evening'?`<path d="M6 15a6 6 0 0 1 12 0z" fill="#ff8a4a"/><line x1="2" y1="15.5" x2="22" y2="15.5" stroke="#ff8a4a" stroke-width="1.6" stroke-linecap="round"/><line x1="5" y1="18.5" x2="19" y2="18.5" stroke="#c86a8a" stroke-width="1.4" stroke-linecap="round"/><line x1="8" y1="21" x2="16" y2="21" stroke="#8a6ad0" stroke-width="1.2" stroke-linecap="round"/>`:`<path d="M15 3.5a8.5 8.5 0 1 0 5.5 14A7 7 0 0 1 15 3.5z" fill="#f3e9a8"/><path d="M19 4.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z" fill="#fff"/>`;
   return`<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" aria-hidden="true" style="vertical-align:-.2em;margin-right:.3em">${b}</svg>`}
+/* 試作版455：表の見出し・変数の名前・言葉の中の {名前の箱} を、付けた名前に替える。まだ付けていなければ「？？？」 */
+const fillN=t=>fill(String(t||'')).replace(/\{[^{}#]{1,24}\}/g,'？？？');
+/* 表の一番上に出す名前の行（b.who＝{box,label}）。まだ名付けていない間は出さない */
+const whoRow=b=>{const w=b&&b.who,v=w&&w.box&&((G.S.names||{})[w.box]);return v?[[esc(w.label||J('名前','이름')),String(v)]]:[]};
 function parRows(VL){return VL.filter(v=>!v.shc||condOK(v.shc)).flatMap(v=>{const x=varVal(v.id),m=+v.max||0,wd=parWord(v,x),un=esc(v.unit||''),vis=v.vis||'';
-  if(vis==='word')return wd?[[esc(v.name),''],['',{full:esc(wd)}]]:[[esc(v.name),'']];
+  if(vis==='word')return wd?[[esc(fillN(v.name)),''],['',{full:esc(fillN(wd))}]]:[[esc(fillN(v.name)),'']];
   const col=/^#[0-9a-f]{6}$/i.test(v.bcol||'')?v.bcol:'#8fd0ff',bar=`<span style="flex:1;max-width:${vis==='bar'?'8em':'5em'};height:.5em;background:#0006;border:1px solid #fff5;display:inline-block"><span style="display:block;height:100%;width:${m?Math.max(0,Math.min(100,x/m*100)):0}%;background:${col}"></span></span>`;
-  const R=[esc(v.name),m?{h:`<span style="display:inline-block;width:100%"><span style="display:flex;align-items:center;gap:.4em;width:100%;justify-content:flex-end">${vis==='bar'?'&#8203;':`${x}/${m}${un}`}${bar}</span></span>`}:vis==='bar'?'':String(x)+(v.unit||'')];/* 試作版400：言葉は行いっぱいの幅で、値の下に出す */return wd?[R,['',{full:esc(wd)}]]:[R]})}
+  const R=[esc(fillN(v.name)),m?{h:`<span style="display:inline-block;width:100%"><span style="display:flex;align-items:center;gap:.4em;width:100%;justify-content:flex-end">${vis==='bar'?'&#8203;':`${x}/${m}${un}`}${bar}</span></span>`}:vis==='bar'?'':String(x)+(v.unit||'')];/* 試作版400：言葉は行いっぱいの幅で、値の下に出す */return wd?[R,['',{full:esc(fillN(wd))}]]:[R]})}
 function parShown(){return (P.vars||[]).filter(v=>v.show)}
 function parVisible(){return parShown().filter(v=>!v.shc||(G.S&&condOK(v.shc)))}
 // 試作版396：3ページ目の絵の一覧 P.parPics＝[{img,conds:[条件]}]。上ほど優先。条件が全部そろった最初の絵を出す。どれも合わなければ P.parPicDef
@@ -2980,7 +2984,8 @@ function condText(c){if(!c)return'いつでも';const m=condOpts(condVal(c)).mat
 let bdOpen=new Set();
 function boardsHTML(){const B=P.boards||[];return`<p class="note" style="margin-top:0">状態の画面とは別に、イベントの命令「表を見せる」で見せる表です（例：執務室の机を調べると国の様子、子ども部屋で成長の記録）。中身は変数なので、パラメーターでない変数も並べられます。</p>
   <div style="display:grid;gap:8px">${B.map((b,i)=>`<details class="evc" data-bdi="${i}"${bdOpen.has(i)?' open':''} style="padding:6px"><summary style="cursor:pointer"><b>${esc(b.name||'（名前なし）')}</b> <small style="color:var(--dim)">${(b.vars||[]).length}個の変数</small></summary><div style="display:grid;gap:6px;margin-top:6px">
-    <label style="display:grid;gap:2px">表の名前（見出し）<input data-bdn="${i}" value="${esc(b.name||'')}"></label>
+    <label style="display:grid;gap:2px">表の名前（見出し）<input data-bdn="${i}" value="${esc(b.name||'')}"></label>${(NB=>{const w=b.who||{};return NB.length?`<select data-bdins="${i}" aria-label="見出しに名前を差し込む"><option value="">＋ 見出しに、付けた名前を差し込む…</option>${NB.map(x=>`<option value="${esc(x)}">{${esc(x)}}</option>`).join('')}</select>
+    <label style="display:grid;gap:2px">名前の行（表の一番上）<select data-bdw="${i}"><option value="">出さない</option>${NB.map(x=>`<option value="${esc(x)}"${w.box===x?' selected':''}>「${esc(x)}」で付けた名前</option>`).join('')}${w.box&&!NB.includes(w.box)?`<option value="${esc(w.box)}" selected>「${esc(w.box)}」（今は使われていません）</option>`:''}</select></label>${w.box?`<label class="row" style="gap:6px;align-items:center">左に出す言葉<input data-bdwl="${i}" value="${esc(w.label||'')}" placeholder="名前" style="flex:1;min-width:0"></label>`:''}<p class="note" style="margin:0">名前を付けるまでは、名前の行は出ず、見出しの名前は「？？？」になります。</p>`:'<p class="note" style="margin:0">命令「名前を付ける」を使うと、付けた名前をこの表に出せるようになります。</p>'})(nameBoxes())}
     <div><span class="blabel">並べる変数</span><div class="skc">${(P.vars||[]).map(v=>`<label><input type="checkbox" data-bdv="${i}|${esc(v.id)}"${(b.vars||[]).includes(v.id)?' checked':''}>${esc(v.name)}</label>`).join('')||'<span class="note">変数がまだありません。</span>'}</div><p class="note" style="margin:0">棒・単位・言葉は、それぞれの変数の「見せ方」で決めます（パラメーターでない変数は「イベント」の変数の一覧にあります）。</p></div>
     ${parPicHTML('b'+i)}
     <button data-bddel="${i}" style="justify-self:start">この表を消す</button></div></details>`).join('')||'<p class="note" style="margin:0">まだありません。</p>'}</div>
@@ -3043,7 +3048,7 @@ PB.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   else if(d.ppcadd!=null){const g=L[+d.ppcadd];g.conds=g.conds||[];const v=(P.vars||[])[0];g.conds.push(v?{var:v.id,op:'ge',n:0}:null)}
   else if(d.ppcdel){const[i,j]=d.ppcdel.split('|').map(Number);L[i].conds.splice(j,1)}else return;save();renderVars()});
 // 試作版407：別の表 P.boards＝[{id,name,vars:[変数id],pics,def,frame}]
-PB.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.bdn!=null){P.boards[+d.bdn].name=t.value;save();return}if(d.bdv){const[i,id]=d.bdv.split('|'),B=P.boards[+i];B.vars=(B.vars||[]).filter(x=>x!==id);if(t.checked)B.vars.push(id);B.vars=(P.vars||[]).map(v=>v.id).filter(x=>B.vars.includes(x));save()}});
+PB.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.bdn!=null){P.boards[+d.bdn].name=t.value;save();return}if(d.bdins!=null){if(t.value){const b=P.boards[+d.bdins];b.name=(b.name||'')+'{'+t.value+'}';save();renderVars()}return}if(d.bdw!=null){const b=P.boards[+d.bdw];if(t.value)b.who={...(b.who||{}),box:t.value};else delete b.who;save();renderVars();return}if(d.bdwl!=null){const w=P.boards[+d.bdwl].who;if(w){if(t.value.trim())w.label=t.value.trim();else delete w.label;save()}return}if(d.bdv){const[i,id]=d.bdv.split('|'),B=P.boards[+i];B.vars=(B.vars||[]).filter(x=>x!==id);if(t.checked)B.vars.push(id);B.vars=(P.vars||[]).map(v=>v.id).filter(x=>B.vars.includes(x));save()}});
 PB.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='bdAdd'){P.boards=P.boards||[];P.boards.push({id:'bd'+Date.now().toString(36),name:'新しい表',vars:[],pics:[]});bdOpen.add(P.boards.length-1);save();renderVars();return}if(b.dataset.bddel!=null){P.boards.splice(+b.dataset.bddel,1);bdOpen=new Set();save();renderVars()}});}
 $('#parTitle').addEventListener('input',e=>{P.parTitle=e.target.value.trim();save()});
 onVL('change',e=>{const d=e.target.dataset;if(!d.vst)return;const[i,j,f]=d.vst.split('|'),g=P.vars[+i].stages[+j];g[f]=f==='min'?+e.target.value||0:e.target.value;save()});
@@ -4092,7 +4097,7 @@ function status(bd,done){const S=G.S,el=$('#stat');calShow(false);el.classList.r
   // 試作版381：3ページ目＝自分で名付けた能力（主人公だけ）
   if(!S.__view&&parVisible().length)pages.push({title:esc(P.parTitle||J('パラメーター','파라미터')),p3:1,bk:'main',rows:parRows(parShown())});
   // 試作版407：別の表（イベントの命令「表を見せる」）。そのときはこの表だけを出す
-  if(bd){pages.length=0;pages.push({title:esc(bd.name||''),p3:1,bk:'b'+(P.boards||[]).indexOf(bd),rows:parRows((bd.vars||[]).map(varById).filter(Boolean))})}
+  if(bd){pages.length=0;pages.push({title:esc(fillN(bd.name)),p3:1,bk:'b'+(P.boards||[]).indexOf(bd),rows:[...whoRow(bd),...parRows((bd.vars||[]).map(varById).filter(Boolean))]})}
   let pg=0;
   const ps0=(+P.player.portScale||100)/100;let ps=ps0;
   const show=()=>{const p=pages[pg];
