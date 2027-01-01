@@ -238,6 +238,7 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
 .esk{border:1px solid #3a35a0;border-radius:4px;padding:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;background:#0d0b26}.esk .bh{grid-column:1/-1;display:flex;align-items:center;gap:6px;color:var(--acc);font-size:14px}.esk .bh span{margin-right:auto}.esk label{display:grid;gap:2px;font-size:13px;color:var(--dim)}
 .enf fieldset.fdf>legend{cursor:pointer;user-select:none}.enf fieldset.fdf>legend::before{content:"▼ ";font-size:.75em}.enf fieldset.fdc>legend::before{content:"▶ "}.enf fieldset.fdc>*:not(legend){display:none!important}.enf fieldset.fdc{padding-bottom:2px;min-height:0}
 #stNew{display:grid;gap:6px}#stNew label{display:grid;gap:2px;font-size:14px;color:var(--dim)}#stNew select{width:100%;min-width:0}.row.cdrow{flex-wrap:nowrap}.row.cdrow>button:not([data-stcdel]):not([data-canddel]){flex:1 1 0!important;width:auto!important;min-width:0!important;overflow:hidden;text-overflow:ellipsis}.row.cdrow>[data-stcdel],.row.cdrow>[data-canddel]{flex:none}
+#testBox .tbody{display:grid;gap:10px;padding:10px 2px 4px}#testBox details.fd{margin:0}#testBox details.fd>summary small{margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ttabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px 10px}.tgrid>label:not(.tchk){display:grid;gap:2px;font-size:14px;color:var(--dim)}.tgrid input[type=number],.tgrid select{width:100%!important;min-width:0}.tchk{display:flex;gap:8px;align-items:center;min-height:40px;min-width:0}.tchk input{flex:none;width:22px!important;min-width:0!important;height:22px;min-height:0!important;margin:0}.tchk span,.trow>span{min-width:0;overflow-wrap:anywhere}.tlist{display:grid;gap:6px}.trow{display:flex;gap:6px;align-items:center;min-width:0}.trow>span,.trow>.tchk{flex:1}.trow button{min-height:40px;min-width:40px;padding:0 8px;flex:none}.trow input[type=number]{flex:none}.tchk small,.trow small,.tscene small{display:block;color:var(--dim);font-size:13px}.tscene{display:grid;gap:6px;border-top:1px dashed var(--edge);padding-top:8px}#testBox [hidden]{display:none!important}
 details.fd{margin-bottom:8px}details.fd>summary{display:flex;gap:8px;align-items:center;cursor:pointer;list-style:none;min-height:40px;padding:4px 10px;border:1px solid #3a35a0;border-radius:4px;background:#0d0b26}details.fd>summary::-webkit-details-marker{display:none}details.fd>summary::before{content:"▶";font-size:.7em;color:var(--dim)}details.fd[open]>summary::before{content:"▼"}details.fd>summary b{font-weight:normal;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}details.fd>summary small{color:var(--dim);margin-left:auto;font-size:13px;white-space:nowrap}details.fd[open]>summary{border-radius:4px 4px 0 0;border-bottom:0}details.fd>.evc{border-radius:0 0 4px 4px;margin-bottom:0}.fdq{display:flex;gap:6px;margin-bottom:8px}.fdq input{flex:1;min-width:0}
 .evc{border:1px solid #3a35a0;border-radius:4px;padding:10px;margin-bottom:12px;background:#0d0b26;display:grid;gap:8px}
 .evc .row label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--dim)}.evc input[data-evf=name]{flex:1;min-width:8em}
@@ -2850,8 +2851,8 @@ function gameOver(p){closeAll();G.mode='over';G.held=-1;$('#hud').hidden=true;cu
 // 試作版404：暦。P.day.calon で、メニューを開くと左下に「月の名前 日」と時間帯を出す。P.day.calm＝「名前,日数」を1行に1つ（空なら1月〜12月の365日）、calsm/calsd＝始まりの月・日、caly＝年も出す
 const CAL0=[31,28,31,30,31,30,31,31,30,31,30,31].map((d,i)=>[(i+1)+'月',d]);
 function calMonths(){const t=((P.day||{}).calm||'').trim();if(!t)return CAL0;const L=t.split(/\n+/).map(l=>{const m=l.split(/[,、，\t]/);return[(m[0]||'').trim(),Math.max(1,Math.min(99,+(m[1]||30)||30))]}).filter(x=>x[0]);return L.length?L:CAL0}
-function calDate(){const M=calMonths(),D=P.day||{},tot=M.reduce((a,x)=>a+x[1],0);let sm=Math.max(0,Math.min(M.length-1,(+D.calsm||1)-1)),off=0;for(let i=0;i<sm;i++)off+=M[i][1];off+=Math.max(1,Math.min(M[sm][1],+D.calsd||1))-1;let k=off+(+(G.S&&G.S.dayN)||0);const y=Math.floor(k/tot);k%=tot;let mi=0;while(k>=M[mi][1]){k-=M[mi][1];mi++}return{y:y+1,m:M[mi][0],d:k+1}}
-function calStr(){const c=calDate();return`${(P.day||{}).caly?J(c.y+'年目 ',c.y+'년째 '):''}${c.m} ${J(c.d+'日',c.d+'일')}`}
+function calDate(n){const M=calMonths(),D=P.day||{},tot=M.reduce((a,x)=>a+x[1],0);let sm=Math.max(0,Math.min(M.length-1,(+D.calsm||1)-1)),off=0;for(let i=0;i<sm;i++)off+=M[i][1];off+=Math.max(1,Math.min(M[sm][1],+D.calsd||1))-1;let k=off+(+(n!=null?n:G.S&&G.S.dayN)||0);const y=Math.floor(k/tot);k%=tot;let mi=0;while(k>=M[mi][1]){k-=M[mi][1];mi++}return{y:y+1,m:M[mi][0],d:k+1}}
+function calStr(n){const c=calDate(n);return`${(P.day||{}).caly?J(c.y+'年目 ',c.y+'년째 '):''}${c.m} ${J(c.d+'日',c.d+'일')}`}
 function calShow(on){const b=$('#calBox');if(!b)return;if(!on||!(P.day||{}).calon||!G.S){b.hidden=true;return}const c=calDate(),tn=dayOn()&&mapDay()?((TODS.find(x=>x[0]===curTod())||[])[1]||''):'';b.innerHTML=`${(P.day||{}).caly?esc(J(c.y+'年目 ',c.y+'년째 ')):''}${esc(c.m)} ${esc(J(c.d+'日',c.d+'일'))}${tn?`<br>${todIcon(curTod())}${esc(tn)}`:''}`;b.hidden=false}
 /* 試作版427：時間帯の小さな絵（朝＝昇る日、昼＝日、夕方＝沈む日、夜＝月と星） */function todIcon(k){const ray=(cx,cy,r1,r2,c,from,to)=>{let o='';for(let a=from;a<=to;a+=45){const t=a*Math.PI/180;o+=`<line x1="${(cx+Math.cos(t)*r1).toFixed(1)}" y1="${(cy-Math.sin(t)*r1).toFixed(1)}" x2="${(cx+Math.cos(t)*r2).toFixed(1)}" y2="${(cy-Math.sin(t)*r2).toFixed(1)}" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>`}return o};
   const b=k==='morning'?`<path d="M5 14a7 7 0 0 1 14 0z" fill="#ffd257"/>${ray(12,14,9,11.5,'#ffd257',0,180)}<line x1="2" y1="17" x2="22" y2="17" stroke="#9fd0ff" stroke-width="1.6" stroke-linecap="round"/>`:k==='day'?`<circle cx="12" cy="12" r="5" fill="#ffd257"/>${ray(12,12,7.5,10.5,'#ffd257',0,315)}`:k==='evening'?`<path d="M6 15a6 6 0 0 1 12 0z" fill="#ff8a4a"/><line x1="2" y1="15.5" x2="22" y2="15.5" stroke="#ff8a4a" stroke-width="1.6" stroke-linecap="round"/><line x1="5" y1="18.5" x2="19" y2="18.5" stroke="#c86a8a" stroke-width="1.4" stroke-linecap="round"/><line x1="8" y1="21" x2="16" y2="21" stroke="#8a6ad0" stroke-width="1.2" stroke-linecap="round"/>`:`<path d="M15 3.5a8.5 8.5 0 1 0 5.5 14A7 7 0 0 1 15 3.5z" fill="#f3e9a8"/><path d="M19 4.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z" fill="#fff"/>`;
@@ -3314,12 +3315,6 @@ const ui={stack:[]};// 入力を受け取る窓の積み重ね
 const TKEY='wuxia-maker-test';let TEST={};try{TEST=PLAYER?{}:JSON.parse(localStorage.getItem(TKEY))||{}}catch(e){TEST={}}
 const saveTest=()=>{try{localStorage.setItem(TKEY,JSON.stringify(TEST))}catch(e){}};
 const godOn=()=>!PLAYER&&!!TEST.god;
-function applyTestStart(){if(PLAYER)return;const S=G.S,need=list(P.growth.exp),lv=Math.max(1,Math.min(need.length+1,+TEST.lv||1));
-  while(S.lv<lv){S.exp=need[S.lv-1]||S.exp;levelUpOnce(S)}if(lv>1){S.hp=S.maxhp;S.mp=S.maxmp}
-  if(+TEST.gold)S.gold=+TEST.gold;if(TEST.allSkills)S.skills=P.skills.map((_,i)=>i);
-  if(TEST.allItems){P.items.forEach((it,i)=>{S.bag['i'+i]=Math.max(S.bag['i'+i]||0,9)});for(const t of Object.keys(GEAR)){const g=GEAR[t];S[g.own]=P[g.list].map((_,i)=>i).filter(i=>i>0&&i!==S[g.eq])}}
-  if(TEST.fame!=null&&TEST.fame!=='')S.fame=+TEST.fame||0;
-  for(const id of TEST.flags||[])if(!(S.flags||[]).includes(id))S.flags.push(id)}
 function startTestAt(map,x,y){G.S=null;G.E=null;newGame();G.S.map=map;G.S.x=x;G.S.y=y;G.ver=-1;$('[data-tab=play]').click();scrollTo(0,$('#screen').getBoundingClientRect().top+scrollY-8)}
 function newGame(){const p=P.player;
   G.S={name:p.name||'主人公',map:P.start.map,x:P.start.x,y:P.start.y,dir:0,mv:null,anim:0,lv:1,exp:0,gold:+p.gold||0,opened:[],defeated:[],done:[],st:[],flags:[],skills:(p.skills||[]).slice(),str:+p.str,vit:+p.vit,spd:+p.spd,mag:+p.mag||0,maxhp:+p.hp,maxmp:+p.mp,hp:+p.hp,mp:+p.mp,weapon:+p.weapon,owned:+p.weapon>0?[+p.weapon]:[],armor:+p.armor||0,ownedA:+p.armor>0?[+p.armor]:[],acc:+p.acc||0,ownedC:+p.acc>0?[+p.acc]:[],outfit:0,ownedO:[],bag:{},store:{bag:{},gear:[]}};
@@ -3539,21 +3534,130 @@ function sync(){if(G.ver===editVer)return;G.ver=editVer;if(G.active&&!G.E&&G.S)s
   G.t=m.t.slice();G.o=(m.o&&m.o.length===m.t.length?m.o:Array(m.t.length).fill(-1)).slice();for(const o of S.opened){const[mid,i]=typeof o==='number'?[P.maps[0].id,o]:[String(o).split(':')[0],+String(o).split(':')[1]];if(mid!==S.map)continue;const L=G.o[i]>=0?G.o:G.t,d=TILES[L[i]];if(d&&d.search)L[i]=d.search.to}applyGrowth();
   G.npcs=M.npcs.filter(n=>npcShown(n)).map(n=>({...n,dir:+n.dir,mv:null,anim:0,wait:1+Math.random()*2}));addGuests();G.npcs.forEach(n=>{if(n.trig&&n.trig!=='talk')n._in=npcInRange(n)});
   if(S.x>=m.w||S.y>=m.h){S.map=P.start.map;S.x=P.start.x;S.y=P.start.y;S.mv=null;G.ver=-1;sync()}}
-function renderTest(){const el=$('#testBox');if(!el||PLAYER)return;
+/* 試作版445：テスト用の設定を全面的に作り直し。
+   ・TEST.ui＝'live'（いまのゲームをその場で変える）／'start'（はじめるときの状態）。同じ欄を tR/tW（いま）と tG/tS（はじめる時）で使い分ける
+   ・実際に状態を変えるのは tW だけ。はじめる時も applyTestStart が tW を順に呼ぶ
+   ・場面＝G.S をまるごと localStorage（TSC_KEY）に名前つきで残す。作品のデータ（P）には何も入れない */
+const TSC_KEY='rpgmaker-scenes';
+function tScenes(){try{const a=JSON.parse(localStorage.getItem(TSC_KEY));return Array.isArray(a)?a:[]}catch(e){return[]}}
+function tToast(t){let el=$('#tstToast');if(!el){el=document.createElement('div');el.id='tstToast';el.setAttribute('role','status');el.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c1850;color:#fff;border:2px solid #6d63ff;border-radius:6px;padding:8px 14px;z-index:9998;font-size:15px;pointer-events:none;max-width:88vw';document.body.appendChild(el)}el.textContent=t;el.hidden=false;clearTimeout(tToast.t);tToast.t=setTimeout(()=>el.hidden=true,2200)}
+// 自動で数える変数の置き場所 [入れ物, 鍵, 倍率]。計算で決まるもの（日記の数・依頼の数・調合レベル）は null
+function tAuto(v){const c=cntOf(),k=v.auto,t=String(v.target);if(k==='days')return[G.S,'dayN',1];if(k==='time')return[c,'time',60];if(['killAll','inn','steps','battles','flees','chests','buyAll','sellAll','crafts','craftsOk'].includes(k))return[c,k,1];if(k==='kill')return[c.kill,t,1];if(k==='talk')return[c.talk,t,1];if(k==='shopBuy')return[c.shopB,t,1];if(k==='shopSell')return[c.shopS,t,1];if(k==='craftItem')return[c.craftOk=c.craftOk||{},t,1];return null}
+function tSetLv(m,base,lv){const need=list(P.growth.exp);lv=Math.max(1,Math.min(need.length+1,Math.floor(+lv)||1));if(lv===m.lv)return;
+  if(lv<m.lv){const b=m.bonus||{};m.lv=1;m.exp=0;for(const[k,f,d]of[['str','str',1],['vit','vit',1],['spd','spd',1],['mag','mag',0],['maxhp','hp',10],['maxmp','mp',0]])m[k]=(+base[f]||d)+(+b[k]||0)}
+  while(m.lv<lv){m.exp=need[m.lv-1]||m.exp;levelUpOnce(m)}m.hp=m.maxhp;m.mp=m.maxmp}
+const tTog=(L,x,on)=>{const i=L.indexOf(x);if(on&&i<0)L.push(x);else if(!on&&i>=0)L.splice(i,1)};
+// 状態を1つ変える（S＝G.S。主人公そのもの）
+function tW(k,sub,v){const S=G.S,n=Math.floor(+v)||0;
+  if(k==='lv')tSetLv(S,P.player,n);else if(k==='gold')S.gold=Math.max(0,n);else if(k==='fame')S.fame=n;
+  else if(k==='flag')tTog(S.flags=S.flags||[],sub,v);else if(k==='done')tTog(S.done=S.done||[],sub,v);else if(k==='skill')tTog(S.skills=S.skills||[],+sub,v);
+  else if(k==='var'){const x=varById(sub);if(!x)return;if(x.auto){const a=tAuto(x);if(a)a[0][a[1]]=Math.max(0,(+v||0)*a[2])}else{S.vars=S.vars||{};S.vars[sub]=+v||0}}
+  else if(k==='day'){S.dayN=Math.max(0,n);applyGrowth()}
+  else if(k==='tod'){if(TOD_START[v]!=null){S.tod=Math.round(TOD_START[v]*dayLen());G.tintFade=null}}
+  else if(k==='ally'){if(v){const r=joinAlly(sub);if(r==='full'||r==='tavern')return'一緒に歩けるのは4人までです'}else leaveAlly(sub)}
+  else if(k==='allylv'){const m=(S.mem||{})[sub],d=allyDef(sub);if(m&&d)tSetLv(m,d,n)}
+  else if(k==='eq'){const g=GEAR[sub];if(!g||(n&&!(P[g.list]||[])[n]))return;S[g.eq]=n;if(n)tTog(S[g.own]=S[g.own]||[],n,true)}
+  else if(k==='item'){if(!keyObj(sub))return;if(isGear(sub)){const g=GEAR[sub[0]],i=+sub.slice(1);tTog(S[g.own]=S[g.own]||[],i,n>0);if(n<=0&&+S[g.eq]===i)S[g.eq]=0}else if(n>0)S.bag[sub]=Math.min(99,n);else delete S.bag[sub]}
+  else if(k==='name'){S.names=S.names||{};if(String(v).trim())S.names[sub]=String(v).trim();else delete S.names[sub]}
+  else if(k==='town'){const t=townById(sub);if(t&&(t.stages||[]).some(s=>s.id===v)){S.townSt=S.townSt||{};S.townSt[sub]=v}}}
+// いまの値
+function tR(k,sub){const S=G.S;switch(k){case'lv':return S.lv;case'gold':return S.gold;case'fame':return +S.fame||0;case'flag':return(S.flags||[]).includes(sub);case'done':return(S.done||[]).includes(sub);case'skill':return(S.skills||[]).includes(+sub);case'var':return varVal(sub);case'day':return +S.dayN||0;case'tod':return curTod();case'ally':return partyOrder().includes(sub);case'allylv':return((S.mem||{})[sub]||{}).lv??'';case'eq':return String(+S[GEAR[sub].eq]||0);case'item':return isGear(sub)?((S[GEAR[sub[0]].own]||[]).includes(+sub.slice(1))?1:0):+S.bag[sub]||0;case'name':return(S.names||{})[sub]||'';case'town':return townStage(sub)}}
+// はじめる時の設定：一覧で持つもの・表で持つもの・1つだけのもの
+const TST_L={flag:'flags',done:'done',skill:'skl',ally:'al'},TST_M={var:'vars',allylv:'alLv',eq:'eq',item:'bag',name:'names',town:'towns'},TST_1=['lv','gold','fame','day','tod'];
+function tG(k,sub){if(TST_L[k])return(TEST[TST_L[k]]||[]).includes(sub);if(TST_M[k])return(TEST[TST_M[k]]||{})[sub]??'';return TEST[k]??''}
+function tS(k,sub,v){if(TST_L[k])tTog(TEST[TST_L[k]]=TEST[TST_L[k]]||[],sub,v);else if(TST_M[k]){const o=TEST[TST_M[k]]=TEST[TST_M[k]]||{};if(v===''||v==null)delete o[sub];else o[sub]=v}else if(v===''||v==null||(k==='lv'&&+v<=1))delete TEST[k];else TEST[k]=v;saveTest()}
+const tCnt=ks=>ks.reduce((a,k)=>a+(TST_L[k]?(TEST[TST_L[k]]||[]).length:TST_M[k]?Object.keys(TEST[TST_M[k]]||{}).length:TEST[k]!=null&&TEST[k]!==''&&!(k==='lv'&&+TEST[k]<=1)?1:0),0);
+const tCntAll=()=>tCnt([...Object.keys(TST_L),...Object.keys(TST_M),...TST_1])+(TEST.pos?1:0)+(TEST.allSkills?1:0)+(TEST.allItems?1:0);
+function applyTestStart(){if(PLAYER)return;const S=G.S,T=TEST;if(!tCntAll())return;
+  for(const k of TST_1)if(T[k]!=null&&T[k]!==''&&!(k==='gold'&&!+T[k]&&T[k]!==0))tW(k,'',T[k]);
+  if(T.allSkills)S.skills=P.skills.map((_,i)=>i);
+  if(T.allItems){P.items.forEach((it,i)=>{S.bag['i'+i]=Math.max(S.bag['i'+i]||0,9)});for(const t of Object.keys(GEAR)){const g=GEAR[t];S[g.own]=P[g.list].map((_,i)=>i).filter(i=>i>0&&i!==S[g.eq])}}
+  for(const k of ['flag','done','skill','ally'])for(const id of T[TST_L[k]]||[])tW(k,id,true);
+  for(const k of ['allylv','item','eq','var','name','town'])for(const id in T[TST_M[k]]||{})tW(k,id,T[TST_M[k]][id]);
+  if(T.pos&&mapById(T.pos.map)){S.map=T.pos.map;S.x=+T.pos.x||0;S.y=+T.pos.y||0}
+  for(const a of partyActors()){withActor(a,applyBonus);a.hp=a.maxhp;a.mp=a.maxmp}}
+const tLive=()=>TEST.ui!=='start'&&!!G.S;
+// いま変えてよいか（会話・戦闘・お店の途中はだめ。メニューを開いているだけなら閉じる）
+function tReady(){if(!G.S)return false;if(G.mode==='menu'&&!G.E&&!G.inEv&&!$('#menu').hidden&&$('#msg').hidden){closeAll();hud()}return G.mode==='walk'&&!G.E&&!G.inEv&&$('#msg').hidden}
+function tAfter(){refreshNpcs();checkTitles([],true);hud()}
+const TQ={},tVal=v=>v===true?' checked':'';
+function renderTest(){const el=$('#testBox');if(!el||PLAYER)return;const L=tLive(),S=G.S,g=L?tR:tG,ph=L?'':' placeholder="そのまま"',on=L?'いま':'設定';
+  const sm=$('#testPanel>summary'),c0=tCntAll();if(sm)sm.textContent='テスト用の設定'+(c0?`（はじめる時の設定 ${c0}か所）`:'');
+  const a=(k,sub='')=>`data-tk="${k}" data-ts="${esc(String(sub))}"`,num=(k,sub,label,w='6em',ex='')=>`<input type="number" inputmode="numeric" ${a(k,sub)} value="${esc(String(g(k,sub)))}"${ph} aria-label="${esc(label)}" style="width:${w}"${ex}>`,
+    sec=(id,title,info,body)=>`<details class="fd tsec" data-keep="tst:${id}"${KEEP_OPEN['tst:'+id]?' open':''}><summary><b>${title}</b><small>${info}</small></summary><div class="tbody">${body}</div></details>`,
+    cnt=ks=>{const n=tCnt(ks);return n?`${n}か所`:''},
+    find=(id,n)=>n>8?`<input type="search" data-tq="${id}" value="${esc(TQ[id]||'')}" placeholder="名前で探す" aria-label="名前で探す">`:'',
+    chk=(k,id,name,sub='')=>`<label class="tchk" data-tn="${esc(name)}"><input type="checkbox" ${a(k,id)}${tVal(g(k,id))}><span>${esc(name)}${sub?`<small>${esc(sub)}</small>`:''}</span></label>`,
+    lst=(id,n,h)=>`${find(id,n)}<div class="tlist" data-tl="${id}">${h}</div>`;
+  const vars=P.vars||[],flags=P.flags||[],once=(P.events||[]).filter(e=>e.once),boxes=nameBoxes(),towns=(P.towns||[]).filter(t=>(t.stages||[]).length),allies=P.allies||[];
+  const vrow=v=>{const au=v.auto?(VAR_AUTO.find(x=>x[0]===v.auto)||['',''])[1]:'',fix=v.auto&&!['days','time','killAll','inn','steps','battles','flees','chests','buyAll','sellAll','crafts','craftsOk','kill','talk','shopBuy','shopSell','craftItem'].includes(v.auto);
+    return`<div class="trow" data-tn="${esc(v.name)}"><span>${esc(v.name)}${au?`<small>${esc(au)}</small>`:''}</span>${fix?`<small>${L?varVal(v.id):'自動'}</small>`:`<button type="button" data-tstep="${esc(v.id)}|-1" aria-label="${esc(v.name)}を1減らす">－</button>${num('var',v.id,v.name,'5em')}<button type="button" data-tstep="${esc(v.id)}|1" aria-label="${esc(v.name)}を1増やす">＋</button>`}</div>`};
+  const par=vars.filter(v=>v.show),oth=vars.filter(v=>!v.show);
+  const held=L?[...bagList().map(k=>Array.isArray(k)?k[0]:k&&k.key||k),...allGear()].filter((k,i,A)=>typeof k==='string'&&keyObj(k)&&A.indexOf(k)===i):Object.keys(TEST.bag||{}).filter(k=>keyObj(k));
+  const where=p=>{const m=mapById(p.map);return m?`${m.name}（${p.x}, ${p.y}）`:'？'},dn=L?+S.dayN||0:+TEST.day||0,cal=(P.day||{}).calon?calStr(dn):'';
+  const sc=tScenes(),okOn=flags.filter(f=>g('flag',f.id)===true).length;
   el.innerHTML=`<p class="note" style="margin:0">テストプレイの時だけ効きます。書き出したゲームには入りません。</p>
-   <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-tst="noEnc"${TEST.noEnc?' checked':''}>敵と出会わない</label>
-   <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-tst="god"${TEST.god?' checked':''}>HPが減らない</label>
-   <span class="blabel">「はじめから」の時の状態</span>
-   <div class="row"><label>レベル<input type="number" min="1" data-tst="lv" value="${+TEST.lv||1}" style="width:5em"></label><label>お金<input type="number" min="0" data-tst="gold" value="${TEST.gold||''}" placeholder="そのまま" style="width:7em"></label><label>${esc(fameName())}<input type="number" data-tst="fame" value="${TEST.fame??''}" placeholder="そのまま" style="width:6em"></label></div>
-   <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-tst="allSkills"${TEST.allSkills?' checked':''}>特技を全部覚えている</label>
-   <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-tst="allItems"${TEST.allItems?' checked':''}>道具を9個ずつ・装備品を全部持っている</label>
-   ${(P.flags||[]).length?`<span class="note" style="margin:0">最初からONにするフラグ</span><div class="skc">${P.flags.map(f=>`<label><input type="checkbox" data-tstf="${esc(f.id)}"${(TEST.flags||[]).includes(f.id)?' checked':''}>${esc(f.name)}</label>`).join('')}</div>`:''}
-   <p class="note" style="margin:0">マップ編集の「▶ ここからテスト」で、好きなマスから始められます。</p>
-   <div class="row"><button id="testNow">この設定ではじめから</button></div>`}
-$('#testBox')&&$('#testBox').addEventListener('change',e=>{const t=e.target,d=t.dataset;
-  if(d.tst){TEST[d.tst]=t.type==='checkbox'?t.checked:t.value===''?'':+t.value;saveTest()}
-  else if(d.tstf){TEST.flags=(TEST.flags||[]).filter(x=>x!==d.tstf);if(t.checked)TEST.flags.push(d.tstf);saveTest()}});
-$('#testBox')&&$('#testBox').addEventListener('click',e=>{if(e.target.id==='testNow'){G.S=null;G.E=null;newGame();G.ver=-1;enterPlay()}});
+   <div class="tgrid"><label class="tchk"><input type="checkbox" data-tst="noEnc"${tVal(!!TEST.noEnc)}><span>敵と出会わない</span></label><label class="tchk"><input type="checkbox" data-tst="god"${tVal(!!TEST.god)}><span>HPが減らない</span></label><label class="tchk"><input type="checkbox" data-tst="ghost"${tVal(!!TEST.ghost)}><span>壁をすり抜ける</span></label></div>
+   <div class="ttabs" role="group" aria-label="何を変えるか"><button type="button" data-tui="live" aria-pressed="${L}"${S?'':' disabled'}>いまのゲーム</button><button type="button" data-tui="start" aria-pressed="${!L}">はじめる時</button></div>
+   ${L?`<p class="note" style="margin:0">変えると、遊んでいる途中のゲームにすぐ効きます。</p>`:`<p class="note" style="margin:0">${S?'':'ゲームを始めると「いまのゲーム」も選べます。'}決めた所だけが変わり、空の所はそのままです。タイトルの「はじめから」と、マップ編集の「▶ ここからテスト」でも使います。</p><div class="row"><button type="button" id="testNow">この設定ではじめから</button>${c0?'<button type="button" data-tact="reset">全部「そのまま」に戻す</button>':''}</div>`}
+   ${sec('scene','場面を残す・呼び出す',sc.length?`${sc.length}件`:'',`<p class="note" style="margin:0">いまの状態（場所・日付・フラグ・変数・仲間・持ち物）をまるごと残します。何度でも同じ所からやり直せます。</p>
+     ${S?`<div class="trow"><input data-tscn placeholder="場面の名前（例：娘が3歳の朝）" aria-label="場面の名前" style="flex:1;min-width:0"><button type="button" data-tact="scsave">残す</button></div>`:''}
+     ${sc.map((x,i)=>`<div class="tscene"><span>${esc(x.n)}<small>${esc(x.i||'')}</small></span><div class="row"><button type="button" data-tsc="load|${i}">ここから始める</button>${S?`<button type="button" data-tsc="over|${i}">上書き</button>`:''}<button type="button" data-tsc="del|${i}">消す</button></div></div>`).join('')}`)}
+   ${sec('pos','場所',L?esc(where(S)):TEST.pos?esc(where(TEST.pos)):'',`<div class="row"><button type="button" data-tact="pos">${L?'好きな場所へ移る':'始める場所を選ぶ'}</button>${!L&&TEST.pos?'<button type="button" data-tact="posx">そのままに戻す</button>':''}</div>`)}
+   ${sec('hero','主人公・仲間',L?`レベル${S.lv}　${partyOrder().length}人`:cnt(['lv','gold','fame','eq','ally','allylv']),`<div class="tgrid"><label>レベル${num('lv','','レベル')}</label><label>お金${num('gold','','お金')}</label><label>${esc(fameName())}${num('fame','',fameName())}</label></div>
+     <div class="tgrid">${Object.entries(GEAR).filter(([t,x])=>(P[x.list]||[]).length>1).map(([t,x])=>`<label>${x.label}<select ${a('eq',t)}>${L?'':'<option value="">そのまま</option>'}<option value="0"${g('eq',t)==='0'?' selected':''}>なし</option>${P[x.list].map((o,i)=>i?`<option value="${i}"${String(g('eq',t))===String(i)?' selected':''}>${esc(o.name)}</option>`:'').join('')}</select></label>`).join('')}</div>
+     ${allies.length?`<span class="blabel" style="margin:0">一緒にいる仲間（3人まで）とレベル</span>${allies.map(x=>`<div class="trow">${chk('ally',x.id,x.name)}${g('ally',x.id)===true?num('allylv',x.id,x.name+'のレベル','5em'):''}</div>`).join('')}`:''}
+     ${L?'<div class="row"><button type="button" data-tact="heal">全員を回復する</button></div>':''}`)}
+   ${sec('day','日付・時間',L?esc(cal||dn+'日目'):cnt(['day','tod']),`<div class="tgrid"><label>始まりから何日たったか${num('day','','経過日数')}</label>${dayOn()?`<label>時間帯<select ${a('tod')}>${L?'':'<option value="">そのまま</option>'}${TODS.map(([k,n])=>`<option value="${k}"${g('tod')===k?' selected':''}>${n}</option>`).join('')}</select></label>`:''}</div>${cal?`<p class="note" style="margin:0">暦では ${esc(cal)}</p>`:''}
+     ${L?`<div class="row"><button type="button" data-tpass="d">1日進める</button><button type="button" data-tpass="m">1か月進める</button><button type="button" data-tpass="y">1年進める</button></div><p class="note" style="margin:0">ボタンで進めると、日ごとに増える変数も一緒に進みます。日数を直接書き換えたときは、日付だけが変わります。</p>`:''}`)}
+   ${vars.length?sec('var','パラメーター・変数',L?`${vars.length}個`:cnt(['var']),lst('var',vars.length,(par.length&&oth.length?'<span class="blabel" style="margin:0">パラメーター</span>':'')+par.map(vrow).join('')+(par.length&&oth.length?'<span class="blabel" style="margin:0">変数</span>':'')+oth.map(vrow).join(''))):''}
+   ${flags.length?sec('flag','フラグ',okOn?`${okOn}個がON`:'',lst('flag',flags.length,`<div class="tgrid">${flags.map(f=>chk('flag',f.id,f.name)).join('')}</div>`)+(okOn?'<div class="row"><button type="button" data-tact="flagoff">全部OFFにする</button></div>':'')):''}
+   ${once.length?sec('done','1回だけのイベント',(n=>n?`${n}個が済み`:'')(once.filter(e=>g('done',e.id)===true).length),`<p class="note" style="margin:0">チェックが付いたものは「もう起きた」扱いです。${L?'外すと、もう一度起こせます。':'途中から試すとき、前のイベントが割り込まないようにできます。'}</p>`+lst('done',once.length,once.map(e=>chk('done',e.id,e.name||'（名前なし）',evCatOf(e))).join(''))):''}
+   ${boxes.length?sec('name','付けた名前',L?esc(boxes.map(b=>g('name',b)).filter(Boolean).join('、')):cnt(['name']),boxes.map(b=>`<label class="trow"><span>${esc(b)}</span><input ${a('name',b)} value="${esc(g('name',b))}" placeholder="${L?'まだ付いていない':'そのまま'}" style="width:9em"></label>`).join('')):''}
+   ${towns.length?sec('town','町の段階',L?'':cnt(['town']),towns.map(t=>`<label class="trow"><span>${esc(t.name)}</span><select ${a('town',t.id)} style="flex:1;min-width:0">${L?'':'<option value="">そのまま</option>'}${t.stages.map(s=>`<option value="${esc(s.id)}"${g('town',t.id)===s.id?' selected':''}>${esc(s.name)}</option>`).join('')}</select></label>`).join('')):''}
+   ${sec('item','道具・装備品',L?`${held.length}種類`:TEST.allItems?'全部':cnt(['item']),`${L?'<div class="row"><button type="button" data-tact="allitems">道具を9個ずつ・装備品を全部持つ</button></div>':`<label class="tchk"><input type="checkbox" data-tst="allItems"${tVal(!!TEST.allItems)}><span>道具を9個ずつ・装備品を全部持っている</span></label>`}
+     <select data-tadd aria-label="持ち物を足す"><option value="">＋ 足す</option>${goodsList().filter(x=>!held.includes(x.key)).map(x=>`<option value="${x.key}">${esc(x.name)}</option>`).join('')}</select>
+     ${lst('item',held.length,held.map(k=>`<div class="trow" data-tn="${esc(keyName(k))}"><span>${esc(keyName(k))}</span>${isGear(k)?'':num('item',k,keyName(k)+'の数','5em',' min="0" max="99"')}<button type="button" data-tidel="${k}" aria-label="${esc(keyName(k))}を外す">✕</button></div>`).join(''))}`)}
+   ${(P.skills||[]).length?sec('skill','主人公の特技',L?`${(S.skills||[]).length}個`:TEST.allSkills?'全部':cnt(['skill']),`${L?'<div class="row"><button type="button" data-tact="allskills">全部覚える</button></div>':`<label class="tchk"><input type="checkbox" data-tst="allSkills"${tVal(!!TEST.allSkills)}><span>全部覚えている</span></label>`}${lst('skill',P.skills.length,`<div class="tgrid">${P.skills.map((x,i)=>chk('skill',String(i),x.name)).join('')}</div>`)}`):''}`;
+  for(const q in TQ)tFilter(q);tSig=tSigNow()}
+function tFilter(id){const box=$(`#testBox [data-tl="${id}"]`),q=(TQ[id]||'').trim();if(box)box.querySelectorAll('[data-tn]').forEach(d=>{d.hidden=!!q&&!d.dataset.tn.includes(q)})}
+let tSig='';
+function tSigNow(){const S=heroS();if(!S)return'-';return JSON.stringify([TEST.ui,S.map,S.lv,S.gold,S.fame,S.flags,S.vars,S.dayN,dayOn()?curTod():'',S.order,(S.done||[]).length,S.bag,S.names,S.townSt,S.skills,S.weapon,S.armor,S.acc,S.outfit,S.owned,S.ownedA,S.ownedC,S.ownedO])}
+// 遊んでいる間に変わった値を、開いている設定に映す（書き込み中・選んでいる途中は触らない）
+if(!PLAYER)setInterval(()=>{const p=$('#testPanel');if(!p||!p.open||!p.offsetParent||!G.S||!tLive())return;const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#testBox')&&/INPUT|SELECT/.test(ae.tagName)&&ae.type!=='checkbox')return;if(!$('#tilePick').hidden||!$('#cellPick').hidden||G.S.__view)return;if(tSig!==tSigNow())renderTest()},1000);
+function tSet(k,sub,v){if(tLive()){if(!tReady()){tToast('会話や戦闘が終わってから変えてください');renderTest();return}const m=tW(k,sub,v);if(m)tToast(m);tAfter()}else tS(k,sub,v);renderTest()}
+function tPlayFrom(){G.ver=-1;enterPlay();scrollTo(0,$('#screen').getBoundingClientRect().top+scrollY-8)}
+function tSceneNow(n){const S=G.S,c=(P.day||{}).calon?calStr()+'　':'';return{n,i:`${c}${(mapById(S.map)||{}).name||''}　レベル${S.lv}`,S:JSON.parse(JSON.stringify(S))}}
+function tSceneSave(a){try{localStorage.setItem(TSC_KEY,JSON.stringify(a));return true}catch(e){tToast('保存場所がいっぱいで残せませんでした。古い場面を消してください');return false}}
+if($('#testBox')){const B=$('#testBox');
+B.addEventListener('input',e=>{const q=e.target.dataset.tq;if(q){TQ[q]=e.target.value;tFilter(q)}});
+B.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+  if(d.tst){TEST[d.tst]=t.checked;saveTest();renderTest();return}
+  if(d.tadd!=null){if(t.value)tSet('item',t.value,1);return}
+  if(!d.tk)return;const v=t.type==='checkbox'?t.checked:t.type==='number'?(t.value===''?'':+t.value):t.value;
+  if(v===''&&t.type==='number'&&tLive()){renderTest();return}tSet(d.tk,d.ts,v)});
+B.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(b.id==='testNow'){G.S=null;G.E=null;newGame();tPlayFrom();return}
+  if(d.tui){if(d.tui==='live'&&!G.S)return;TEST.ui=d.tui;saveTest();renderTest();return}
+  if(d.tstep){const[id,s]=d.tstep.split('|'),L=tLive(),v=L?tR('var',id):tG('var',id);tSet('var',id,(v===''?+(varById(id)||{}).start||0:+v)+(+s));return}
+  if(d.tidel){tSet('item',d.tidel,tLive()?0:'');return}
+  if(d.tsc){const[w,i]=d.tsc.split('|'),a=tScenes(),x=a[+i];if(!x)return;
+    if(w==='load'){G.inEv=false;loadGame({S:x.S});TEST.ui='live';saveTest();tPlayFrom();tToast(`「${x.n}」から始めます`);return}
+    if(!b.dataset.arm){b.dataset.arm='1';b.textContent=w==='del'?'本当に消す':'本当に上書き';return}
+    if(w==='del')a.splice(+i,1);else{if(!tReady()){tToast('会話や戦闘が終わってから残してください');renderTest();return}a[+i]=tSceneNow(x.n)}if(tSceneSave(a)&&w==='over')tToast(`「${x.n}」を上書きしました`);renderTest();return}
+  if(d.tpass){if(!tReady()){tToast('会話や戦闘が終わってから変えてください');return}passDays({n:1,unit:d.tpass});tAfter();renderTest();return}
+  const act=d.tact;if(!act)return;
+  if(act==='reset'){for(const k of [...Object.values(TST_L),...Object.values(TST_M),...TST_1,'pos','allSkills','allItems'])delete TEST[k];saveTest();renderTest();return}
+  if(act==='posx'){delete TEST.pos;saveTest();renderTest();return}
+  if(act==='pos'){const L=tLive(),p=L?G.S:TEST.pos||P.start;if(L&&!tReady()){tToast('会話や戦闘が終わってから変えてください');return}openCellPicker(p.map,p.x,p.y,(x,y,M)=>{if(L){if(tReady())warpTo({map:M.id,x,y},()=>{backToField();renderTest()})}else{TEST.pos={map:M.id,x,y};saveTest();renderTest()}},{mapSel:true,title:L?'移る場所':'始める場所'});return}
+  if(act==='flagoff'&&!tLive()){delete TEST.flags;saveTest();renderTest();return}
+  if(!tReady()){tToast(act==='scsave'?'会話や戦闘が終わってから残してください':'会話や戦闘が終わってから変えてください');return}const S=G.S;
+  if(act==='scsave'){const n=(B.querySelector('[data-tscn]')||{}).value||'',a=tScenes();a.unshift(tSceneNow(n.trim()||`場面${a.length+1}`));if(tSceneSave(a))tToast('場面を残しました');renderTest();return}
+  if(act==='heal'){for(const x of partyActors()){x.hp=x.maxhp;x.mp=x.maxmp;x.st=[]}}
+  if(act==='flagoff')S.flags=[];
+  if(act==='allskills')S.skills=P.skills.map((_,i)=>i);
+  if(act==='allitems'){P.items.forEach((it,i)=>{S.bag['i'+i]=Math.max(S.bag['i'+i]||0,9)});for(const g of Object.values(GEAR))S[g.own]=P[g.list].map((_,i)=>i).filter(i=>i>0)}
+  tAfter();renderTest()})}
 function enterPlay(){renderTest();G.active=true;if(!G.S){if($('#title').hidden)titleScreen();else playBgm((P.bgm||{}).title||'')}else{sync();if(!G.E)playBgm(sceneBgm())}hud();if(!G.raf)G.raf=requestAnimationFrame(loop)}
 const W=()=>P.weapons[G.S.weapon]||{name:J('素手','맨손'),pow:0},AR=()=>(P.armors||[])[G.S.armor]||{name:J('なし','없음'),def:0},AC=()=>(P.accs||[])[G.S.acc]||{name:J('なし','없음'),mag:0},OU=()=>(!G.S.__view&&(P.outfits||[])[+G.S.outfit])||{name:J('なし','없음'),def:0},magT=()=>Math.floor(((+G.S.mag||0)+(+AC().mag||0)+plusBonus('c'))*statMul()*bbMul('mag')),
   // 特技の威力：基本＋乱数＋魔力×倍率（回復は1/4）。合う種類が決まっていて、装備中の武器の種類が違えば半分
@@ -3581,7 +3685,7 @@ function drawVeh(g,v,px,py,dir=0,part=0){const im=vehImg(v),iw=im.naturalWidth||
   let sx=0,sW=iw;if(v.frames===8){sW=iw/8;sx=(dir*2+(Math.floor(performance.now()/450)%2))*sW}
   if(part){const r=.47;g.drawImage(im,sx,ih*(1-r),sW,ih*r,x,y+w*(1-r),w,w*r)}else g.drawImage(im,sx,0,sW,ih,x,y,w,w)}
 function vehDir(v){const p=G.S&&G.S.veh&&G.S.veh[v.id];return p&&p.dir!=null?+p.dir:0}
-function free(x,y,self){const t=tileAt(x,y);const S0=G.S;
+function free(x,y,self){const t=tileAt(x,y);const S0=G.S;if(!PLAYER&&TEST.ghost&&S0&&self===S0)return t>=0;
   if(S0&&self===S0){if(S0.ride){const v=vehById(S0.ride);if(t<0)return false;if(!(v&&(v.tiles||[]).includes(t))&&!(TILES[t]||{}).w)return false;if(vehAt(x,y))return false;const n=npcAt(x,y);return !n}
     if(t>=0&&vehAt(x,y)){const n=npcAt(x,y);return !n}}
   if(t<0||!(TILES[t]||{}).w)return false;
