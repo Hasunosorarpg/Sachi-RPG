@@ -1581,7 +1581,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.datase
 const SYS_KO={"inn.ask": "하룻밤에 {値段} {単位}입니다.\n묵고 가시겠습니까?", "inn.poor": "어머, 숙박비가 모자라시네요.", "inn.rest": "푹 쉬었다.\nHP와 MP가 완전히 회복되었다.", "inn.bye": "또 오시기를 기다리겠습니다.", "clinic.menu": "어디를 봐 드릴까요?", "clinic.none": "어디도 아픈 데가 없는 것 같군요.\n몸조심하세요.", "clinic.poor": "치료비가 모자라는 것 같군요.", "clinic.done": "{状態}을(를) 고쳤습니다.\n몸조심하세요.", "clinic.bye": "몸조심하세요.", "smith.menu": "무엇을 단련할까?", "smith.ask": "{品物}을(를) 단련하려면\n{値段}{単位}과 {集める物} {数}개다. 괜찮나?", "smith.done": "좋아, 완성됐다!", "smith.max": "그건 더 이상 단련할 수 없어.", "smith.poor": "{集める物}이나 돈이 모자라는군.", "smith.none": "단련할 수 있는 물건을 가지고 있지 않은 것 같군.", "smith.evolve": "이, 이럴 수가……!\n{品物}이(가) 다시 태어났다!", "smith.bye": "또 와라.", "exchange.menu": "{集める物}을(를) {数}장 가지고 계시네요.\n무엇과 교환하시겠어요?", "exchange.ask": "{品物}은(는) {値段}장입니다.\n교환하시겠어요?", "exchange.done": "자, 여기 있습니다!", "exchange.poor": "{集める物}이(가) 모자라는 것 같네요.", "exchange.none": "지금은 교환할 수 있는 경품이 없습니다.", "exchange.have": "그건 이미 가지고 계시네요.", "exchange.full": "더 이상은 가질 수 없겠네요.", "exchange.bagfull": "어머, 소지품이 가득 찬 것 같네요.", "exchange.bye": "또 모아 오세요.", "shop.menu": "무엇을 도와드릴까요?", "shop.buyList": "어느 것으로 하시겠어요?", "shop.buyAsk": "{品物}은(는) {値段}입니다.\n사시겠어요?", "shop.bought": "감사합니다!", "shop.poor": "어머, 돈이 모자라시네요.", "shop.have": "그건 이미 가지고 계시네요.", "shop.full": "더 이상은 가질 수 없겠네요.", "shop.bagfull": "어머, 소지품이 가득 찬 것 같네요.", "shop.empty": "공교롭게도 지금은 팔 물건이 없습니다.", "shop.sellList": "어느 것을 파시겠어요?", "shop.sellAsk": "{品物}이라면 {値段}에 사 드리겠습니다.\n파시겠어요?", "shop.sold": "감사합니다!", "shop.cantSell": "그건 사 드릴 수 없네요.", "shop.nothing": "파실 수 있는 물건이 없는 것 같네요.", "shop.bye": "또 오시기를 기다리겠습니다.", "record.exp": "{名前}님이 다음 레벨이 되려면\n앞으로 {経験値}의 경험이 필요하군요.", "record.max": "더 이상 가르쳐 드릴 것이 없습니다.", "record.ask": "여행 기록을 남기고 가시겠습니까?", "record.slot": "어느 기록장에 적을까요?", "record.over": "이 기록장에는 이전 기록이 있습니다.\n덮어써도 괜찮겠습니까?", "record.done": "확실히 기록했습니다.", "record.quit": "여행을 여기서 중단하고\n타이틀로 돌아가시겠습니까?", "record.bye": "가시는 길 조심하세요.", "store.menu": "맡기겠나? 찾아가겠나?", "store.depList": "무엇을 맡기겠나?", "store.depNum": "{品物}을(를) 몇 개 맡기겠나?", "store.deposited": "{品物}, 확실히 맡았네.", "store.depNone": "맡길 만한 물건은 가지고 있지 않은 것 같군.", "store.wdList": "어느 것을 돌려줄까?", "store.wdNum": "{品物}을(를) 몇 개 가져가겠나?", "store.returned": "{品物}을(를) 돌려주었네.", "store.wdNone": "아직 아무것도 맡지 않았네.", "store.have": "같은 물건을 이미 가지고 있는 것 같군.", "store.full": "더 이상은 가질 수 없을 걸세.", "store.bye": "언제든지 또 오게."};
 // 試作版200：店主などの決まったせりふに話す人（n.sysWho）を付けて顔を出す。G.spkN＝今話しているNPC、SYS_OUT＝sysText が返した文
 const SYS_OUT=new Set();
-function spkWrap(p){const n=G.spkN;if(typeof p!=='string'||!n||!n.sysWho)return p;for(const s of SYS_OUT)if(s&&p.startsWith(s))return{who:n.sysWho,text:p};return p}
+function spkWrap(p){const n=G.spkN;if(!p||!n||!n.sysWho)return p;/* 試作版443：効果音つき（{text,se}）の決まったせりふにも名前と顔を付ける */if(typeof p==='object'){if(p.who||isCmd(p)||typeof p.text!=='string')return p;const q=spkWrap(p.text);return q===p.text?p:{...p,who:q.who}}for(const s of SYS_OUT)if(s&&p.startsWith(s))return{who:n.sysWho,text:p};return p}
 function noteShow(t){const m=$('#msg'),p=spkWrap(t),f=faceFor(p),B=msgBody(p,f);m.innerHTML=B.h;m.classList.toggle('hasf',!!f);m.hidden=false;showName(m,B.name)}
 // テスト中にエディタで直した店主の設定もすぐ効くよう、マップの元データのNPCを見る
 // 試作版202：条件つき会話（パターン）で店になっているときは、そのパターンの設定を使う（本体を見ると種類が違い、せりふが空になっていた）
@@ -3337,12 +3337,12 @@ const townNeed=o=>{const v=o.nv&&varById(o.nv);return v?J(`${v.name}が${(+o.nn|
 const townCost=o=>[+o.gold?`${(+o.gold).toLocaleString()}G`:'',o.k1?`${keyName(o.k1)}×${+o.n1||1}`:'',o.k2?`${keyName(o.k2)}×${+o.n2||1}`:'',townNeed(o)].filter(Boolean).join('、')||'なし';
 function townDevelop(id,done){const S=G.S,t=townById(id),gold=()=>{$('#hud').classList.remove('pty');$('#hud').innerHTML=`<span>お金</span><span>${S.gold}</span>`};done=(f=>()=>{hud();f()})(done);if(!t){done();return}const cur=townStage(id),opts=(t.stages||[]).filter(s=>s.from===cur);
   if(!opts.length){say([`${t.name}は、今はこれ以上発展できない。`],done);return}
-  const ask=()=>{closeAll();gold();G.mode='menu';const m=$('#msg');m.innerHTML=pageHTML({text:`${t.name}をどう発展させますか？`});m.hidden=false;
-    menu($('#sub'),[...opts.map(o=>({t:`${o.label||o.name}（${townCost(o)}）`})),{t:'やめる'}],j=>{if(j>=opts.length){say(['またいつでも相談してくれ。'],done);return}const o=opts[j];
+  const ask=()=>{closeAll();gold();G.mode='menu';noteShow({text:`${t.name}をどう発展させますか？`});
+    menu($('#sub'),[...opts.map(o=>({t:`${o.label||o.name}（${townCost(o)}）`})),{t:'やめる'}],j=>{if(j>=opts.length){sayEnd(['またいつでも相談してくれ。'],done);return}const o=opts[j];
       const lack=(o.nv&&varById(o.nv)&&varVal(o.nv)<(+o.nn||0))||(+o.gold&&S.gold<+o.gold)||(o.k1&&haveN(o.k1)<(+o.n1||1))||(o.k2&&haveN(o.k2)<(+o.n2||1));
-      if(lack){say([{text:J(`${o.label||o.name}には、${townCost(o)}が必要だ。\nまだ足りない。`,`${o.label||o.name}에는 ${ki(townCost(o))} 필요하다.\n아직 부족하다.`),se:'buzzer'}],done);return}
+      if(lack){sayEnd([{text:J(`${o.label||o.name}には、${townCost(o)}が必要だ。\nまだ足りない。`,`${o.label||o.name}에는 ${ki(townCost(o))} 필요하다.\n아직 부족하다.`),se:'buzzer'}],done);return}
       S.gold-=(+o.gold||0);if(o.k1)take(o.k1,+o.n1||1);if(o.k2)take(o.k2,+o.n2||1);gold();S.townSt=S.townSt||{};S.townSt[id]=o.id;applyTowns();refreshNpcs();
-      say([{text:o.msg?fill(o.msg):J(`${t.name}は「${o.name}」になった！`,`${ke(t.name)} 「${o.name}」${pj(o.name,'이','가')} 되었다!`),se:'get'},...checkTitles([])],done)},()=>say([J('またいつでも相談してくれ。','언제든지 또 상담하러 와 줘.')],done))};ask()}
+      sayEnd([{text:o.msg?fill(o.msg):J(`${t.name}は「${o.name}」になった！`,`${ke(t.name)} 「${o.name}」${pj(o.name,'이','가')} 되었다!`),se:'get'},...checkTitles([])],done)},()=>sayEnd([J('またいつでも相談してくれ。','언제든지 또 상담하러 와 줘.')],done))};ask()}
 const haveN=k=>isGear(k)?(hasItem(k)?1:0):+(G.S.bag||{})[k]||0;
 // 試作版155：調合。P.recipes=[{id,out,outN,ins:[{k,n}],place:''(どこでも)|'場所の名前',flag:''(覚える条件)}]
 const craftLabel=()=>(P.craftName||'').trim()||J('調合','조합');
@@ -3682,6 +3682,8 @@ const HEADM='\u2063';
 function splitHeads(pages){const out=[];for(const p of pages){if(!p||typeof p!=='object'||typeof p.text!=='string'||!p.text.includes(HEADM)){out.push(typeof p==='string'?p.split(HEADM).join(''):p);continue}
     const i=p.text.indexOf(HEADM),head=p.text.slice(0,i).replace(/\n$/,''),rest=p.text.slice(i+1).split(HEADM).join('');
     if(p.cut&&head&&rest.trim()){const{cut,cside,csz,...b}=p;out.push({text:head,cut,cside,csz,se:'magic'},{...b,text:rest})}else out.push({...p,text:p.text.split(HEADM).join('')})}return out}
+/* 試作版443：選択肢の窓を片付けてから話す（宿・診療所・町の発展で、断ったあとも「はい」が残っていた） */
+function sayEnd(pages,done){while(top())pop();$('#sub').classList.remove('mtop');say(pages,done)}
 function say(pages,done){pages=splitHeads(pages);
   if(!G.inEv&&pages.some(p=>p&&typeof p==='object'&&(EV_ONLY.includes(p.kind)||(p.still&&p.still!=='none')))){runEvent({id:'',once:false,pages},done);return}
   if(pages.some(isCmd)){let i=0;const step=()=>{if(i>=pages.length){done&&done();return}if(isCmd(pages[i])){execCmd({...pages[i++],__talk:1},step);return}
@@ -4237,12 +4239,12 @@ function storage(n,pages){const S=G.S,st=S.store=S.store||{bag:{},gear:[]};if(!A
 function clinic(n,pages){const S=G.S,el=$('#hud');const gold=()=>{el.innerHTML=J(`<span>お金</span><span>${S.gold}</span>`,`<span>돈</span><span>${S.gold}</span>`)};const many=partyActors().length>1;
   const cost=x=>Math.max(0,Math.round((+x.cost||0)*(n.rate==null?100:+n.rate)/100)),list=()=>partyActors().flatMap(a=>(a.st||[]).map(stateOf).filter(Boolean).map(x=>({...x,who:a,name:(many?a.name+'：':'')+x.name})));
   const ask=()=>{closeAll();gold();G.mode='menu';const L=list();if(!L.length){say([sysText(n,'none')],backToField);return}
-    const m=$('#msg');m.innerHTML=pageHTML(sysText(n,'menu'));m.hidden=false;
+    noteShow(sysText(n,'menu'));
     const items=[...L.map(x=>({t:`${x.name}　${cost(x)}`})),...(L.length>1?[{t:J(`すべて　${L.reduce((a,x)=>a+cost(x),0)}`,`전부　${L.reduce((a,x)=>a+cost(x),0)}`)}]:[]),{t:J('やめる','그만둔다')}];
-    menu($('#sub'),items,i=>{if(i===items.length-1){say([sysText(n,'bye')],backToField);return}
-      const tg=i<L.length?[L[i]]:L,price=tg.reduce((a,x)=>a+cost(x),0);if(S.gold<price){say([{text:sysText(n,'poor'),se:'buzzer'}],ask);return}
+    menu($('#sub'),items,i=>{if(i===items.length-1){sayEnd([sysText(n,'bye')],backToField);return}
+      const tg=i<L.length?[L[i]]:L,price=tg.reduce((a,x)=>a+cost(x),0);if(S.gold<price){sayEnd([{text:sysText(n,'poor'),se:'buzzer'}],ask);return}
       S.gold-=price;const un=[];for(const x of tg)un.push(...withActor(x.who,()=>cureState(x.id,true)));gold();hud();
-      say([{text:sysText(n,'done',{st:tg.map(x=>x.name).join('・')}),se:'heal'},...un],()=>{list().length?ask():backToField()})},()=>say([sysText(n,'bye')],backToField))};
+      sayEnd([{text:sysText(n,'done',{st:tg.map(x=>x.name).join('・')}),se:'heal'},...un],()=>{list().length?ask():backToField()})},()=>sayEnd([sysText(n,'bye')],backToField))};
   gold();if(pages.some(hasAny))say(pages,ask);else ask()}
 // 試作版219：宿屋で泊まる間の曲とスチル。曲は1回だけ流し、終わるまで（またはタップまで）暗いまま
 // 試作版255：泊まっている間に編集画面へ行く（＝ゲームが止まる）と、BGMが止まったのを「終わった」と見て done を呼び、
@@ -4265,12 +4267,12 @@ function doReturn(head,cut){const S=G.S,d=returnDest();say([{text:head+J(`\n${S.
 function inn(n,pages){const S=G.S,price=+n.price||0,el=$('#hud');
   const gold=()=>{/* 宿代0（自宅のベッドなど）では、お金の窓を出さない */if(!price){hud();return}el.innerHTML=J(`<span>お金</span><span>${S.gold}</span>`,`<span>돈</span><span>${S.gold}</span>`)};
   const ask=()=>{closeAll();gold();G.mode='menu';
-    const m=$('#msg');m.innerHTML=pageHTML(sysText(n,'ask',{price}));m.hidden=false;
+    noteShow(sysText(n,'ask',{price}));
     // 試作版404：連泊（innLong）。泊まる数を選び、その日数だけ日を進める
     const OPT=[{t:J('はい','예')},...(n.innLong?[{t:J('連泊する','연박한다')}]:[]),{t:J('いいえ','아니요')}],NO=OPT.length-1;
     menu($('#sub'),OPT,i=>{
-      if(i===NO){say([sysText(n,'bye')],backToField);return}
-      if(S.gold<price){say([{text:sysText(n,'poor'),se:'buzzer'}],backToField);return}
+      if(i===NO){sayEnd([sysText(n,'bye')],backToField);return}
+      if(S.gold<price){sayEnd([{text:sysText(n,'poor'),se:'buzzer'}],backToField);return}
       let nights=1;
       const sleep=wake=>{S.gold-=price*nights;gold();closeAll();gold();G.mode='menu';
       const f=$('#fade');f.classList.add('on');const L=liveNpc(n);
@@ -4278,12 +4280,12 @@ function inn(n,pages){const S=G.S,price=+n.price||0,el=$('#hud');
         restAll();{const c=cntOf();c.inn=(+c.inn||0)+1}hud();f.classList.remove('on');
         setTimeout(()=>{f.innerHTML=''},600);if(cut){S.evw=S.evw||{};S.evw[cut.id]=true;setTimeout(()=>say([J(`（${stay}日目の朝、目が覚めた）`,`(${stay}일째 아침, 눈을 떴다)`)],()=>runEvent(cut,()=>{gold();if(refund)say([refund,...checkTitles([])],backToField);else backToField()})),450);return}setTimeout(()=>say([sysText(n,'rest')+extra,...checkTitles([])],backToField),450)};
       if(dayOn()){G.S.tod=Math.round((TOD_START[wake]??0)*dayLen());G.tintFade=null;refreshNpcs()}if(L.restBgm||L.restStill)innShow(L,f,fin);else{sfx('inn');setTimeout(()=>{playBgm(sceneBgm());fin()},900)}};
-      const go=()=>{if(dayOn()&&n.wake==='ask'&&curTod()!=='night'){closeAll();gold();wakeAsk(sleep,()=>say([sysText(n,'bye')],backToField));return}
+      const go=()=>{if(dayOn()&&n.wake==='ask'&&curTod()!=='night'){closeAll();gold();wakeAsk(sleep,()=>sayEnd([sysText(n,'bye')],backToField));return}
       sleep(n.wake==='ask'||TOD_START[n.wake]==null?'morning':n.wake)};
-      if(n.innLong&&i===1){const mx=Math.max(1,Math.min(99,price>0?Math.floor(S.gold/price):99));const m=$('#msg');m.innerHTML=pageHTML({text:price?J(`何泊なさいますか？\n（一晩 ${price} ${curU()}）`,`몇 박 하시겠습니까?\n(하룻밤 ${price} ${curU()})`):J('何泊しますか？','몇 박 할까요?')});m.hidden=false;
-        qtyPick($('#sub'),mx,price,q=>{nights=q;go()},()=>say([sysText(n,'bye')],backToField),J('これで泊まる','이걸로 묵는다'),J('泊','박'));return}
+      if(n.innLong&&i===1){const mx=Math.max(1,Math.min(99,price>0?Math.floor(S.gold/price):99));noteShow({text:price?J(`何泊なさいますか？\n（一晩 ${price} ${curU()}）`,`몇 박 하시겠습니까?\n(하룻밤 ${price} ${curU()})`):J('何泊しますか？','몇 박 할까요?')});
+        qtyPick($('#sub'),mx,price,q=>{nights=q;go()},()=>sayEnd([sysText(n,'bye')],backToField),J('これで泊まる','이걸로 묵는다'),J('泊','박'));return}
       go()},
-      ()=>say([sysText(n,'bye')],backToField))};
+      ()=>sayEnd([sysText(n,'bye')],backToField))};
   gold();if(pages.some(hasAny))say(pages,ask);else ask()}
 
 // ---- 戦闘（原作と同じ5つのコマンド）
@@ -4815,7 +4817,7 @@ function todOf(step){const f=((+step||0)%dayLen())/dayLen();return f<.15?'mornin
 const TOD_START={morning:0,day:.15,evening:.55,night:.7};
 // 試作版370：休むとき「いつまで休むか」をプレイヤーが選ぶ（宿屋・野営の道具で共通）
 const WAKE_CH=[['morning','朝まで','아침까지'],['day','昼まで','낮까지'],['evening','夕方まで','저녁까지'],['night','夜まで','밤까지']];
-function wakeAsk(go,cancel){G.mode='menu';const m=$('#msg');m.innerHTML=pageHTML({text:J('いつまで休みますか？','언제까지 쉬겠습니까?')});m.hidden=false;
+function wakeAsk(go,cancel){G.mode='menu';noteShow({text:J('いつまで休みますか？','언제까지 쉬겠습니까?')});
   menu($('#sub'),WAKE_CH.map(w=>({t:J(w[1],w[2])})),j=>go(WAKE_CH[j][0]),cancel);$('#sub').classList.add('mtop')}
 function campWake(it){const v=it.tmorn;if(!v)return'';if(v===true||v===1||v==='1')return'morning';return v}
 function curTod(){const S=G.S;return S?todOf(S.tod):'day'}
