@@ -535,6 +535,7 @@ td input[type=color]{min-width:48px;padding:2px}
 #evimg.fr-none,#fade img.fr-none{border:0;box-shadow:0 6px 18px rgba(0,0,0,.6)}
 #evimg.fr-img,#fade img.fr-img{border-style:solid;border-color:transparent;box-shadow:none;background:#000;background-clip:padding-box}
 #evimg.full{left:0;top:0;transform:none;width:100%;height:100%;max-width:none;object-fit:cover;border:0;box-shadow:none}
+/* 試作版460：会話の枠を上に出すスチル（st.mt） */#screen.mtp:not(.shopv):not(.battle) #msg{top:3%;bottom:auto}#screen.mtp:not(.shopv):not(.battle) #msg.hasn{top:calc(3% + var(--nh,0px))}#screen.mtp #evimg:not(.full){top:auto;bottom:4%;height:48%}
 #screen.vn .gw{background:rgba(6,5,15,.5)!important}#screen.vn #msg{text-shadow:0 0 3px #000,0 0 3px #000}
 #evbg{position:absolute;inset:0;background:transparent;pointer-events:none}#evbg.black{background:#000}#evbg[hidden]{display:none}
 #evimg{position:absolute;left:50%;top:4%;transform:translateX(-50%);max-width:74%;height:58%;object-fit:contain;background:#000;border:3px solid var(--edge);box-shadow:0 0 0 2px #000,0 0 0 4px var(--edge2),0 6px 18px rgba(0,0,0,.6)}#evimg[hidden]{display:none}
@@ -3210,6 +3211,7 @@ function renderEvents(){const L=$('#evList');if(!L)return;
     <label class="u">絵<select data-stsrc="${esc(s.id)}">${s.asset?`<option value=""${s.enemy==null?' selected':''}>読み込んだ画像</option>`:''}${P.enemies.map((e,j)=>`<option value="${j}"${s.enemy!=null&&+s.enemy===j?' selected':''}>敵：${esc(e.name)}</option>`).join('')}</select></label>
     <label class="u">背景<select data-stbg="${esc(s.id)}">${bbgOpts(s.bg||'','なし（黒）')}</select></label>
     <label class="u">出し方<select data-stfull="${esc(s.id)}"><option value=""${s.full?'':' selected'}>枠の中（スチル）</option><option value="1"${s.full?' selected':''}>画面いっぱい（会話の窓は半透明）</option></select></label>${s.full?'<span class="u">カットインで出しても画面いっぱい（大きさ・位置は無視）</span>':''}
+    <label class="chk" style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" data-stmt="${esc(s.id)}"${s.mt?' checked':''}>会話の枠を上に出す（人物が下のほうにいる絵など）</label>
     <label class="u">枠（会話・宿）<select data-stframe="${esc(s.id)}">${[['','ふだんの枠のまま'],['ornate','金の額縁'],['img','読み込んだ枠の絵'],['none','枠なし']].map(([v,l])=>`<option value="${v}"${(s.frame||'')===v?' selected':''}>${l}</option>`).join('')}</select></label>
     <label class="u">カットインの大きさ<select data-stcsz="${esc(s.id)}">${[['s','小'],['m','中（標準）'],['l','大']].map(([v,l])=>`<option value="${v}"${(s.csz||'m')===v?' selected':''}>${l}</option>`).join('')}</select></label>
     </div>${stCondHTML(s)}${stRandHTML(s)}${stAltHTML(s)}<div class="row" style="align-items:center"><span class="note" style="margin:0">並び順</span><button data-stmv="-1" style="min-height:36px">◀ 前へ</button><button data-stmv="1" style="min-height:36px">後ろへ ▶</button></div><div class="row"><button data-strepl="${esc(s.id)}" style="min-height:36px">画像を入れ替える</button><button data-stdel="${esc(s.id)}" style="min-height:36px">このスチルを消す</button></div></figure>`).join('');
@@ -3219,11 +3221,11 @@ function renderEvents(){const L=$('#evList');if(!L)return;
 let stEd='',stillsKeepScroll=false;
 /* 試作版435：画像を追加するスチルに最初から付ける設定。この端末に覚える（作品データには入れない） */
 function stNewCfg(){let c={};try{c=JSON.parse(localStorage.getItem('st_new'))||{}}catch(e){}if(c.bg&&!bbgById(c.bg))c.bg='';return c}
-function stNewProps(){const c=stNewCfg(),o={};if(c.full)o.full=true;if(c.frame)o.frame=c.frame;if(c.csz&&c.csz!=='m')o.csz=c.csz;if(c.bg)o.bg=c.bg;return o}
+function stNewProps(){const c=stNewCfg(),o={};if(c.full)o.full=true;if(c.mt)o.mt=true;if(c.frame)o.frame=c.frame;if(c.csz&&c.csz!=='m')o.csz=c.csz;if(c.bg)o.bg=c.bg;return o}
 function renderStNew(){const b=$('#stNew');if(!b)return;const c=stNewCfg(),sel=(k,l,L)=>`<label class="u">${l}<select data-stnew="${k}">${L.map(([v,t])=>`<option value="${v}"${(c[k]||(k==='csz'?'m':''))===v?' selected':''}>${t}</option>`).join('')}</select></label>`;
   const F=[['','枠の中（スチル）'],['1','画面いっぱい（会話の窓は半透明）']],R=[['','ふだんの枠のまま'],['ornate','金の額縁'],['img','読み込んだ枠の絵'],['none','枠なし']],Z=[['s','小'],['m','中（標準）'],['l','大']];
-  b.innerHTML=`<label class="u">背景<select data-stnew="bg">${bbgOpts(c.bg||'','なし（黒）')}</select></label>`+sel('full','出し方',F)+sel('frame','枠（会話・宿）',R)+sel('csz','カットインの大きさ',Z)+'<p class="note" style="margin:0">ここで決めた設定が、これから追加する画像の全部に付きます。変えるまでこのままです。すでにあるスチルは変わりません。</p>';
-  $('#stNewS').textContent=`追加するときの設定（${c.full?'画面いっぱい':'枠の中'}・カットイン${{s:'小',l:'大'}[c.csz]||'中'}${c.frame?'・'+R.find(x=>x[0]===c.frame)[1]:''}${c.bg?'・背景あり':''}）`}
+  b.innerHTML=`<label class="u">背景<select data-stnew="bg">${bbgOpts(c.bg||'','なし（黒）')}</select></label>`+sel('full','出し方',F)+sel('mt','会話の枠の位置',[['','下（ふだん）'],['1','上']])+sel('frame','枠（会話・宿）',R)+sel('csz','カットインの大きさ',Z)+'<p class="note" style="margin:0">ここで決めた設定が、これから追加する画像の全部に付きます。変えるまでこのままです。すでにあるスチルは変わりません。</p>';
+  $('#stNewS').textContent=`追加するときの設定（${c.full?'画面いっぱい':'枠の中'}${c.mt?'・会話は上':''}・カットイン${{s:'小',l:'大'}[c.csz]||'中'}${c.frame?'・'+R.find(x=>x[0]===c.frame)[1]:''}${c.bg?'・背景あり':''}）`}
 $('#stNew').addEventListener('change',e=>{const t=e.target,k=t.dataset.stnew;if(!k)return;const c=stNewCfg();c[k]=t.value;try{localStorage.setItem('st_new',JSON.stringify(c))}catch(x){}renderStNew()});
 // 試作版256：お金の単位 P.cur（空なら「両」）。スチルの枠 P.stillFrame={kind:''|'ornate'|'img'|'none',img,cut}、スチルごとに st.frame（'' なら全体のまま）
 const curU=()=>String(P.cur||'両');
@@ -3258,6 +3260,7 @@ $('#data').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(evInput(
   else if(d.stcc||d.stccn||d.stct){const[id,j]=(d.stcc||d.stccn||d.stct).split('|'),st=P.stills.find(x=>x.id===id),x=st&&(st.condAlt||[])[+j];if(!x)return;if(d.stcc){const was=condShape(x.cond),w0=!condVal(x.cond);x.cond=condParse(t.value,x.cond);save();if(was!==condShape(x.cond)||w0!==!condVal(x.cond)){stillsKeepScroll=true;renderEvents()}}else if(d.stccn){if(x.cond)x.cond.n=+t.value||0;save()}else{x.to=t.value;save();stillsKeepScroll=true;renderEvents()}}
   else if(d.stcat){const st=P.stills.find(x=>x.id===d.stcat);if(st){if(t.value.trim())st.cat=t.value.trim();else delete st.cat;save()}}
   else if(d.stfull){const st=P.stills.find(x=>x.id===d.stfull);if(st){if(t.value)st.full=true;else delete st.full;save()}}
+  else if(d.stmt){const st=P.stills.find(x=>x.id===d.stmt);if(st){if(t.checked)st.mt=true;else delete st.mt;save()}}
   else if(d.stcsz){const st=P.stills.find(x=>x.id===d.stcsz);if(st){if(t.value==='m')delete st.csz;else st.csz=t.value;save()}}
   else if(d.stsrc||d.stbg){const st=P.stills.find(x=>x.id===(d.stsrc||d.stbg));if(!st)return;if(d.stbg)st.bg=t.value;else if(t.value==='')delete st.enemy;else st.enemy=+t.value;save();renderEvents()}});
 $('#data').addEventListener('change',e=>{if(e.target.id==='evSel'){evSel=e.target.value;renderEvents();return}if(e.target.dataset.evf==='name'){const o=$('#evSel')&&$('#evSel').selectedOptions[0];if(o)o.textContent=e.target.value;return}if(e.target.dataset.stn)stillsChanged();else if(e.target.dataset.stcat)renderEvents();else if(e.target.dataset.flagn)renderEvents()});
@@ -3972,7 +3975,7 @@ function msgBody(p,f){const q=nameSplit(p),h=pageHTML(q.p);return{h:(f?`<div cla
 // 名前の枠と、上に出るメニュー（店の「買う・売る」など）が重ならないよう、メニューを上へずらす
 // 試作版239：入りきらないときは、まず行間と余白を詰める（.tight）→それでも無理なら上を空けて、最後にスクロール
 function fitSub(){fitSub0();if(typeof subMO!=='undefined')subMO.takeRecords()}
-function fitSub0(){const sb=$('#sub'),nb=$('#msgName'),hd=$('#hud');if(!sb)return;sb.style.top='';sb.style.maxHeight='';sb.classList.remove('tight');if($('#screen').classList.contains('shopv'))return;if(!nb||nb.hidden||sb.hidden||sb.classList.contains('bt'))return;
+function fitSub0(){const sb=$('#sub'),nb=$('#msgName'),hd=$('#hud');if(!sb)return;if(msgAtTop()&&!$('#msg').hidden){sb.classList.remove('tight');return}sb.style.top='';sb.style.maxHeight='';sb.classList.remove('tight');if($('#screen').classList.contains('shopv'))return;if(!nb||nb.hidden||sb.hidden||sb.classList.contains('bt'))return;
   const nt=nb.offsetTop;if(sb.offsetTop+sb.offsetHeight<=nt-2)return;sb.classList.add('tight');if(sb.offsetTop+sb.offsetHeight<=nt-2)return;const top0=hd&&!hd.hidden&&hd.offsetLeft<sb.offsetLeft+sb.offsetWidth&&hd.offsetLeft+hd.offsetWidth>sb.offsetLeft?hd.offsetTop+hd.offsetHeight+4:4;
   let t=Math.max(top0,nt-4-sb.offsetHeight);sb.style.top=t+'px';
   // 試作版339：入りきらないとき、一覧なら行を減らしてスクロールにする（窓だけ縮めると中身が枠の外にはみ出していた）
@@ -3982,8 +3985,9 @@ function fitSub0(){const sb=$('#sub'),nb=$('#msgName'),hd=$('#hud');if(!sb)retur
     else sb.style.maxHeight=Math.max(40,nt-4-t)+'px'}}
 const subMO=new MutationObserver(()=>fitSub());subMO.observe(document.querySelector('#sub'),{attributes:true,attributeFilter:['hidden','class'],childList:true});
 new MutationObserver(()=>fitSub()).observe(document.querySelector('#msgName'),{attributes:true,attributeFilter:['hidden','style']});
-function showName(el,name){const nb=$('#msgName');if(!nb)return;if(!name||el.hidden){nb.hidden=true;el._nmH=null;return}el._nmH=el.innerHTML;nb.textContent=name;nb.hidden=false;const sc=el.offsetParent||el.parentNode;nb.style.left=el.offsetLeft+'px';nb.style.top='auto';nb.style.bottom=(sc.clientHeight-el.offsetTop-2)+'px'}
-new MutationObserver(()=>{const el=$('#msg'),nb=$('#msgName');if(nb&&!nb.hidden&&el.innerHTML!==el._nmH)nb.hidden=true}).observe(document.querySelector('#msg'),{childList:true,subtree:true,characterData:true});
+function showName(el,name){const nb=$('#msgName');if(!nb)return;if(!name||el.hidden){nb.hidden=true;el.classList.remove('hasn');el._nmH=null;return}el._nmH=el.innerHTML;nb.textContent=name;nb.hidden=false;placeName()}
+/* 枠が上のときは、名前・会話の順に上から並べる */function placeName(){const el=$('#msg'),nb=$('#msgName');el.style.setProperty('--nh',(nb.offsetHeight-2)+'px');el.classList.add('hasn');const sc=el.offsetParent||el.parentNode;nb.style.left=el.offsetLeft+'px';nb.style.top='auto';nb.style.bottom=(sc.clientHeight-el.offsetTop-2)+'px'}
+new MutationObserver(()=>{const el=$('#msg'),nb=$('#msgName');if(nb&&!nb.hidden&&el.innerHTML!==el._nmH){nb.hidden=true;el.classList.remove('hasn')}}).observe(document.querySelector('#msg'),{childList:true,subtree:true,characterData:true});
 function msgLines(){const m=P.msgFix||{};return m.on===false?0:Math.max(2,Math.min(6,+m.lines||3))}
 function msgSplit(el,pages,i,f){if(el.scrollHeight<=el.clientHeight+1)return;const p0=typeof pages[i]==='string'?{text:pages[i]}:pages[i],full=fill(p0.text||'');
   const render=t=>{el.innerHTML=msgBody({...p0,text:t},f).h+'<span class="more">▼</span>'};
@@ -4183,15 +4187,15 @@ function fitList(el){const L=el.querySelector('.lst');if(!L)return;
   if(el.id==='sub'&&$('#screen').classList.contains('shopv')){el.style.top='';el.style.left='';el.style.fontSize='';el.style.maxWidth='';el.style.maxHeight='';L.style.maxHeight='';
     if(el.classList.contains('shl')){const av=el.clientHeight-(el.offsetHeight-L.offsetHeight)-(L.offsetTop-el.offsetTop)+0;const rows=Math.max(2,Math.floor((el.clientHeight-parseFloat(getComputedStyle(el).paddingTop)-parseFloat(getComputedStyle(el).paddingBottom))/rh));L.style.maxHeight=rows*rh+'px'}}
   else if(el.id==='sub'){const m=$('#msg'),scr=$('#screen'),W=scr.clientWidth,H=scr.clientHeight,gap=H*.02,h=$('#hud'),hv=!!h.innerHTML.trim()&&!h.hidden,n=L.querySelectorAll('.opt').length;
-    let bottom=m.hidden?H*.97:m.offsetTop-gap;/* 試作版443：名前の枠が出ているときは、その上まで */{const nb=$('#msgName');if(!m.hidden&&nb&&!nb.hidden&&nb.offsetTop<m.offsetTop)bottom=nb.offsetTop-4}
+    let bottom=m.hidden?H*.97:m.offsetTop-gap;/* 試作版443：名前の枠が出ているときは、その上まで */{const nb=$('#msgName');if(!m.hidden&&nb&&!nb.hidden&&nb.offsetTop<m.offsetTop)bottom=nb.offsetTop-4}const mt=msgAtTop()&&!m.hidden;if(mt)bottom=H*.97;
     // 置いてみて、横にはみ出すなら文字を縮め、何行入るかを返す
     const place=(top,left)=>{el.style.top=top+'px';el.style.left=left==null?'':left+'px';L.style.maxHeight='';el.style.fontSize='';if(!el.classList.contains('bt'))el.style.maxWidth='';
       let fs=parseFloat(getComputedStyle(el).fontSize),k=0;while(el.offsetLeft+el.offsetWidth>W*.98&&fs>8&&k++<30){fs-=.5;el.style.fontSize=fs+'px'}
       o=L.querySelector('.opt');rh=Math.max(1,o?o.offsetHeight:20);return Math.floor((bottom-el.offsetTop-(el.offsetHeight-L.offsetHeight))/rh)};
     // 基本は左上の窓（HP・お金など）の下。入りきらなければ、その右隣に上から出す
-    const topA=Math.max(H*.26,hv?h.offsetTop+h.offsetHeight+gap:0);let rows=place(topA,null);
+    const topA=mt?m.offsetTop+m.offsetHeight+gap:Math.max(H*.26,hv?h.offsetTop+h.offsetHeight+gap:0);let rows=place(topA,null);
     // 説明の窓が右に出る一覧（nd）は右隣に移さない
-    if(rows<n&&hv&&!el.classList.contains('nd')){const rowsB=place(H*.03,h.offsetLeft+h.offsetWidth+gap);if(rowsB<=rows)rows=place(topA,null);else rows=rowsB}
+    if(rows<n&&hv&&!mt&&!el.classList.contains('nd')){const rowsB=place(H*.03,h.offsetLeft+h.offsetWidth+gap);if(rowsB<=rows)rows=place(topA,null);else rows=rowsB}
     // それでも2行入らなければ、文字を少し縮める
     let k2=0;while(rows<Math.min(2,n)&&k2++<20){const fs=parseFloat(getComputedStyle(el).fontSize);if(fs<=9)break;el.style.fontSize=(fs-.5)+'px';o=L.querySelector('.opt');rh=o?o.offsetHeight:20;rows=Math.floor((bottom-el.offsetTop-(el.offsetHeight-L.offsetHeight))/rh)}
     L.style.maxHeight=(Math.max(2,rows)*rh)+'px'}
@@ -4947,16 +4951,17 @@ function battleCut(id,side,csz){const im=$('#bcut'),tok=++bcTok;const st=id&&alt
     const go=()=>{im.onload=null;im.hidden=false;void im.offsetWidth;requestAnimationFrame(()=>im.classList.remove('in-slide','in-zoom','in-fade'))};im.onload=go;if(im.getAttribute('src')===src&&im.complete)go();else im.src=src})}
 function cutinCmd(p,next){const im=$('#evcut'),tok=++cutTok;
   if(p.mode==='hide'){G.nowCut=null;im.classList.add('in-fade');setTimeout(()=>{if(tok===cutTok){im.hidden=true;im.classList.remove('in-fade')}next()},250);return}
-  const st=altSt(p.still);if(!st){next();return}G.nowCut=[st.id,G.preSt];
+  const st=altSt(p.still);if(!st){next();return}G.nowCut=[st.id,G.preSt];im.dataset.mt=st.mt?'1':'';
   stillSrc(st).then(src=>{if(tok!==cutTok)return;if(!src){next();return}
     const an=p.anim||'slide';im.className=st.full?'full'+(an!=='none'?' in-fade':''):`${p.size||'m'} p${p.pos||'r'}`+(an!=='none'?' in-'+an:'');im.style.transition=an==='none'?'none':'';
     im.onload=()=>{im.onload=null;im.hidden=false;void im.offsetWidth;requestAnimationFrame(()=>{im.classList.remove('in-slide','in-fade','in-zoom');setTimeout(next,an==='none'?0:300)})};if(im.getAttribute('src')===src&&im.complete)im.onload();else im.src=src})}
 // 試作版241：スチルの「出し方」st.full＝画面いっぱいのイラスト。出ている間は #screen に .vn（窓が半透明）。#evimg/#evbg の hidden を見て付け外し
-function syncVN(){const im=$('#evimg'),bg=$('#evbg'),cu=$('#evcut');$('#screen').classList.toggle('vn',!bg.hidden&&((!im.hidden&&im.classList.contains('full'))||(!cu.hidden&&cu.classList.contains('full'))))}
+const msgAtTop=()=>{const c=$('#screen').classList;return c.contains('mtp')&&!c.contains('shopv')&&!c.contains('battle')};
+function syncVN(){const im=$('#evimg'),bg=$('#evbg'),cu=$('#evcut'),sc=$('#screen'),mt=!bg.hidden&&((!im.hidden&&!!im.dataset.mt)||(!cu.hidden&&!!cu.dataset.mt));if(sc.classList.contains('mtp')!==mt){sc.classList.toggle('mtp',mt);if(!$('#msg').hidden&&!$('#msgName').hidden)placeName();const sb=$('#sub');if(!sb.hidden&&top())fitList(sb)}$('#screen').classList.toggle('vn',!bg.hidden&&((!im.hidden&&im.classList.contains('full'))||(!cu.hidden&&cu.classList.contains('full'))))}
 new MutationObserver(syncVN).observe(document.querySelector('#evimg'),{attributes:true,attributeFilter:['hidden','class']});new MutationObserver(syncVN).observe(document.querySelector('#evbg'),{attributes:true,attributeFilter:['hidden']});new MutationObserver(syncVN).observe(document.querySelector('#evcut'),{attributes:true,attributeFilter:['hidden','class']});
-function setStill(ref){const im=$('#evimg'),bg=$('#evbg');if(ref==='')return;bg.classList.toggle('black',ref==='black');const st=altSt(ref),tok=++stillTok;G.nowSt=st?[st.id,G.preSt]:null;im.classList.toggle('full',!!(st&&st.full));applyFrame(im,st);
-  if(!st){im.hidden=true;im.removeAttribute('src');return}
-  if(st.enemy==null&&!bbgById(st.bg||'')){const src=asset(st.asset);if(!src){im.hidden=true;im.removeAttribute('src');return}im.src=src;im.hidden=false;return}
+function setStill(ref){const im=$('#evimg'),bg=$('#evbg');if(ref==='')return;bg.classList.toggle('black',ref==='black');const st=altSt(ref),tok=++stillTok;G.nowSt=st?[st.id,G.preSt]:null;im.classList.toggle('full',!!(st&&st.full));applyFrame(im,st);im.dataset.mt=st&&st.mt?'1':'';
+  if(!st){im.hidden=true;im.removeAttribute('src');syncVN();return}
+  if(st.enemy==null&&!bbgById(st.bg||'')){const src=asset(st.asset);if(!src){im.hidden=true;im.removeAttribute('src');return}im.src=src;im.hidden=false;syncVN();return}
   im.hidden=true;stillSrc(st).then(src=>{if(tok!==stillTok)return;if(!src){im.hidden=true;return}im.src=src;im.hidden=false})}
 function setFlag(id,on){const S=G.S;S.flags=(S.flags||[]).filter(f=>f!==id);if(on)S.flags.push(id);refreshNpcs()}
 // NPCが今出ているか：倒した・命令で消した・出てくる条件に合わない、のどれでもない
