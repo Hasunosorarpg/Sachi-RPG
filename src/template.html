@@ -230,7 +230,7 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
 #tilePick.ipk #tpkList{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))!important;max-height:58vh!important}#tilePick.ipk #tpkList button{justify-items:start;text-align:left;padding:6px 8px;min-height:44px!important}#tilePick.ipk #tpkList span{font-size:15px}#tilePick.ipk #tpkList small{font-size:11px;color:var(--dim);font-family:sans-serif}
 #tilePick.spk #tpkList{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important;max-height:58vh!important}#tilePick.spk #tpkList img{width:100%;height:auto;aspect-ratio:16/9;image-rendering:auto;object-fit:contain!important}#tilePick.spk #tpkList span{font-size:14px}#tpkList span{max-width:100%;overflow:hidden;font-size:13px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-all;font-family:sans-serif}
 #cpkTabs button{flex:0 0 auto;padding:4px 10px}#cpkTabs button[aria-pressed=true]{background:var(--acc);color:#000}#cpkList button{text-align:left;padding:6px 10px}#cpkList button.on{outline:2px solid var(--acc)}.cpkb{width:100%;text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cpscroll{overflow:auto;max-height:56vh;border:2px solid var(--edge)}#cpc{display:block;width:100%;image-rendering:pixelated;touch-action:manipulation}
+#cellPick{touch-action:pan-y}#cellPick .cpw{grid-template-columns:minmax(0,1fr)}.cpscroll{border:2px solid var(--edge);min-width:0}#cpc{display:block;width:100%;touch-action:none;background:#0b0a1e;cursor:crosshair}#cpMini{touch-action:none;border:1px solid var(--edge);display:block;flex:none}.cppad{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.cppad button{min-height:40px;padding:0;min-width:0}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:6px}.tgrid button{padding:3px;min-height:0;position:relative;display:grid}.tgrid img{width:100%;aspect-ratio:1;image-rendering:pixelated;display:block}
 .tgrid button span{position:absolute;left:5px;top:3px;font-size:11px;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000}.tgrid button.nw::after{content:"✕";position:absolute;right:5px;bottom:3px;font-size:12px;color:#ff8a8a;text-shadow:0 0 2px #000}
 .tdet{display:grid;grid-template-columns:112px 1fr;gap:12px;align-items:start}.tdet img{width:112px;height:112px;image-rendering:pixelated;border:2px solid var(--edge)}.tdet .f{display:grid;gap:8px}.tdet label{display:grid;gap:2px;font-size:14px;color:var(--dim)}.tdet .chk{display:flex;align-items:center;gap:6px}
@@ -643,11 +643,12 @@ td input[type=color]{min-width:48px;padding:2px}
   <div id="cpkList" style="display:grid;gap:4px;overflow:auto;max-height:52vh"></div>
   <div class="row"><span id="cpkN" class="note" style="margin:0;flex:1"></span><button id="cpkClose">やめる</button></div></div></div>
 <div id="cellPick" class="cp" hidden role="dialog" aria-modal="true" aria-labelledby="cpTitle"><div class="cpw win"><h2 id="cpTitle">行き先のマス</h2>
-  <div class="row" style="gap:6px;align-items:center"><select id="cpMap" hidden style="flex:1 1 10em;min-width:0"></select><button id="cpZin" aria-label="拡大">＋</button><button id="cpZout" aria-label="縮小">－</button><button id="cpZfit">全体</button></div>
+  <div class="row" style="gap:6px;align-items:center"><select id="cpMap" hidden style="flex:1 1 10em;min-width:0"></select><button id="cpZin" aria-label="拡大">＋</button><button id="cpZout" aria-label="縮小">－</button><button id="cpZfit">全体</button><button id="cpZsel">選んだ所</button></div>
   <div class="cpscroll"><canvas id="cpc"></canvas></div>
   <label id="cpCondL" hidden style="display:grid;gap:2px">出てくる条件（例：フラグがオンのときだけ船が出る）<select id="cpCond"></select></label>
-  <p class="note" style="margin:0">マスをタップして選んでください。広いマップは「＋」で拡大して、指でずらせます。</p>
-  <div class="row"><span id="cpPos" class="note" style="margin:0;flex:1"></span><button id="cpOk">決定</button><button id="cpCancel">やめる</button></div></div></div>
+  <p class="note" style="margin:0">タップで選ぶ・1本指でずらす・2本指で拡大。</p>
+  <div class="row" style="gap:10px;flex-wrap:nowrap;align-items:center"><canvas id="cpMini" aria-label="全体の地図。タップした所へ移る"></canvas><div style="flex:1;min-width:0;display:grid;gap:6px"><span id="cpPos" class="note" style="margin:0"></span><div class="cppad"><button data-cpn="-1,0" aria-label="左へ1マス">◀</button><button data-cpn="0,-1" aria-label="上へ1マス">▲</button><button data-cpn="0,1" aria-label="下へ1マス">▼</button><button data-cpn="1,0" aria-label="右へ1マス">▶</button></div></div></div>
+  <div class="row" style="justify-content:flex-end"><button id="cpOk">決定</button><button id="cpCancel">やめる</button></div></div></div>
 
 <script>
 {
@@ -2665,27 +2666,53 @@ $('#cpkClose').onclick=()=>{$('#condPick').hidden=true;cpkSel=null};
 $('#condPick').addEventListener('click',e=>{if(e.target.id==='condPick'){$('#condPick').hidden=true;cpkSel=null}});
 let cpState=null;
 // 試作版204：opt.mapSel＝マップも選べる、opt.cond/onCond＝出てくる条件もここで選ぶ。＋－で拡大して指でスクロール
-function openCellPicker(mapId,x,y,done,opt={}){const M=mapById(mapId)||P.maps[0];cpState={M,x:+x||0,y:+y||0,done,z:1,opt};$('#cpTitle').textContent=opt.title||`行き先のマス：${M.name}`;
+function openCellPicker(mapId,x,y,done,opt={}){const M=mapById(mapId)||P.maps[0];cpState={M,x:+x||0,y:+y||0,done,cam:{...(CPCAM[M.id]||{x:0,y:0,s:0})},opt};$('#cpTitle').textContent=opt.title||`行き先のマス：${M.name}`;
   const ms=$('#cpMap');ms.hidden=!opt.mapSel;if(opt.mapSel)ms.innerHTML=P.maps.map(m=>`<option value="${esc(m.id)}"${m.id===M.id?' selected':''}>${esc(m.name)}</option>`).join('');
   $('#cpCondL').hidden=!opt.onCond;if(opt.onCond)$('#cpCond').innerHTML=condOpts(condVal(opt.cond));
-  $('#cellPick').hidden=false;drawPicker();cpCenter()}
-function cpCenter(){if(!cpState)return;const M=cpState.M,
-  // 選んでいるマスが見えるようにスクロール
-  sc=$('.cpscroll'),c=$('#cpc');sc.scrollTop=Math.max(0,(cpState.y+.5)/M.map.h*c.clientHeight-sc.clientHeight/2);sc.scrollLeft=Math.max(0,(cpState.x+.5)/M.map.w*c.clientWidth-sc.clientWidth/2)}
-function drawPicker(){const{M,x,y}=cpState,m=M.map,c=$('#cpc'),g=c.getContext('2d'),ps=Math.max(2,Math.min(T,Math.floor(Math.sqrt(1.6e7/(m.w*m.h)))));c.width=m.w*ps;c.height=m.h*ps;g.setTransform(ps/T,0,0,ps/T,0,0);
-  {const pw=(c.parentElement.clientWidth||300)-4;c.style.width=Math.round(pw*(cpState.z||1))+'px'}
-  for(let i=0;i<m.t.length;i++)g.drawImage(TC[m.t[i]]||TC[0],(i%m.w)*T,(i/m.w|0)*T);
-  for(const n of M.npcs)drawNpc(g,n,n.sprite,+n.dir,0,n.x*T,n.y*T);
-  for(const w of M.warps){g.strokeStyle='#5adcff';g.lineWidth=4;g.strokeRect(w.x*T+2,w.y*T+2,T-4,T-4)}
-  if(ps>=8){g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=T/ps;for(let i=0;i<=m.w;i++)g.strokeRect(i*T,0,0,m.h*T);for(let j=0;j<=m.h;j++)g.strokeRect(0,j*T,m.w*T,0)}
-  g.fillStyle='rgba(255,210,87,.55)';g.fillRect(x*T,y*T,T,T);g.lineWidth=12;g.strokeStyle='#ffd257';g.strokeRect(x*T+6,y*T+6,T-12,T-12);g.lineWidth=4;g.strokeStyle='#000';g.strokeRect(x*T,y*T,T,T);
-  $('#cpPos').textContent=`（${x}, ${y}）`+(TILES[m.t[y*m.w+x]]&&!TILES[m.t[y*m.w+x]].w?'　※通れないマスです':'')}
-$('#cpc').addEventListener('click',e=>{if(!cpState)return;const r=$('#cpc').getBoundingClientRect(),m=cpState.M.map;
-  cpState.x=Math.max(0,Math.min(m.w-1,((e.clientX-r.left)/r.width*m.w)|0));cpState.y=Math.max(0,Math.min(m.h-1,((e.clientY-r.top)/r.height*m.h)|0));drawPicker()});
-$('#cpMap').onchange=e=>{if(!cpState)return;const M=mapById(e.target.value);if(!M)return;cpState.M=M;cpState.x=Math.min(cpState.x,M.map.w-1);cpState.y=Math.min(cpState.y,M.map.h-1);cpState.z=1;drawPicker();cpCenter()};
+  $('#cellPick').hidden=false;drawPicker()}
+/* 試作版467：場所を選ぶ窓。見ている範囲だけを描くカメラ式（cpState.cam＝{x,y 左上のマス, s 1マスの画素, fit}）。全体の絵は開いた時に1回だけ縮めて作り（ov）、引いた時とミニ地図に使う */
+const CPOV=new WeakMap(),CPCAM={};let CPSM={k:null,m:new Map()};/* 中くらいの拡大で使う16pxのタイル */function cpSm(t){if(CPSM.k!==TC){CPSM={k:TC,m:new Map()}}let k=CPSM.m.get(t);if(!k){k=document.createElement('canvas');k.width=k.height=16;const q=k.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(TC[t]||TC[0],0,0,16,16);CPSM.m.set(t,k)}return k}
+function cpOverview(M){const old=CPOV.get(M);if(old&&old.v===editVer&&old.tc===TC)return old;const m=M.map,ps=Math.max(1,Math.min(24,Math.floor(Math.sqrt(8e6/(m.w*m.h))))),c=document.createElement('canvas');c.width=m.w*ps;c.height=m.h*ps;const g=c.getContext('2d'),sm=new Map(),get=t=>{let k=sm.get(t);if(!k){k=document.createElement('canvas');k.width=k.height=ps;const q=k.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(TC[t]||TC[0],0,0,ps,ps);sm.set(t,k)}return k},O=m.o||[];
+  for(let i=0;i<m.t.length;i++){const x=(i%m.w)*ps,y=(i/m.w|0)*ps;g.drawImage(get(m.t[i]),x,y);if(O[i]>=0)g.drawImage(get(O[i]),x,y)}const r={c,ps,v:editVer,tc:TC};CPOV.set(M,r);return r}
+function cpSize(){const m=cpState.M.map,W=Math.max(120,$('.cpscroll').clientWidth||300);return{W,H:Math.round(Math.max(Math.min(220,innerHeight*.35),Math.min(W*m.h/m.w,innerHeight*.48)))}}
+function cpClamp(){const{W,H}=cpSize(),m=cpState.M.map,k=cpState.cam;k.fit=Math.min(W/m.w,H/m.h);k.s=Math.max(k.fit,Math.min(Math.max(72,k.fit),k.s||k.fit));const vw=W/k.s,vh=H/k.s;k.x=vw>=m.w?(m.w-vw)/2:Math.max(0,Math.min(m.w-vw,k.x));k.y=vh>=m.h?(m.h-vh)/2:Math.max(0,Math.min(m.h-vh,k.y))}
+/* 画面の (px,py) の下にあるマスを動かさずに、大きさだけ変える */function cpZoom(s,px,py){const k=cpState.cam,wx=k.x+px/k.s,wy=k.y+py/k.s;k.s=s;cpClamp();k.x=wx-px/k.s;k.y=wy-py/k.s;cpDrawQ()}
+function cpCenter(zoom){if(!cpState)return;const{W,H}=cpSize(),k=cpState.cam;if(zoom)k.s=Math.max(k.s,28);k.x=cpState.x+.5-W/k.s/2;k.y=cpState.y+.5-H/k.s/2;cpDrawQ()}
+let cpRaf=0;const cpDrawQ=()=>{if(!cpRaf)cpRaf=requestAnimationFrame(()=>{cpRaf=0;if(cpState)drawPicker()})};
+function drawPicker(){const{M,x,y}=cpState,m=M.map,c=$('#cpc'),g=c.getContext('2d'),{W,H}=cpSize(),dpr=Math.min(3,devicePixelRatio||1);cpClamp();const k=cpState.cam;CPCAM[M.id]={...k};/* 次に同じマップを開いた時は、前に見ていた所から */if(!cpState.ov)cpState.ov=cpOverview(M);const ov=cpState.ov;
+  c.style.height=H+'px';if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}
+  g.setTransform(1,0,0,1,0,0);g.fillStyle='#0b0a1e';g.fillRect(0,0,c.width,c.height);const z=k.s*dpr/T;g.setTransform(z,0,0,z,-k.x*k.s*dpr,-k.y*k.s*dpr);
+  const x0=Math.max(0,Math.floor(k.x)),y0=Math.max(0,Math.floor(k.y)),x1=Math.min(m.w,Math.ceil(k.x+W/k.s)),y1=Math.min(m.h,Math.ceil(k.y+H/k.s)),O=m.o||[];
+  if(k.s*dpr<=ov.ps*1.3||(x1-x0)*(y1-y0)>9000){g.imageSmoothingEnabled=true;g.drawImage(ov.c,0,0,m.w*T,m.h*T)}
+  else if(k.s<12){g.imageSmoothingEnabled=true;for(let j=y0;j<y1;j++)for(let i=x0;i<x1;i++){const q=j*m.w+i;g.drawImage(cpSm(m.t[q]),i*T,j*T,T,T);if(O[q]>=0)g.drawImage(cpSm(O[q]),i*T,j*T,T,T)}}
+  else{for(let j=y0;j<y1;j++)for(let i=x0;i<x1;i++){const q=j*m.w+i,t=m.t[q];g.drawImage(autoImg(t,(dx,dy)=>{const nx=i+dx,ny=j+dy;return nx<0||ny<0||nx>=m.w||ny>=m.h?null:m.t[ny*m.w+nx]})||TC[t]||TC[0],i*T,j*T);if(O[q]>=0)g.drawImage(TC[O[q]]||TC[0],i*T,j*T)}
+    for(let j=Math.max(0,y0-1);j<Math.min(m.h,y1+1);j++)for(let i=Math.max(0,x0-1);i<Math.min(m.w,x1+1);i++)for(const v of[m.t[j*m.w+i],O[j*m.w+i]]){const q=v>=0&&TC[v];if(q&&q.ov)g.drawImage(q.ov.im,i*T+q.ov.dx,j*T+q.ov.dy,q.ov.w,q.ov.w)}}
+  for(const n of M.npcs)if(n.floor)drawNpc(g,n,n.sprite,+n.dir,0,n.x*T,n.y*T);for(const n of M.npcs)if(!n.floor)drawNpc(g,n,n.sprite,+n.dir,0,n.x*T,n.y*T);
+  const px=T/k.s;/* 画面の1px */
+  if(k.s>=14){g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=px;for(let i=x0;i<=x1;i++)g.strokeRect(i*T,y0*T,0,(y1-y0)*T);for(let j=y0;j<=y1;j++)g.strokeRect(x0*T,j*T,(x1-x0)*T,0)}
+  for(const w of M.warps){const r=Math.max(T,7*px);g.strokeStyle='#5adcff';g.lineWidth=2*px;g.strokeRect((w.x+.5)*T-r/2,(w.y+.5)*T-r/2,r,r);if(k.s>=16){const d=mapById(w.to&&w.to.map);if(d){g.font=`bold ${12*px}px sans-serif`;g.textAlign='center';g.lineWidth=3*px;g.strokeStyle='#000';g.fillStyle='#fff';const ty=(w.y+1)*T+13*px;g.strokeText(d.name,(w.x+.5)*T,ty);g.fillText(d.name,(w.x+.5)*T,ty);g.textAlign='start'}}}
+  {/* 選んだマス：引いている時も見失わないよう、印は最低14pxの大きさにする */const r=Math.max(T,14*px),X=(x+.5)*T-r/2,Y=(y+.5)*T-r/2;g.fillStyle='rgba(255,210,87,.45)';g.fillRect(x*T,y*T,T,T);g.lineWidth=5*px;g.strokeStyle='#000';g.strokeRect(X,Y,r,r);g.lineWidth=2.5*px;g.strokeStyle='#ffd257';g.strokeRect(X,Y,r,r)}
+  g.setTransform(1,0,0,1,0,0);
+  {const mn=$('#cpMini'),q=Math.min(104/m.w,104/m.h),w=Math.max(8,Math.round(m.w*q)),h=Math.max(8,Math.round(m.h*q)),g2=mn.getContext('2d');if(mn.width!==w*2||mn.height!==h*2){mn.width=w*2;mn.height=h*2;mn.style.width=w+'px';mn.style.height=h+'px'}g2.imageSmoothingEnabled=true;g2.drawImage(ov.c,0,0,w*2,h*2);const e=2*q;
+    g2.lineWidth=2;g2.strokeStyle='#fff';g2.strokeRect(Math.max(1,k.x*e),Math.max(1,k.y*e),Math.min(w*2-2,W/k.s*e),Math.min(h*2-2,H/k.s*e));g2.fillStyle='#000';g2.fillRect((x+.5)*e-4,(y+.5)*e-4,8,8);g2.fillStyle='#ffd257';g2.fillRect((x+.5)*e-3,(y+.5)*e-3,6,6)}
+  const q=y*m.w+x,tt=TILES[O[q]>=0?O[q]:m.t[q]];$('#cpPos').textContent=`（${x}, ${y}）`+(tt&&!tt.w?'　※通れないマスです':'')}
+{const c=$('#cpc'),PT=new Map();let pin=null,pan=null,tap=null,last=0;const at=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+  const pinS=()=>{const[a,b]=[...PT.values()],k=cpState.cam,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;pin={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,s:k.s,wx:k.x+mx/k.s,wy:k.y+my/k.s}},panS=()=>{const[a]=[...PT.values()];pan={x:a[0],y:a[1],cx:cpState.cam.x,cy:cpState.cam.y}};
+  c.addEventListener('pointerdown',e=>{if(!cpState)return;try{c.setPointerCapture(e.pointerId)}catch(_){}PT.set(e.pointerId,at(e));if(PT.size===1){tap=at(e);panS()}else{tap=null;pan=null;if(PT.size===2)pinS()}});
+  c.addEventListener('pointermove',e=>{if(!cpState||!PT.has(e.pointerId))return;const p=at(e),k=cpState.cam;PT.set(e.pointerId,p);if(pin&&PT.size>=2){const[a,b]=[...PT.values()],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;k.s=pin.s*(Math.hypot(a[0]-b[0],a[1]-b[1])||1)/pin.d;cpClamp();k.x=pin.wx-mx/k.s;k.y=pin.wy-my/k.s;cpDrawQ();return}
+    if(tap&&Math.hypot(p[0]-tap[0],p[1]-tap[1])<9)return;tap=null;if(pan){k.x=pan.cx-(p[0]-pan.x)/k.s;k.y=pan.cy-(p[1]-pan.y)/k.s;cpDrawQ()}});
+  const end=e=>{if(!PT.has(e.pointerId))return;PT.delete(e.pointerId);if(PT.size<2)pin=null;if(!cpState){tap=null;return}if(PT.size===1){panS();return}pan=null;if(tap&&e.type==='pointerup'){const k=cpState.cam,m=cpState.M.map,x=Math.floor(k.x+tap[0]/k.s),y=Math.floor(k.y+tap[1]/k.s);if(x>=0&&y>=0&&x<m.w&&y<m.h){cpState.x=x;cpState.y=y;cpDrawQ()}}tap=null};
+  c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
+  c.addEventListener('wheel',e=>{if(!cpState)return;e.preventDefault();const p=at(e);cpZoom(cpState.cam.s*(e.deltaY<0?1.2:1/1.2),p[0],p[1])},{passive:false});
+  const mn=$('#cpMini');let md=false;const mv=e=>{if(!cpState)return;const r=mn.getBoundingClientRect(),m=cpState.M.map,{W,H}=cpSize(),k=cpState.cam;if(k.s<k.fit*1.5)k.s=Math.min(40,k.fit*4);k.x=(e.clientX-r.left)/r.width*m.w-W/k.s/2;k.y=(e.clientY-r.top)/r.height*m.h-H/k.s/2;cpDrawQ()};
+  mn.addEventListener('pointerdown',e=>{md=true;try{mn.setPointerCapture(e.pointerId)}catch(_){}mv(e)});mn.addEventListener('pointermove',e=>{if(md)mv(e)});for(const t of['pointerup','pointercancel'])mn.addEventListener(t,()=>{md=false});
+  $('#cellPick').addEventListener('click',e=>{const b=e.target.closest('[data-cpn]');if(!b||!cpState)return;const[dx,dy]=b.dataset.cpn.split(',').map(Number),m=cpState.M.map,k=cpState.cam,{W,H}=cpSize();cpState.x=Math.max(0,Math.min(m.w-1,cpState.x+dx));cpState.y=Math.max(0,Math.min(m.h-1,cpState.y+dy));
+    /* 画面の外へ出たら追いかける */const X=cpState.x,Y=cpState.y;if(X<k.x)k.x=X;if(X+1>k.x+W/k.s)k.x=X+1-W/k.s;if(Y<k.y)k.y=Y;if(Y+1>k.y+H/k.s)k.y=Y+1-H/k.s;cpDrawQ()});
+  addEventListener('resize',()=>{if(cpState)cpDrawQ()})}
+$('#cpMap').onchange=e=>{if(!cpState)return;const M=mapById(e.target.value);if(!M)return;cpState.M=M;cpState.x=Math.min(cpState.x,M.map.w-1);cpState.y=Math.min(cpState.y,M.map.h-1);cpState.ov=null;cpState.cam={...(CPCAM[M.id]||{x:0,y:0,s:0})};drawPicker()};
 $('#cpCond').onchange=e=>{if(cpState&&cpState.opt.onCond)cpState.opt.onCond(e.target.value)};
-{const zm=f=>{if(!cpState)return;const m=cpState.M.map,pw=($('.cpscroll').clientWidth||300)-4,mx=Math.max(1,m.w*48/pw);cpState.z=f?Math.max(1,Math.min(mx,cpState.z*f)):1;drawPicker();cpCenter()};
-  $('#cpZin').onclick=()=>zm(1.6);$('#cpZout').onclick=()=>zm(1/1.6);$('#cpZfit').onclick=()=>zm(0)}
+{const zm=f=>{if(!cpState)return;const{W,H}=cpSize();cpZoom(cpState.cam.s*f,W/2,H/2)};/* 見ている所の真ん中を動かさずに拡大・縮小する */
+  $('#cpZin').onclick=()=>zm(2);$('#cpZout').onclick=()=>zm(1/2);$('#cpZfit').onclick=()=>{if(cpState){cpState.cam={x:0,y:0,s:0};drawPicker()}};$('#cpZsel').onclick=()=>cpCenter(true)}
 $('#cpOk').onclick=()=>{const st=cpState;$('#cellPick').hidden=true;cpState=null;if(st)st.done(st.x,st.y,st.M)};
 $('#cpCancel').onclick=()=>{$('#cellPick').hidden=true;cpState=null};
 $('#cellPick').addEventListener('click',e=>{if(e.target.id==='cellPick'){$('#cellPick').hidden=true;cpState=null}});
