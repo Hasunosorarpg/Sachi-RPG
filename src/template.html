@@ -251,7 +251,7 @@ details.fd{margin-bottom:8px}details.fd>summary{display:flex;gap:8px;align-items
 .evp.ch>.br{border-left:3px solid #5adcff;padding:6px 0 6px 8px;margin-left:2px;display:grid;gap:6px}.evp.ch>.br.no{border-left-color:#ff8a8a}
 .evp.cmd{background:#16133d;border-radius:4px;padding:8px}.evp .chk{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--dim)}
 .evp{border-top:1px dashed #3a35a0;padding-top:8px;display:grid;gap:4px}.evp .bh{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--dim)}.evp .bh span{margin-right:auto}
-.evp .bh button{min-height:32px;padding:0 10px}.evp textarea{min-height:64px}
+.evp .bh button{min-height:32px;padding:0 10px;white-space:nowrap;flex:none}.evp textarea{min-height:64px}
 .stills{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 [data-g=gear] .gtwo{display:block}[data-g=gear] [data-gw][hidden]{display:none}
 #stTabs button,#tpkTabs button{flex:0 0 auto;white-space:nowrap}
@@ -2965,11 +2965,11 @@ function evEntryHTML(ei,lp,p,pi,len){const k=p.kind||'msg',ref=`${ei}|${lp}|${pi
       <p class="note" style="margin:0">待たないときは、フキダシを出したまま次の命令（会話など）へ進みます。自分の絵は「画像」タブのスチルに入れて選びます（背景が透明な絵がきれいです）。</p>`}
   else if(k==='cam'){/* 試作版328：視点（カメラ）を動かす。ずらす／NPCを映す／主人公に戻す。イベントが終わると自動で主人公に戻る */const cm=edm(),op=n=>`<option value="${esc(String(n.id))}"${String(p.who)===String(n.id)?' selected':''}>${esc(n.name)}（${n.x}, ${n.y}）</option>`;
     const other=p.who&&p.who!=='self'&&!cm.npcs.some(n=>String(n.id)===String(p.who))?P.maps.flatMap(m=>m.npcs.filter(n=>String(n.id)===String(p.who)).map(n=>`<optgroup label="${esc(m.name)}（ほかのマップ）">${op(n)}</optgroup>`)).join(''):'';
-    body=`<div class="row"><select ${a('mode')} aria-label="動かし方" style="flex:1">${[['rel','主人公から何マスかずらす'],['npc','NPC・置物を映す'],['back','主人公に戻す']].map(([v,l])=>`<option value="${v}"${(p.mode||'rel')===v?' selected':''}>${l}</option>`).join('')}</select>
+    body=`<div class="row"><select ${a('mode')} aria-label="動かし方" style="flex:1 1 15em;min-width:0">${[['rel','主人公から何マスかずらす'],['npc','NPC・置物を映す'],['back','主人公に戻す']].map(([v,l])=>`<option value="${v}"${(p.mode||'rel')===v?' selected':''}>${l}</option>`).join('')}</select>
       <select ${a('spd')} aria-label="速さ">${[['0.5','ゆっくり'],['1','ふつう'],['2','速い'],['0','一瞬で']].map(([v,l])=>`<option value="${v}"${String(p.spd??'1')===v?' selected':''}>${l}</option>`).join('')}</select></div>
-      ${(p.mode||'rel')==='rel'?`<div class="row"><label class="chk">横<input type="number" ${a('dx')} value="${+p.dx||0}" style="width:4.5em"><button type="button" data-neg="1" aria-label="横の＋と−を入れ替える" style="min-height:34px;padding:0 8px">±</button></label><label class="chk">縦<input type="number" ${a('dy')} value="${+p.dy||0}" style="width:4.5em"><button type="button" data-neg="1" aria-label="縦の＋と−を入れ替える" style="min-height:34px;padding:0 8px">±</button></label></div><p class="note" style="margin:0">横は右が＋・左が−、縦は下が＋・上が−（マス）。例：2マス下なら 横0・縦2。−はキーボードに無くても「±」で付け外しできます。</p>`:''}
+      ${(p.mode||'rel')==='rel'?`<div class="row"><label class="chk">横<input type="number" ${a('dx')} value="${+p.dx||0}" style="width:4.5em"><button type="button" data-neg="1" aria-label="横の＋と−を入れ替える" style="min-height:34px;padding:0 8px">±</button></label><label class="chk">縦<input type="number" ${a('dy')} value="${+p.dy||0}" style="width:4.5em"><button type="button" data-neg="1" aria-label="縦の＋と−を入れ替える" style="min-height:34px;padding:0 8px">±</button></label></div><p style="margin:0;color:var(--acc)" data-camsay>主人公から ${camSay(p)}</p><p class="note" style="margin:0">横は右が＋・左が−、縦は下が＋・上が−（マス）。例：2マス上なら 横0・縦−2。−はキーボードに無くても「±」で付け外しできます。</p>`:''}
       ${p.mode==='npc'?`<select ${a('who')} aria-label="映すNPC"><option value="self"${p.who==='self'?' selected':''}>この人（話しかけたNPC）</option>${cm.npcs.length?`<optgroup label="${esc(cm.name)}のNPC・置物">${cm.npcs.map(op).join('')}</optgroup>`:''}${other}</select><p class="note" style="margin:0">NPCが歩いていれば、視点も一緒についていきます。</p>`:''}
-      <p class="note" style="margin:0">視点が着いてから次の命令へ進みます。マップの端より外は映りません。イベントが終わると、主人公の視点に戻ります。</p>`}
+      <p class="note" style="margin:0">視点が着いてから次の命令へ進みます。マップの端より外は映らないので、端の近くではその方向へ動きません。イベントが終わると、主人公の視点に戻ります。</p>`}
   else if(k==='cutin'){const o=(f,list)=>`<select ${a(f)} aria-label="${f}">${list.map(([v,l])=>`<option value="${v}"${(p[f]||'')===v?' selected':''}>${l}</option>`).join('')}</select>`;
     body=`<div class="row">${o('mode',[['show','出す'],['hide','消す']])}${p.mode!=='hide'?`<select ${a('still')} aria-label="絵" style="flex:1">${(P.stills||[]).map(x=>`<option value="${esc(x.id)}"${p.still===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''}</div>
       ${p.mode!=='hide'?`<div class="row">${o('size',[['s','小さく'],['m','中くらい'],['l','大きく']])}${o('pos',[['l','左'],['c','真ん中'],['r','右']])}${o('anim',[['slide','横から滑り込む'],['fade','ふわっと出る'],['zoom','飛び出す'],['none','すぐ出る']])}</div>`:''}
@@ -3342,6 +3342,7 @@ $('#data').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
     for(const x of P.stills||[])if(x.lookAlt)for(const r in x.lookAlt)if(x.lookAlt[r]===d.stdel)delete x.lookAlt[r];
     for(const k of P.skills){if(k.cut===d.stdel)k.cut='';if(k.lookCut)for(const r in k.lookCut)if(k.lookCut[r]===d.stdel)delete k.lookCut[r]}for(const k of P.items)if(k.cut===d.stdel){delete k.cut;delete k.cside;delete k.csz}for(const en of P.enemies)for(const k of en.skills||[])if(k.cut===d.stdel)k.cut=''}
   else return;stillsChanged();save()});
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!/^d[xy]$/.test(t.dataset.ek||''))return;const b=t.closest('.evp'),o=b&&b.querySelector('[data-camsay]');if(!o)return;const v=k=>+(b.querySelector(`[data-ek=${k}]`)||{}).value||0;o.textContent='主人公から '+camSay({dx:v('dx'),dy:v('dy')})});
 function evInput(t){const d=t.dataset;
   if(d.ef&&/^ocn?\d$/.test(d.ek)){const[ei,lp,pi]=d.ef.split('|'),p=evList(ei,lp)[+pi],o=d.ek.slice(-1);if(d.ek.startsWith('ocn')){if(p['oc'+o])p['oc'+o].n=+t.value||0}else{const was=needN(p['oc'+o]);p['oc'+o]=condParse(t.value,p['oc'+o]);if(was!==needN(p['oc'+o]))evRerender(ei)}save()}
   else if(d.ef&&(d.ek==='ifc'||d.ek==='ifcn')){const[ei,lp,pi]=d.ef.split('|'),p=evList(ei,lp)[+pi];if(d.ek==='ifcn'){if(p.ifc)p.ifc.n=+t.value||0;const sm=t.closest('details');if(sm)sm.querySelector('summary').textContent='条件：'+[p.ifc,...(p.ifc.and||[])].map(condText).join('＋')}else{p.ifc=condParse(t.value,p.ifc);if(!p.ifc)delete p.ifc;evRerender(ei)}save()}
@@ -4960,10 +4961,12 @@ function moveCmd(p,next){const S=G.S;const wid=p.who==='self'?G.talkN:p.who;cons
   if(G.script&&G.script.movers){G.script.movers=G.script.movers.filter(m=>m.ent!==ent);G.script.movers.push(mv)}else G.script={movers:[mv],done:()=>{}};
   if(p.nowait){next();return}G.script.done=()=>setTimeout(next,120)}
 // 試作版328：視点（カメラ）。G.camT＝行き先 {dx,dy} か {npc}（null なら主人公）、G.camC＝今のずれ（マス）、G.camV＝速さ（マス/秒、0は一瞬）。drawField が毎フレーム近づける
+/* 横・縦の数を言葉に */const camSay=p=>{const x=+p.dx||0,y=+p.dy||0,o=[];if(x)o.push((x>0?'右':'左')+'へ'+Math.abs(x)+'マス');if(y)o.push((y>0?'下':'上')+'へ'+Math.abs(y)+'マス');return o.join('・')||'動かない'};
 function camCmd(p,next){const m=p.mode||'rel';G.camV=+(p.spd??1)*5;
   if(m==='back')G.camT=null;else if(m==='npc'){const id=p.who==='self'?G.talkN:p.who;if(id==null||!G.npcs.some(n=>String(n.id)===String(id))){next();return}G.camT={npc:String(id)}}else G.camT={dx:+p.dx||0,dy:+p.dy||0};
+  if(!PLAYER&&m==='rel'&&G.S&&(+p.dx||+p.dy)){/* テストプレイでは、端で動けない時に知らせる（試作版469） */const M=RM().map,[px,py]=pos(G.S),C=G.camC||{x:0,y:0},L=(o,q,V,n)=>Math.max(0,Math.min(n-V,q+o-(V-1)/2)),mx=Math.abs(L(+p.dx||0,px,11,M.w)-L(C.x,px,11,M.w)),my=Math.abs(L(+p.dy||0,py,7,M.h)-L(C.y,py,7,M.h));if(mx<.01&&my<.01)tToast(`視点が動きません：${camSay(p)}は、マップの端か今の視点と同じです`)}
   G.camArr=false;const t0=performance.now(),w=()=>{if(G.camArr||performance.now()-t0>6000){setTimeout(next,80);return}requestAnimationFrame(w)};requestAnimationFrame(w)}
-function camReset(snap){G.camT=null;G.camV=5;if(snap)G.camC={x:0,y:0}}
+function camReset(snap){G.camT=null;G.camV=5;G.camArr=false;if(snap)G.camC={x:0,y:0}}
 // ---- 画面の効果：暗くする／元に戻す／白く光る／揺れる／待つ
 function fxCmd(p,next){const d=$('#dark');
   if(p.fx==='dark'){d.classList.add('on');setTimeout(next,650);return}
@@ -5233,7 +5236,8 @@ function animTile(t,now){const a=TILES[t]&&TILES[t].anim;if(!a||a.to==null||a.to
   const ms=Math.max(80,+a.ms||400);return seq[Math.floor(now/ms)%seq.length]}
 function drawField(){if(!TC.length)return;const NOW=performance.now();const S=G.S,m=RM().map,VW=11,VH=7,[px,py]=pos(S);
   let ox=0,oy=0;{const T2=G.camT,C=G.camC||(G.camC={x:0,y:0});if(T2||C.x||C.y){let tx=0,ty=0;if(T2&&T2.npc!=null){const n=G.npcs.find(z=>String(z.id)===T2.npc);if(n){const[nx,ny]=pos(n);tx=nx-px;ty=ny-py}}else if(T2){tx=T2.dx;ty=T2.dy}
-    const dt=Math.min(.1,(NOW-(G.camLast||NOW))/1000),v=G.camV??5,ddx=tx-C.x,ddy=ty-C.y,d=Math.hypot(ddx,ddy),st=v<=0?1e9:v*dt;if(d<=st||d<.001){C.x=tx;C.y=ty;G.camArr=true}else{C.x+=ddx/d*st;C.y+=ddy/d*st;G.camArr=false}ox=C.x;oy=C.y}else G.camArr=true;G.camLast=NOW}
+    /* 試作版469：マップの端で映せない分は、行き先からも今の位置からも除く（見た目は同じで、動いていないのに待つ時間がなくなる） */const lim=(o,q,V,L)=>Math.max(0,Math.min(L-V,q+o-(V-1)/2))-q+(V-1)/2;tx=lim(tx,px,VW,m.w);ty=lim(ty,py,VH,m.h);C.x=lim(C.x,px,VW,m.w);C.y=lim(C.y,py,VH,m.h);
+    const dt=Math.min(.1,(NOW-(G.camLast||NOW))/1000),v=G.camV??5,ddx=tx-C.x,ddy=ty-C.y,d=Math.hypot(ddx,ddy),st=v<=0?1e9:v*dt;if(d<=st||d<.001||(G.camArr&&T2&&T2.npc==null)){C.x=T2?tx:0;C.y=T2?ty:0;G.camArr=true}else{C.x+=ddx/d*st;C.y+=ddy/d*st;G.camArr=false}ox=C.x;oy=C.y}else G.camArr=true;G.camLast=NOW}
   let cx=px+ox-(VW-1)/2,cy=py+oy-(VH-1)/2;cx=Math.max(0,Math.min(m.w-VW,cx));cy=Math.max(0,Math.min(m.h-VH,cy));G.cam={cx,cy};G.view={x:(px-cx)*T+T/2,y:(py-cy)*T+T/2};
   gg.fillStyle='#000';gg.fillRect(0,0,gc.width,gc.height);
   const x0=Math.floor(cx),y0=Math.floor(cy),me=RM();BG_T=null;
