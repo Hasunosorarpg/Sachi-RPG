@@ -162,6 +162,7 @@ body.mpin .mapwrap{position:sticky;top:0;z-index:6;box-shadow:0 6px 12px #000a}b
             <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="nKeepPad" style="flex:none">絵の余白を残す（下を透明にして浮かせた絵などを、そのままの位置で出す）</label><p class="note" id="nKeepPadNote" hidden style="margin:0">この絵は余白の記録がない古い読み込みです。もう一度「大きな絵を読み込む」で入れ直すと効きます。</p>
             <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="nProp">置物（話しかけても反応しない。建物・門など）</label>
             <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="nFloor">床に敷く（キャラより下に描いて、上を歩ける。大きなカーペット・魔法陣など）</label></div>
+          <label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="nBridge" style="flex:none">通れるマスを、下のタイルより優先する（緑のマスは、下が海や壁でも通れる。桟橋・橋・秘密の通路など）</label>
           <details class="fd" data-keep="nlooks" style="margin:0"><summary><b>条件で変わる見た目</b><small id="nLooksN" style="margin-left:auto"></small></summary><div id="nLooks" style="display:grid;gap:10px;padding:8px 2px 2px"></div></details><div data-litbox="npc"></div><input type="file" id="nlFile" accept="image/*" hidden>
           <label>反応するメニュー<select id="nAct"><option value="">会話（ふだん）</option><option value="look">調査</option><option value="both">会話と調査のどちらでも</option></select></label>
           <label>出てくる条件<select id="nCond"></select></label><label id="nCondNL" hidden><span id="nCondNT"></span>値<input type="number" id="nCondN" style="width:7em"></label><div id="nCondAnd" style="grid-column:1/-1"></div>
@@ -1724,6 +1725,7 @@ for(const[id,k]of[['nGNeed','need'],['nGUse','use'],['nGLock','lock'],['nGMsg','
 function npcFitUI(n){renderGate(n);const ev=bigN(n)>1&&bigN(n)%2===0;$('#nFitL').style.setProperty('display',ev?'flex':'none','important');$('#nFit').checked=!!n.fit;$('#nKeepPad').checked=!!n.keepPad;$('#nKeepPadNote').hidden=!(n.keepPad&&n.bimg&&!n.bb1)}
 for(const[id,k]of[['nFit','fit'],['nKeepPad','keepPad']])/* change だと、先に走る #npcForm の input で npcFitUI がチェックを戻してしまう */$('#'+id).addEventListener('input',e=>{const n=selNpc;if(!n)return;if(e.target.checked)n[k]=true;else delete n[k];npcFitUI(n);renderPassGrid(n);save();drawMap()});
 $('#nFloor')&&$('#nFloor').addEventListener('change',e=>{const n=selNpc;if(!n)return;if(e.target.checked)n.floor=true;else delete n.floor;renderPassGrid(n);save();drawMap()});
+$('#nBridge').addEventListener('change',e=>{const n=selNpc;if(!n)return;if(e.target.checked)n.bridge=true;else delete n.bridge;save()});
 $('#nFixDir').addEventListener('change',e=>{const n=selNpc;if(!n)return;if(e.target.checked)n.fixDir=true;else delete n.fixDir;save()});
 $('#nProp')&&$('#nProp').addEventListener('change',e=>{const n=selNpc;if(!n)return;if(e.target.checked)n.prop=true;else delete n.prop;save()});
 function renderLooks(){const n=selNpc,el=$('#nLooks');if(!n||!el)return;const A=n.looks||[];$('#nLooksN').textContent=A.length?A.length+'つ':'なし';
@@ -1749,7 +1751,7 @@ $('#nLooks').addEventListener('change',e=>{const n=selNpc,t=e.target,d=t.dataset
   else if(f==='floor'||f==='fit'){if(t.checked)x[f]=true;else delete x[f]}
   else if(f==='copy'){const m=P.npcs.find(m=>String(m.id)===t.value);if(!m)return;const old=x.bimg;for(const k of NLK)delete x[k];for(const k of NLK)if(m[k]!=null)x[k]=JSON.parse(JSON.stringify(m[k]));if(old&&old!==x.bimg)dropAsset(old)}
   save();renderLooks()});
-function showNpcForm(){const n=selNpc;$('#npcForm').hidden=!n;if(!n)return;renderLooks();litFill('npc');renderPassGrid(n);npcFitUI(n);$('#nProp').checked=!!n.prop;$('#nAct').value=n.act||'';$('#nFixDir').checked=!!n.fixDir;$('#nFloor').checked=!!n.floor;
+function showNpcForm(){const n=selNpc;$('#npcForm').hidden=!n;if(!n)return;renderLooks();litFill('npc');renderPassGrid(n);npcFitUI(n);$('#nProp').checked=!!n.prop;$('#nAct').value=n.act||'';$('#nFixDir').checked=!!n.fixDir;$('#nFloor').checked=!!n.floor;$('#nBridge').checked=!!n.bridge;
   $('#nName').value=n.name;$('#nDir').value=n.dir;$('#nMove').value=n.move;$('#nTrig').value=n.trig||'talk';$('#nNoIdle').checked=!!n.noIdle;$('#nRange').value=n.range||3;$('#nSee').value=n.see||6;$('#nSpd').value=String(n.spd||0.6);npcTrigUI(n);
   $('#nSprite').innerHTML=spriteOpts(n.sprite);tpkSync($('#nSprite'));$('#nBig').value=n.one&&bigN(n)<2?'1i':String(bigN(n));$('#nBigRow').hidden=!imgN(n);$('#nBimgSt').textContent=(n.bimg?'（絵：読み込み済み':'（絵：なし')+(n.bimg2?'・2枚目あり）':'）');$('#nRoar').value=n.roar||'';$('#nREvery').value=+n.rEvery||5;$('#nRLen').value=+n.rLen||.9;$('#nRoarT').hidden=$('#nRoarTNote').hidden=n.roar!=='idle';$('#nRoarSe').innerHTML='<option value="">なし</option>'+[...SE_LIST,...(P.seEx||[]).map(x=>[x.id,'★'+x.n])].map(([k,l])=>`<option value="${esc(k)}"${n.roarSe===k?' selected':''}>${esc(l)}</option>`).join('');
   $('#nCond').innerHTML=condOpts(condVal(n.cond));$('#nHide0').checked=!!n.hide0;$('#nCondNL').hidden=!needN(n.cond);$('#nCondNT').textContent='';$('#nCondN').value=needN(n.cond)?+n.cond.n||0:0;$('#nCondAnd').innerHTML=condAndHTML(n.cond);$('#nType').innerHTML=Object.entries(NPC_TYPES).map(([k,t])=>`<option value="${k}"${k===(n.type||'talk')?' selected':''}>${t.label}</option>`).join('');
@@ -3877,10 +3879,12 @@ function drawVeh(g,v,px,py,dir=0,part=0){const im=vehImg(v),iw=im.naturalWidth||
   let sx=0,sW=iw;if(v.frames===8){sW=iw/8;sx=(dir*2+(Math.floor(performance.now()/450)%2))*sW}
   if(part){const r=.47;g.drawImage(im,sx,ih*(1-r),sW,ih*r,x,y+w*(1-r),w,w*r)}else g.drawImage(im,sx,0,sW,ih,x,y,w,w)}
 function vehDir(v){const p=G.S&&G.S.veh&&G.S.veh[v.id];return p&&p.dir!=null?+p.dir:0}
+/* 試作版466：n.bridge＝このNPCの通れるマスは、下のタイルが通れなくても通れる（桟橋・橋・秘密の通路） */
+function bridgeAt(x,y,self){return G.npcs.some(n=>n!==self&&n.bridge&&!n.mv&&npcCovers(n,x,y)&&!npcSolid(n,x,y))}
 function free(x,y,self){const t=tileAt(x,y);const S0=G.S;if(!PLAYER&&TEST.ghost&&S0&&self===S0)return t>=0;
-  if(S0&&self===S0){if(S0.ride){const v=vehById(S0.ride);if(t<0)return false;if(!(v&&(v.tiles||[]).includes(t))&&!(TILES[t]||{}).w)return false;if(vehAt(x,y))return false;const n=npcAt(x,y);return !n}
+  if(S0&&self===S0){if(S0.ride){const v=vehById(S0.ride);if(t<0)return false;if(!(v&&(v.tiles||[]).includes(t))&&!(TILES[t]||{}).w&&!bridgeAt(x,y,self))return false;if(vehAt(x,y))return false;const n=npcAt(x,y);return !n||(bridgeAt(x,y,self)&&!G.npcs.some(m=>npcSolid(m,x,y)))/* 桟橋には船から降りられる */}
     if(t>=0&&vehAt(x,y)){const n=npcAt(x,y);return !n}}
-  if(t<0||!(TILES[t]||{}).w)return false;
+  if(t<0||(!(TILES[t]||{}).w&&!bridgeAt(x,y,self)))return false;
   const S=G.S;if(self!==S&&((S.x===x&&S.y===y)||(S.mv&&S.mv.tx===x&&S.mv.ty===y)))return false;
   /* 試作版453：大きくなったNPCと重なったときは、外へ出られるようにそのNPCを数えない */const n=G.npcs.find(n=>n!==self&&!(self===S&&n.looks&&npcSolid(n,S.x,S.y))&&(npcSolid(n,x,y)||(n.mv&&n.mv.tx===x&&n.mv.ty===y)));return !n}
 
@@ -5108,7 +5112,7 @@ function startWard(name,steps,weak){const S=G.S,n=Math.max(1,steps||100);S.ward=
 function wardPool(pool){const S=G.S;if(!S||!S.ward||!(S.ward.steps>0))return pool;if(!S.ward.weak)return[];const d=def();return pool.filter(e=>(+e.atk||0)>d)}
 function afterStep(){stepStates();{const S=G.S,L=[...(G.mealMsg||[]),...mealStep()];G.mealMsg=null;if(L.length){if(RM().warps.some(p=>p.x===S.x&&p.y===S.y))G.mealMsg=L;else{G.held=-1;say(L,backToField);return}}}{const S=G.S;if(S.light&&S.light.steps>0&&!S.tint&&baseTint()&&!stepHold()){S.light.steps--;if(S.light.steps<=0){const nm=S.light.name||J('明かり','불빛');S.light=null;G.held=-1;say([J(`${nm}の火が消えた。`,`${nm}의 불이 꺼졌다.`)],backToField);return}}}if(mapDayRun()){const S=G.S,a=curTod();S.tod=((+S.tod||0)+1)%dayLen();if(!S.tod)addDay(1);if(curTod()!==a){G.tintFade={from:tintRGB(mapTod(a)),t0:performance.now(),dur:3000};refreshNpcs()}}const S=G.S,M=RM(),m=M.map,z=m.z[S.y*m.w+S.x],pool=P.enemies.filter(e=>zonesOf(e).includes(z)&&enemyTodOK(e));{const c=cntOf();c.steps=(+c.steps||0)+1}varTick('step');
   S.veh=S.veh||{};
-  if(S.ride){const v=vehById(S.ride),t=m.t[S.y*m.w+S.x];if(!v){S.ride=null}else if(!(v.tiles||[]).includes(t)){const f=G.stepFrom||{x:S.x,y:S.y};S.veh[v.id]={map:S.map,x:f.x,y:f.y,dir:S.dir};S.ride=null;playBgm(sceneBgm())}else S.veh[v.id]={map:S.map,x:S.x,y:S.y}}
+  if(S.ride){const v=vehById(S.ride),t=m.t[S.y*m.w+S.x];if(!v){S.ride=null}else if(!(v.tiles||[]).includes(t)||bridgeAt(S.x,S.y,S)){const f=G.stepFrom||{x:S.x,y:S.y};S.veh[v.id]={map:S.map,x:f.x,y:f.y,dir:S.dir};S.ride=null;playBgm(sceneBgm())}else S.veh[v.id]={map:S.map,x:S.x,y:S.y}}
   else{const v=vehAt(S.x,S.y);if(v){S.ride=v.id;S.veh[v.id]={map:S.map,x:S.x,y:S.y};playBgm(sceneBgm())}}
   const rv=S.ride&&vehById(S.ride);
   const wp=!rv&&M.warps.find(p=>p.x===S.x&&p.y===S.y);if(wp&&wp.town&&townDest(wp.town)){warpTo(townDest(wp.town));return}if(wp&&mapById(wp.to.map)){warpTo(wp.to);return}
